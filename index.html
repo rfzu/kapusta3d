@@ -23,7 +23,7 @@ b{color:white}#sound{position:absolute;top:2.5%;right:2%;font: bold clamp(12px,1
 #message{top:68%;left:50%;transform:translateX(-50%);color:white;text-align:center}
 #touch{display:none;position:absolute;bottom:15%;width:100%;justify-content:space-between;padding:0 4%;align-items:end}
 #touch div{text-align:center}#touch button{padding:10px;min-width:44px;background:#09153688}
-@media(pointer:coarse){#touch{display:flex}#controls{font-size:0}#controls:after{font-size:13px;content:"Поворот — свайп по экрану"}}
+@media(pointer:coarse){#touch{display:flex}#controls{font-size:0}#controls:after{font-size:13px;content:"Свайп — поворот. Рывок сбивает врагов."}}
 @media(max-aspect-ratio:1/1){#menu{background:#01051a88;justify-content:end;padding-bottom:7%}h1{font-size:13vw}#story{max-width:26ch}#objective{max-width:60%}}
 </style>
 <main><canvas id="scene"></canvas><canvas id="hud"></canvas>
@@ -32,7 +32,7 @@ b{color:white}#sound{position:absolute;top:2.5%;right:2%;font: bold clamp(12px,1
 <h1><span>КАПУСТА</span> <i>3D</i></h1>
 <p id="story">Миша Дискотека заперт на складе.<br>Найди золотой ключ и открой выход.</p>
 <button id="start" disabled>▶ &nbsp; Начать игру</button>
-<div id="controls"><b>WASD</b> ходьба &nbsp; <b>Мышь / ← →</b> поворот<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>Esc</b> пауза</div></section>
-<div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button data-key="Space">Огонь</button></div></div>
+<div id="controls"><b>WASD</b> бег &nbsp; <b>Мышь / ← →</b> поворот<br><b>Shift</b> рывок и таран<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>Esc</b> пауза</div></section>
+<div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button id="dashBtn">Рывок</button> <button data-key="Space">Огонь</button></div></div>
 <button id="sound">♫ Звук вкл</button></main>
 <script src="game.js"></script></html>

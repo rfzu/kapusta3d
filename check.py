@@ -10,7 +10,24 @@ with sync_playwright() as pw:
  p.click('#start')
  p.wait_for_timeout(180)
  p.screenshot(path='play.png')
- p.mouse.down(); p.wait_for_timeout(100); p.mouse.up(); p.wait_for_timeout(350); print(p.evaluate('player.ammo')); print(p.evaluate("""()=>{
+ p.mouse.down(); p.wait_for_timeout(100); p.mouse.up(); p.wait_for_timeout(350)
+ result=p.evaluate("""()=>{
+ function check(condition,label){if(!condition)throw Error(label)}
+ for(const fps of [20,60,144]){
+ const tick=seconds=>{for(let i=0;i<Math.round(seconds*fps);i++)update(1/fps)};
+ keys.clear();reset();door=false;
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Shift',code:'ShiftLeft'}));
+ tick(.25);
+ check(player.kills===1&&Math.abs(player.x-4.66)<.01,'ram');
+ rush();check(!dash,'cooldown');
+ reset();player.a=Math.PI;rush();tick(.25);
+ check(player.x>=1.19&&player.x<1.32,'wall');
+ reset();player.x=4.5;rush();tick(.25);
+ check(door&&player.x>6.6,'door');
+ reset();door=false;keys.add('Space');keys.add('KeyW');tick(.5);
+ check(player.kills===1&&player.ammo<=21&&Math.abs(player.x-4.825)<.01,'run and shoot');
+ }
+ keys.clear();reset();door=false;
  const result=[mode];finish('paused');result.push(mode);play();result.push(mode);
  function route(X,Y){
  let queue=[[Math.floor(player.x),Math.floor(player.y),[]]], seen=new Set();
@@ -37,5 +54,9 @@ with sync_playwright() as pw:
  play();result.push([mode,player.hp,player.key]);keys.clear();
  for(let i=0;i<1000&&mode==='playing';i++)update(.02);
  result.push(mode);return result
- }"""))
+ }""")
+ assert result[:3]==['playing','paused','playing']
+ assert result[3][1]['key'] and result[4][0]=='win'
+ assert result[5:]==[['playing',100,False],'lost']
+ print(result)
  b.close()

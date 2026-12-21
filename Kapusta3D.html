@@ -23,7 +23,7 @@ b{color:white}#sound{position:absolute;top:2.5%;right:2%;font: bold clamp(12px,1
 #message{top:68%;left:50%;transform:translateX(-50%);color:white;text-align:center}
 #touch{display:none;position:absolute;bottom:15%;width:100%;justify-content:space-between;padding:0 4%;align-items:end}
 #touch div{text-align:center}#touch button{padding:10px;min-width:44px;background:#09153688}
-@media(pointer:coarse){#touch{display:flex}#controls{font-size:0}#controls:after{font-size:13px;content:"Поворот — свайп по экрану"}}
+@media(pointer:coarse){#touch{display:flex}#controls{font-size:0}#controls:after{font-size:13px;content:"Свайп — поворот. Рывок сбивает врагов."}}
 @media(max-aspect-ratio:1/1){#menu{background:#01051a88;justify-content:end;padding-bottom:7%}h1{font-size:13vw}#story{max-width:26ch}#objective{max-width:60%}}
 </style>
 <main><canvas id="scene"></canvas><canvas id="hud"></canvas>
@@ -32,8 +32,8 @@ b{color:white}#sound{position:absolute;top:2.5%;right:2%;font: bold clamp(12px,1
 <h1><span>КАПУСТА</span> <i>3D</i></h1>
 <p id="story">Миша Дискотека заперт на складе.<br>Найди золотой ключ и открой выход.</p>
 <button id="start" disabled>▶ &nbsp; Начать игру</button>
-<div id="controls"><b>WASD</b> ходьба &nbsp; <b>Мышь / ← →</b> поворот<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>Esc</b> пауза</div></section>
-<div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button data-key="Space">Огонь</button></div></div>
+<div id="controls"><b>WASD</b> бег &nbsp; <b>Мышь / ← →</b> поворот<br><b>Shift</b> рывок и таран<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>Esc</b> пауза</div></section>
+<div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button id="dashBtn">Рывок</button> <button data-key="Space">Огонь</button></div></div>
 <button id="sound">♫ Звук вкл</button></main>
 <script>'use strict';
 const $=id=>document.getElementById(id), scene=$('scene'),ctx=scene.getContext('2d'),hud=$('hud'),bar=hud.getContext('2d'),start=$('start');
@@ -84,7 +84,10 @@ function resize(){
  F=max(h*.76,w*.72);depth=new Float32Array(w);ctx.imageSmoothingEnabled=false;
  hud.height=100;hud.width=max(740,Math.round(100*hud.clientWidth/hud.clientHeight));bar.imageSmoothingEnabled=false;
 }
+const dashTime=.18,dashCooldown=1.6;
+let dash,charge,hit,kick,boost,gunshot;
 function reset(){
+ dash=null;charge=hit=kick=boost=0;gunshot=false;
  player={x:2.5,y:4.5,a:0,hp:100,ammo:24,key:false,kills:0};
  objects=[];step=shot=hurt=notice=clock=0;showMap=false;
  level.forEach((row,y)=>[...row].forEach((type,x)=>{
@@ -115,8 +118,24 @@ function tone(freq,end,length,volume=.07,type='square'){
  osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+length)
 }
 function say(s){$('message').textContent=s;notice=1.6}
+function knockOut(o){
+ o.hp=0;o.type='leaves';o.fell=clock;
+ player.kills++;hit=.17;tone(135,30,.25)
+}
+function direction(){
+ const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+ const r=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
+ if(!f&&!r)return null;
+ const a=player.a+Math.atan2(r,f);
+ return {x:cos(a),y:sin(a)}
+}
+function rush(){
+ if(mode!=='playing'||charge>0)return;
+ dash={...(direction()||{x:cos(player.a),y:sin(player.a)}),left:dashTime};
+ charge=dashCooldown;tone(480,55,.21,.08,'sawtooth')
+}
 function fire(){
- const p=player;shot=.29;
+ const p=player;gunshot=p.ammo>0;shot=gunshot ? .16 : .26;kick=.11;
  if(!p.ammo){say('Кулак • подойди ближе');tone(90,35,.1)}
  else tone(230,24,.23,.22,'sawtooth');
  let target,range=p.ammo?12:1.15;
@@ -125,16 +144,28 @@ function fire(){
  const dx=o.x-p.x,dy=o.y-p.y,z=dx*cos(p.a)+dy*sin(p.a);
  if(z>0&&z<range&&abs(dy*cos(p.a)-dx*sin(p.a))<.24+z*.022&&visible(o)){target=o;range=z}
  }
- if(target){target.flash=.14;if(!--target.hp){p.kills++;tone(135,30,.35);target.type='leaves'}}
+ if(target){hit=.09;target.flash=.085;if(!--target.hp)knockOut(target)}
 }
 function update(dt){
  const p=player,k=s=>+keys.has(s);
  clock+=dt;shot-=dt;hurt-=dt;notice-=dt;
- p.a+=(k('ArrowRight')-k('ArrowLeft'))*2.35*dt;
- const f=max(k('KeyW'),k('ArrowUp'))-max(k('KeyS'),k('ArrowDown')),r=k('KeyD')-k('KeyA'),v=dt*2.65/max(1,hypot(f,r));
- move(p,(f*cos(p.a)-r*sin(p.a))*v,(f*sin(p.a)+r*cos(p.a))*v);
- if(f||r)step+=dt*10;
+ charge=max(0,charge-dt);kick=max(0,kick-dt);hit-=dt;
+ p.a+=(k('ArrowRight')-k('ArrowLeft'))*3.35*dt;
+ const dir=dash||direction();
+ boost+=((dash?1:0)-boost)*(1-Math.exp(-dt*17));
+ if(dir){
+ const distance=dash?min(dt,dash.left)*12:dt*4.65;
+ const steps=Math.ceil(distance/.12);
+ for(let i=0;i<steps;i++){
+ move(p,dir.x*distance/steps,dir.y*distance/steps);
  if(!door&&hypot(p.x-6.5,p.y-4.5)<1.4){door=true;tone(90,380,.35)}
+ if(dash)for(const o of objects){
+ if(o.hp>0&&hypot(o.x-p.x,o.y-p.y)<.62&&visible(o))knockOut(o)
+ }
+ }
+ step+=distance*3.5;
+ if(dash&&(dash.left-=dt)<=0)dash=null
+ }
  if(hypot(p.x-1.5,p.y-14.5)<1.28){
  if(p.key)return finish('win');say('Нужен золотой ключ')
  }
@@ -144,11 +175,14 @@ function update(dt){
  if(o.hp>0){
  o.cool-=dt;o.flash-=dt;
  if(d<6&&visible(o)){
- if(d>.84)move(o,dx/d*dt*.86,dy/d*dt*.86);
- else if(o.cool<=0){p.hp=max(0,p.hp-12);hurt=.32;o.cool=.94;tone(110,36,.19);if(!p.hp)return finish('lost')}
+ if(d>.84){
+ const speed=p.key?2.45:1.85;
+ move(o,dx/d*dt*speed,dy/d*dt*speed)
+ }
+ else if(o.cool<=0&&!dash){p.hp=max(0,p.hp-12);hurt=.32;o.cool=.78;tone(110,36,.19);if(!p.hp)return finish('lost')}
  }else{
  if(solid(o.x+.3*o.dir,o.y))o.dir*=-1;
- move(o,dt*.35*o.dir,0)
+ move(o,dt*.75*o.dir,0)
  }
  }else if(d<.58){
  if(o.type==='K'){p.key=true;say('Ключ найден! Выход на юго-западе')}
@@ -163,14 +197,32 @@ function update(dt){
 }
 function box(g,color,...r){g.fillStyle=color;g.fillRect(...r)}
 function world(){
+ const focal=F*(1-.14*boost);
  const p=player,intro=mode==='intro',px=intro?5.5-F/405:p.x,py=intro?4.5-w*.235/405:p.y,a=p.a,c=cos(a),s=sin(a),mid=h/2;
  for(let y=0;y<mid;y++){
  const v=floor(y*.26);
  box(ctx,'rgb('+[16+v,21+v,38+v]+')',0,mid-y-1,w,1);
  box(ctx,'rgb('+[39+v,43+v,55+v]+')',0,mid+y,w,1)
  }
+ // Project floor joints before the walls so nearby tiles convey running speed.
+ const near=focal/(2*mid);
+ ctx.beginPath();
+ function joint(x,y,dx,dy){
+ const z=(x-px)*c+(y-py)*s, side=(y-py)*c-(x-px)*s;
+ const dz=dx*c+dy*s, ds=dy*c-dx*s;
+ if(max(z,z+dz)<near)return;
+ for(const end of [0,1]){
+ const t=z+end*dz<near?(near-z)/dz:end;
+ const scale=focal/(z+t*dz);
+ const X=w/2+(side+t*ds)*scale,Y=mid+scale*.5;
+ if(end)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)
+ }
+ }
+ for(let i=0;i<level.length;i++)joint(0,i,level[0].length,0);
+ for(let i=0;i<level[0].length;i++)joint(i,0,0,level.length);
+ ctx.strokeStyle='#11162766';ctx.stroke();
  for(let i=0;i<w;i++){
- const u=(i-w/2)/F,dx=c-u*s,dy=s+u*c;
+ const u=(i-w/2)/focal,dx=c-u*s,dy=s+u*c;
  let x=floor(px),y=floor(py),sx=dx<0?-1:1,sy=dy<0?-1:1,
  ax=abs(1/dx),ay=abs(1/dy),tx=(sx>0?x+1-px:px-x)*ax,ty=(sy>0?y+1-py:py-y)*ay,z,side;
  do{
@@ -178,7 +230,7 @@ function world(){
  if(side){z=ty;ty+=ay;y+=sy}else{z=tx;tx+=ax;x+=sx}
  }while(!solid(x,y));
  depth[i]=z;
- const size=Math.ceil(F/z),top=floor(mid-size/2),coord=side?px+dx*z:py+dy*z;
+ const size=Math.ceil(focal/z),top=floor(mid-size/2),coord=side?px+dx*z:py+dy*z;
  ctx.drawImage(textures[tile(x,y)],floor(coord*64)&63,0,1,64,i,top,1,size);
  box(ctx,'rgba(0,3,23,'+min(.87,(side?.15:0)+z*.085)+')',i,top,1,size);
  }
@@ -186,11 +238,11 @@ function world(){
  for(const o of objects){
  if(o.type==='taken')continue;
  const dx=o.x-px,dy=o.y-py,z=dx*c+dy*s;
- if(z>.11)items.push({o,z,x:w/2+(dy*c-dx*s)*F/z})
+ if(z>.11)items.push({o,z,x:w/2+(dy*c-dx*s)*focal/z})
  }
  items.sort((a,b)=>b.z-a.z);
  for(const {o,z,x} of items){
- const q=F/z,L=max(0,floor(x-q*.46)),R=min(w,Math.ceil(x+q*.46));
+ const q=focal/z,L=max(0,floor(x-q*.46)),R=min(w,Math.ceil(x+q*.46));
  let i=L;while(i<R&&depth[i]<z)i++;let j=i;while(j<R&&depth[j]>=z)j++;
  if(j<=i)continue;
  ctx.save();ctx.beginPath();ctx.rect(i,0,j-i,h);ctx.clip();
@@ -210,20 +262,30 @@ function world(){
  case 'K':
  ctx.translate(0,sin(clock*4)*3);
  rect('#ffb400',-19,-29,16,16);rect('#62421b',-15,-25,8,8);rect('#ffe35b',-5,-24,24,6);rect('#ffc11e',14,-19,5,7);rect('#ffc11e',6,-19,4,5);break;
- case 'leaves':for(let n=0;n<6;n++)rect(n%2?'#76ae31':'#427b16',n*6-18,-4-n%3*2,8,5)
+ case 'leaves':{
+ const t=min(1,(clock-o.fell)/.36);
+ for(let n=0;n<12;n++){
+ const y=(t-1)*(48+(n%4)*52*t)-4-n%3*2;
+ rect(n%2?'#a1df34':'#427b16',sin(n*4)*(18+23*sin(PI*t)),y,7,5)
+ }
+ }
  }
  ctx.restore()
  }
  if(!intro){
- ctx.save();ctx.translate(floor(w/2+sin(step)*4),h+floor(abs(cos(step))*4+max(0,shot-.15)*95));ctx.scale(3,3);
+ ctx.save();ctx.translate(floor(w/2+sin(step)*5),h+floor(abs(cos(step))*4+kick*(gunshot?125:-190)+boost*20));ctx.scale(3,3);
  const rect=(...args)=>box(ctx,...args);
  rect('#11111a',-14,-9,28,10);rect('#845034',-10,-12,20,12);rect('#d69258',-9,-10,18,8);
- if(p.ammo||shot>.12){
- if(shot>.19){rect('#ff8c17',-6,-37,12,12);rect('#fff494',-3,-43,6,18);rect('#ffffcc',-9,-33,18,3)}
+ if(p.ammo||(gunshot&&kick)){
+ if(kick>.05){rect('#ff8c17',-6,-37,12,12);rect('#fff494',-3,-43,6,18);rect('#ffffcc',-9,-33,18,3)}
  rect('#090912',-6,-25,12,25);rect('#080914',-4,-28,8,4);rect('#777e89',-5,-24,10,14);rect('#bbbfc6',-4,-25,8,4);rect('#313441',-4,-21,8,10);rect('#10131b',-3,-19,6,8);rect('#080812',-1,-27,2,4);
  for(const n of [-4,2])rect('#b8ff6a',n,-22,2,1);
  }else rect('#efad79',-9,-17,18,10);
  ctx.restore();
+ if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
+ box(ctx,'#c2ff48',floor(w/2)+x*n-1,mid+y*n-1,2,2);
+ box(ctx,'#070d1d',floor(w/2)-39,h-12,78,6);
+ box(ctx,charge?'#6ac9ff':'#bcff51',floor(w/2)-38,h-11,floor(76*(1-charge/dashCooldown)),4);
  for(const n of [-7,4]){box(ctx,'white',floor(w/2)+n,mid,4,1);box(ctx,'white',floor(w/2),mid+n,1,4)}
  if(hurt>0)box(ctx,'rgba(255,0,0,'+hurt+')',0,0,w,h);
  if(showMap)map()
@@ -280,12 +342,14 @@ window.onkeydown=e=>{
  e.preventDefault();
  if(e.code==='Escape'||e.code==='KeyP')return finish('paused');
  if(e.code==='KeyM'||e.code==='Tab')showMap=!showMap;
+ if(e.key==='Shift')rush();
  keys.add(e.code)
 };
 window.onkeyup=e=>keys.delete(e.code);
 window.onblur=()=>{if(mode==='playing')finish('paused')};
 document.onpointerlockchange=()=>{if(!document.pointerLockElement&&mode==='playing')finish('paused')};
-document.onmousemove=e=>{if(document.pointerLockElement&&mode==='playing')player.a+=e.movementX*.0028};
+$('dashBtn').onpointerdown=rush;
+document.onmousemove=e=>{if(document.pointerLockElement&&mode==='playing')player.a+=e.movementX*.0035};
 let drag;
 scene.onpointerdown=e=>{
  if(mode!=='playing')return;
