@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no">
+<title>Капуста 3D — Миша Дискотека</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#03060f;color:#f6f7fa;font:bold 16px Arial,sans-serif;overflow:hidden;user-select:none;touch-action:none}
+main{width:100vw;height:100dvh;position:relative;container-type:size}
+canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+#scene{height:87%}#hud{height:13%;background:#272c39}
+#menu{position:absolute;inset:0 0 13%;display:flex;justify-content:center;flex-direction:column;align-items:flex-start;padding:0 6%;background:linear-gradient(90deg,#020518f7,#030625ce 33%,transparent 68%)}
+[hidden]{display:none!important}
+h1{font:1000 9.2cqw/.98 'Arial Black',Arial;letter-spacing:-.07em;margin:0 0 4cqh;transform:skew(-6deg) scaleY(1.24);filter:drop-shadow(.05em .05em #040515);white-space:nowrap}
+h1 span{background:linear-gradient(#fff 8%,#a7afc1 39%,white 48%,#82090e 49%,#fa2827 76%,#ffbca3 95%);color:transparent;background-clip:text;-webkit-text-stroke:.13cqw white}
+i{display:inline-block;font-size:.64em;transform:rotate(-9deg) translate(.1em,.08em);color:#aff93e;text-shadow:0 .06em #386011}
+#episode,#objective,#message{font:bold clamp(12px,1.3cqw,24px) Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:#beff55}
+#episode{margin:0 0 4cqh}
+#story{font-size:clamp(15px,1.65cqw,32px);line-height:1.45;margin:0 0 4cqh;max-width:38ch;text-shadow:1px 2px #020415}
+button{color:white;background:#10162de0;border:2px solid #75849f;font:inherit;cursor:pointer;padding:.6em 1em;text-transform:uppercase}
+button:hover,button:focus-visible{border-color:white;filter:brightness(1.18)}
+#start{font:900 clamp(16px,1.65cqw,34px) Arial;background:#b4fa45;color:#111927;border:0;border-bottom:.32em solid #527f13;padding:.8em 1.5em}
+#controls{font: bold clamp(12px,1.15cqw,22px)/2 Consolas,monospace;color:#bcc6db;margin-top:3cqh;text-shadow:1px 1px black}
+b{color:white}#sound{position:absolute;top:2.5%;right:2%;font: bold clamp(12px,1.1cqw,22px) monospace}
+#objective,#message{position:absolute;top:2.5%;left:2%;padding:.65em;background:#070c1ecf}
+#message{top:68%;left:50%;transform:translateX(-50%);color:white;text-align:center}
+#touch{display:none;position:absolute;bottom:15%;width:100%;justify-content:space-between;padding:0 4%;align-items:end}
+#touch div{text-align:center}#touch button{padding:10px;min-width:44px;background:#09153688}
+@media(pointer:coarse){#touch{display:flex}#controls{font-size:0}#controls:after{font-size:13px;content:"Поворот — свайп по экрану"}}
+@media(max-aspect-ratio:1/1){#menu{background:#01051a88;justify-content:end;padding-bottom:7%}h1{font-size:13vw}#story{max-width:26ch}#objective{max-width:60%}}
+</style>
+<main><canvas id="scene"></canvas><canvas id="hud"></canvas>
+<div id="objective" hidden></div><div id="message" hidden></div>
+<section id="menu"><div id="episode">Эпизод 01 / Подземный склад</div>
+<h1><span>КАПУСТА</span> <i>3D</i></h1>
+<p id="story">Миша Дискотека заперт на складе.<br>Найди золотой ключ и открой выход.</p>
+<button id="start" disabled>▶ &nbsp; Начать игру</button>
+<div id="controls"><b>WASD</b> ходьба &nbsp; <b>Мышь / ← →</b> поворот<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>Esc</b> пауза</div></section>
+<div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button data-key="Space">Огонь</button></div></div>
+<button id="sound">♫ Звук вкл</button></main>
+<script src="game.js"></script></html>
