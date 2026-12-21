@@ -21,11 +21,11 @@ with sync_playwright() as pw:
  check(player.kills===1&&Math.abs(player.x-4.66)<.01,'ram');
  rush();check(!dash,'cooldown');
  reset();player.a=Math.PI;rush();tick(.25);
- check(player.x>=1.19&&player.x<1.32,'wall');
+ check(player.x>=1+radius-inset&&player.x<1+radius-inset+.13,'wall');
  reset();player.x=4.5;rush();tick(.25);
  check(door&&player.x>6.6,'door');
  reset();door=false;keys.add('Space');keys.add('KeyW');tick(.5);
- check(player.kills===1&&player.ammo<=21&&Math.abs(player.x-4.825)<.01,'run and shoot');
+ check(player.kills===1&&player.ammo<=27&&Math.abs(player.x-4.825)<.01,'run and shoot');
  }
  keys.clear();reset();door=false;
  const result=[mode];finish('paused');result.push(mode);play();result.push(mode);
@@ -38,25 +38,40 @@ with sync_playwright() as pw:
  for(let [i,j] of [[1,0],[0,1],[-1,0],[0,-1]])if(tile(x+i,y+j)!=='#')queue.push([x+i,y+j,[...path,[x+i,y+j]]])
  }
  }
- for(const goal of [[17,1],[1,14]]){
+ for(let n=0;n<150;n++){
+ reset();
+ const key=objects.find(o=>o.type==='K');
+ check(route(Math.floor(key.x),Math.floor(key.y))&&route(1,14),'unreachable');
+ }
+ for(let stage=1;stage<=3;stage++){
+ const key=objects.find(o=>o.type==='K');
+ for(const goal of [[Math.floor(key.x),Math.floor(key.y)],[1,14]]){
+ const current=player.stage;
  for(const [x,y] of route(...goal)){
- for(let i=0;i<180&&mode==='playing';i++){
+ for(let i=0;i<350&&player.stage===current&&mode!=='win';i++){
+ if(mode==='upgrade'){check(offers.length===3,'perks');choose(0)}
+ check(mode==='playing','died');
  const dx=x+.5-player.x,dy=y+.5-player.y;
- if(hypot(dx,dy)<.07)break;
- const enemy=objects.find(o=>o.hp&&hypot(o.x-player.x,o.y-player.y)<2.6&&visible(o));
+ if(hypot(dx,dy)<.07&&!objects.some(o=>o.boss&&o.hp>0&&visible(o)))break;
+ const enemy=objects.find(o=>o.hp&&hypot(o.x-player.x,o.y-player.y)<(o.boss?6:2.6)&&visible(o));
  keys.clear();keys.add(enemy?'Space':'KeyW');
  player.a=enemy?Math.atan2(enemy.y-player.y,enemy.x-player.x):Math.atan2(dy,dx);
  update(1/60);
  }
  }
+ if(goal[0]===1)check(stage===3?mode==='win':player.stage===stage+1,'exit '+stage);
+ else check(player.key,'key '+stage);
  result.push([mode,{...player}])
  }
+ }
+ check(player.skills.length>0&&best>=1500,'progress');
  play();result.push([mode,player.hp,player.key]);keys.clear();
+ check(!player.skills.length&&player.stage===1&&player.rank===1,'reset');
  for(let i=0;i<1000&&mode==='playing';i++)update(.02);
  result.push(mode);return result
  }""")
  assert result[:3]==['playing','paused','playing']
- assert result[3][1]['key'] and result[4][0]=='win'
- assert result[5:]==[['playing',100,False],'lost']
- print(result)
+ assert result[3][1]['key'] and result[8][0]=='win'
+ assert result[9:]==[['playing',100,False],'lost']
+ print(result[8:])
  b.close()
