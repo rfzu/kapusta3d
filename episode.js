@@ -1,7 +1,7 @@
 'use strict';
 // A–D, E–H, I–L are the three rows of halls. Each route joins orthogonal neighbours.
 const chapters=[
- ['Проходная','AB BC CD BF EF EI FJ IJ JK GK GH HL KL','D','L','p25','t03','shashlik','skazka'],
+ ['Проходная','AB BC CD BF EF EI FJ IJ JK GK GH HL KL','D','L','p25','t03','shashlik','alisa-cafe'],
  ['Трезвый кинозал','AB AE EF BF BC CG GH DH HL KL JK IJ EI','I','D','t11','t19','sober-movie-night-afterparty','karaoke'],
  ['Неглубокая Могила','AB BF FG CG CD DH GH GK FJ IJ EI JK KL','L','E','p60','t15','shallow-grave','zabroha-fight'],
  ['Боксёрский клуб','AB AE EI IJ FJ FG BF CG CD DH HL KL JK','G','I','p28','t03','darkness','ment-ny'],
@@ -12,16 +12,16 @@ const chapters=[
  ['Сцена Кожина','','','','t08','t19','sleero-hike'],
  ['Зеркальная дискотека','AB BC CD DH GH FG BF EF EI IJ FJ GK JK KL HL','I','D','p62','t01','sleero-hike']
 ];
-const castNames=['Воеслав','Вика Сказка','Лина','Рысь','ТЕХ','Игорь Шаповалов','Андрей Киселев'];
+const castNames=['Воеслав','Алиса','Лина','Рысь','ТЕХ','Игорь Шаповалов','Андрей Киселев'];
 const secrets=['apartment-wreck','blind-okhota-ix','china-trip','alisa-cafe'];
 const pictures={},heroSheet=new Image(),propSheet=new Image();
 let campaign=true,decor=new Map(),routeInfo,hiddenOpen=false;
 function loadArt(){
  const names=new Set([...chapters.flatMap(c=>c.slice(4)),...secrets,'p62','t01']);
- return Promise.all(['heroes','props',...names].map(name=>new Promise((resolve,reject)=>{
+ return Promise.all(['heroes','props','alisa',...names].map(name=>new Promise((resolve,reject)=>{
  const img=name==='heroes'?heroSheet:name==='props'?propSheet:pictures[name]=new Image();
  img.onload=resolve;img.onerror=()=>reject(Error(name));
- img.src=name==='heroes'?'heroes.png':name==='props'?'props.png':'art/'+name+'.jpg'
+ img.src=name==='heroes'?'heroes.png':name==='props'?'props.png':name==='alisa'?'art/alisa.png':'art/'+name+'.jpg'
  })))
 }
 function episodeFloor(stage){
@@ -190,11 +190,59 @@ function actEnemy(o,dt,dx,dy,d){
  if(o.role===5&&o.hp<o.maxHp){o.speed=3.65;o.damage=21}
  return false
 }
+// Alice runs in a long black coat. Cache the eight poses at sprite resolution.
+const aliceFrames=[];
+function aliceFrame(frame){
+ if(aliceFrames[frame])return aliceFrames[frame];
+ const c=canvas(80,112),g=c.getContext('2d'),stride=sin(frame*PI/4);
+ g.lineJoin='round';g.lineCap='round';
+ function line(points,width,color){
+ g.strokeStyle=color;g.lineWidth=width;g.beginPath();
+ for(const [x,y] of points)g.lineTo(x,y);
+ g.stroke()
+ }
+ function shape(path,color){
+ g.fillStyle=color;g.strokeStyle='#060914';g.lineWidth=2;
+ const p=new Path2D(path);g.stroke(p);g.fill(p)
+ }
+ for(const side of (stride<0?[1,-1]:[-1,1])){
+ const s=side*stride,x=40+side*(11+5*s),y=94+10*s;
+ const leg=[[40+side*7,58],[x+side*3,78-6*s],[x,y]];
+ line(leg,15,'#070917');line(leg,10,'#252938');line(leg,4,'#363e50');
+ g.save();g.translate(x,y);g.scale(side,1);
+ shape('M-6 -4L5 -6L11 1L11 6L-7 6Z','#adbdd4');
+ box(g,'white',-6,2,16,3);box(g,'#536480',-4,-2,7,2);g.restore()
+ }
+ g.translate(0,Math.round(3*abs(stride)));
+ shape('M22 30Q40 21 58 30L54 49L69 81L53 79L40 61L27 80L11 83L25 50Z','#121625');
+ line([[23,38],[28,50],[17,77]],3,'#33425a');
+ line([[54,36],[51,51],[62,76]],2,'#455774');
+ line([[28,32],[34,47],[40,51],[51,33]],2,'#556983');
+ line([[40,51],[40,63]],1,'#98a7bb');
+ line([[27,56],[52,56]],4,'#080c18');
+ box(g,'#a2bed2',36,54,8,5);box(g,'#16212e',38,55,4,3);
+ line([[32,62],[25,74]],2,'#37445c');
+ line([[48,62],[55,74]],2,'#37445c');
+ for(const side of [-1,1]){
+ const s=-side*stride,x=40+side*(24-11*s),y=47-9*s;
+ const arm=[[40+side*14,33],[40+side*25,48],[x,y]];
+ line(arm,15,'#070916');line(arm,11,'#232c3d');line(arm,3,'#37445c');
+ box(g,'#0b101e',x-6,y-5,12,10);box(g,'#8facc6',x-5,y-3,10,3)
+ }
+ // Use the graph portrait for the face and silver fringe.
+ g.translate(23+Math.round(stride*2),1);g.scale(.18,.17);g.translate(-174,-16);
+ g.clip(new Path2D('M187 124Q187 33 263 28Q326 17 337 103L328 200L303 253L278 222L261 214L238 196L211 170Z'));
+ g.drawImage(pictures.alisa,0,0);
+ return aliceFrames[frame]=c
+}
 function drawFighter(o){
  const width=o.boss?78:o.role===4?74:64;
  const height=o.boss?101:88;
  ctx.filter=o.flash>0?'brightness(3)':o.role===5&&o.hp<o.maxHp?'sepia(.7) saturate(3)':'none';
- ctx.drawImage(heroSheet,384*(o.role%4),512*floor(o.role/4),384,512,-width/2,-height+sin(clock*10+o.x)*1.3,width,height);
+ if(o.role===1){
+ const frame=floor(clock*(o.sprint>0?24:12))%8;
+ ctx.drawImage(aliceFrame(frame),-32,-88,64,88)
+ }else ctx.drawImage(heroSheet,384*(o.role%4),512*floor(o.role/4),384,512,-width/2,-height+sin(clock*10+o.x)*1.3,width,height);
  ctx.filter='none';
  if(o.flare>0)box(ctx,'#ffec80',14,-72,9,6);
  if(o.hp<o.maxHp||o.boss){
