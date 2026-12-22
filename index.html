@@ -64,20 +64,58 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
  .titleScreen~#audioButtons{top:10px;right:50%;transform:translateX(50%);white-space:nowrap}
 }
 @media(pointer:coarse){.titleScreen #controls{font-size:0}}
+#treeButton{color:#ffdc91;border-color:#c8a05a;font-size:clamp(12px,1.3vw,24px)}
 </style>
+<link rel="stylesheet" href="tree.css">
 <main><canvas id="scene"></canvas><canvas id="hud"></canvas>
-<div id="boss" hidden>Кожин<progress id="life" max="36" value="36"></progress><span id="warning"></span></div>
+<div id="boss" hidden><span id="bossName">Кожин</span><progress id="life" max="36" value="36"></progress><span id="warning"></span></div>
 <div id="objective" hidden></div><div id="message" hidden></div>
-<section id="menu" class="titleScreen"><div id="episode">Эпизод 1 • Крепость Кожина</div>
+<section id="menu" class="titleScreen"><div id="episode">Капустайн 3Д • Выбор эпизода</div>
 <h1><span>КАПУСТАЙН</span> <i>3Д</i></h1>
-<p id="story">Кожин отобрал у Миши колонку. Пройди девять этажей, найди тайный десятый и верни музыку на дискотеку.</p>
-<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button></div>
+<p id="story">Верни Мише колонку в первом эпизоде или пробейся сквозь армию Капусты к вершине Древа.</p>
+<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Древо Сфирот</button><button id="retryTree" hidden>Повторить сферу</button></div>
 <div id="controls"><b>WASD</b> бег &nbsp; <b>Мышь / ← →</b> поворот<br><b>Shift</b> рывок и таран<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>N</b> музыка &nbsp; <b>Esc</b> пауза</div></section>
 <div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button id="dashBtn">Рывок</button> <button data-key="Space">Огонь</button></div></div>
+<div id="compass" hidden><span id="needle">▲</span><span id="waypoint"></span></div>
+<button id="bookBtn" hidden>Книга · B</button>
+<section id="tree" hidden>
+<div id="diagram">
+<img id="plate" alt="Путь от Малхут к Кетер по Древу Сфирот">
+<svg id="paths" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+</div>
+<aside id="treePanel">
+<header>Эпизод II &nbsp; ✧ &nbsp; <span id="treeCount"></span></header>
+<h2>Древо Сфирот</h2>
+<div class="ruling"><strong id="hebrew" lang="he"></strong></div>
+<div id="sphereTitle"></div><div id="sphereMeta"></div>
+<canvas id="lineup" width="384" height="154"></canvas>
+<div id="keeperName"></div>
+<div id="ability"></div>
+<p id="treeStatus" role="status"></p>
+<div id="crossTrack"><div id="crossBar"></div></div>
+<div class="row"><button id="enterSphere" class="brass"></button></div>
+<div class="row libraryRow"><button id="chapterBtn">Книга Древа</button><button id="watchEnding" hidden>Финал</button><button id="backTree">← Выбор эпизода</button></div>
+</aside></section>
+<section id="treeEnd" hidden>
+<div id="epilogue">
+<div class="endOverline">Эпизод II &nbsp; ✦ &nbsp; Древо Сфирот</div>
+<h2>Поход состоялся</h2>
+<p>«А я ведь точно писал, что поход отменяется…»</p>
+<div class="endBy">Слеер, организатор похода</div>
+<div id="endStats"></div>
+<div class="endActions"><button id="endMenu">В меню</button><button id="againTree">Пройти заново</button><button id="replayEnding">Повторить финал</button></div>
+</div></section>
+<section id="study" hidden aria-label="Книга Древа">
+<div id="volume">
+<header><span>✧ &nbsp; Книга Древа</span><button id="closeStudy"></button></header>
+<nav id="tabs"></nav>
+<article id="leaf" tabindex="-1"></article>
+</div>
+</section>
 <section id="cinema" hidden>
 <canvas id="film" width="480" height="270"></canvas>
 <div id="chapter"></div><button id="skip"></button>
 <div id="speech" aria-live="polite"><strong id="speaker"></strong><div id="caption"></div></div>
 <div id="elapsed"></div></section>
 <div id="audioButtons"><button id="music" title="Музыка (N)"></button><button id="sound">Эффекты вкл</button></div></main>
-<script src="episode.js"></script><script src="run.js"></script><script src="weapons.js"></script><script src="game.js"></script><script src="cinema.js"></script></html>
+<script src="course.js"></script><script src="study.js"></script><script src="sanctuary.js"></script><script src="tree.js"></script><script src="episode.js"></script><script src="run.js"></script><script src="weapons.js"></script><script src="game.js"></script><script src="cinema.js"></script></html>

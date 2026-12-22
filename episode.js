@@ -17,7 +17,7 @@ const secrets=['apartment-wreck','blind-okhota-ix','china-trip','alisa-cafe'];
 const pictures={},heroSheet=new Image(),propSheet=new Image();
 let decor=new Map(),routeInfo,hiddenOpen=false;
 function loadArt(){
- const names=new Set([...chapters.flatMap(c=>c.slice(4)),...secrets,'p62','t01']);
+ const names=new Set([...chapters.flatMap(c=>c.slice(4)),...secrets,...spheres.slice(1).map(s=>s[3]),'p62','t01']);
  return Promise.all(['heroes','props','alisa','svd',...names].map(name=>new Promise((resolve,reject)=>{
  const img=name==='heroes'?heroSheet:name==='props'?propSheet:pictures[name]=new Image();
  img.onload=resolve;img.onerror=()=>reject(Error(name));
@@ -137,7 +137,7 @@ function frameArt({name,label}){
 }
 function specialTile(kind){
  const c=canvas(64,64),g=c.getContext('2d');
- g.drawImage(kind==='?'?textures['#']:textures.E,0,0);
+ g.drawImage(kind==='?'?textures['#']:textures.E,0,0,64,64);
  if(kind==='?'){
  g.lineWidth=2;g.strokeStyle='#ffbd47';g.stroke(new Path2D('M33 8L25 22L37 29L27 40L30 53'));
  }else{
@@ -153,7 +153,7 @@ function secretShot(){
  if(hiddenOpen)return false;
  const {x,y,z}=cast(player.x,player.y,cos(player.a),sin(player.a));
  if(tile(x,y)!=='?'||z>5)return false;
- hiddenOpen=true;openTile(x,y);say('Тайник открыт');shot=.25;return true
+ hiddenOpen=true;openTile(x,y);if(branch)raid.cache=null;say('Тайник открыт');shot=.25;return true
 }
 function nextFloor(secret=false){
  const p=player;

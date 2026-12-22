@@ -1,9 +1,9 @@
 const fs=require('node:fs');
 const inline=file=>'data:image/'+(file.endsWith('.jpg')?'jpeg':'png')+';base64,'+fs.readFileSync(file).toString('base64');
 const art=Object.fromEntries(fs.readdirSync('art').filter(f=>f.endsWith('.jpg')).map(f=>[f.slice(0,-4),inline('art/'+f)]));
-const page=fs.readFileSync('index.html','utf8').replace(/<script src="(episode|weapons|run|cinema|game).js"><\/script>/g,(_,name)=>{
+const page=fs.readFileSync('index.html','utf8').replace('<link rel="stylesheet" href="tree.css">',()=>'<style>'+fs.readFileSync('tree.css','utf8')+'</style>').replace(/<script src="(tree|study|course|sanctuary|episode|weapons|run|cinema|game).js"><\/script>/g,(_,name)=>{
  const script=fs.readFileSync(name+'.js','utf8')
- .replace(/'(cast|kozhin|heroes|props|art\/alisa|art\/svd)\.png'/g,(_,asset)=>JSON.stringify(inline(asset+'.png')))
+ .replace(/'(cast|kozhin|heroes|props|art\/alisa|art\/svd|art\/spheres|art\/cabbage|art\/drevo-slavyan)\.png'/g,(_,asset)=>JSON.stringify(inline(asset+'.png')))
  .replace("'art/'+name+'.jpg'",()=>JSON.stringify(art)+'[name]');
  return '<script>'+script+'</script>';
 });
