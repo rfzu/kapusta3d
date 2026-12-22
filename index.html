@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no">
-<title>Капуста 3D — Миша Дискотека</title>
+<title>Капустайн 3Д — Миша Дискотека</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#03060f;color:#f6f7fa;font:bold 16px Arial,sans-serif;overflow:hidden;user-select:none;touch-action:none}
 main{width:100vw;height:100dvh;position:relative;container-type:size}
@@ -8,7 +8,7 @@ canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
 #scene{height:87%}#hud{height:13%;background:#272c39}
 #menu{position:absolute;inset:0 0 13%;display:flex;justify-content:center;flex-direction:column;align-items:flex-start;padding:0 6%;background:linear-gradient(90deg,#020518f7,#030625ce 33%,transparent 68%)}
 [hidden]{display:none!important}
-h1{font:1000 9.2cqw/.98 'Arial Black',Arial;letter-spacing:-.07em;margin:0 0 4cqh;transform:skew(-6deg) scaleY(1.24);filter:drop-shadow(.05em .05em #040515);white-space:nowrap}
+h1{font:1000 7.6cqw/.98 'Arial Black',Arial;letter-spacing:-.07em;margin:0 0 4cqh;transform:skew(-6deg) scaleY(1.24);filter:drop-shadow(.05em .05em #040515);white-space:nowrap}
 h1 span{background:linear-gradient(#fff 8%,#a7afc1 39%,white 48%,#82090e 49%,#fa2827 76%,#ffbca3 95%);color:transparent;background-clip:text;-webkit-text-stroke:.13cqw white}
 i{display:inline-block;font-size:.64em;transform:rotate(-9deg) translate(.1em,.08em);color:#aff93e;text-shadow:0 .06em #386011}
 #episode,#objective,#message{font:bold clamp(12px,1.3cqw,24px) Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:#beff55}
@@ -37,28 +37,7 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 @media(max-aspect-ratio:1/1){#menu{background:#01051a88;justify-content:end;padding-bottom:7%}h1{font-size:13vw}#story{max-width:26ch}#objective{max-width:60%}}
 #story,#objective{white-space:pre-line}
 #menu{overflow:auto;justify-content:safe center}
-#upgrade{position:absolute;inset:0 0 13%;background:radial-gradient(ellipse at 50% 25%,#213364df,#03071bf7 72%);display:grid;align-content:safe center;text-align:center;padding:3%;overflow:auto;touch-action:pan-y}
-#rank{color:#bcff51;text-transform:uppercase;font:900 clamp(32px,7vmin,82px)/1 Arial;text-shadow:0 .06em #416214,0 .11em #020410;margin:.15em 0 .55em}
-#promotion{color:#ffdc76;text-transform:uppercase;letter-spacing:.14em;font:bold clamp(12px,2.4vmin,22px) Consolas,monospace}
-#confirmSkill{justify-self:center;background:#baff52;color:#0a1322;border:0;border-bottom:5px solid #527f13;margin-top:3vh;min-width:16em;font-size:clamp(13px,2.2vmin,19px)}
-#confirmSkill:disabled{background:#263451;color:#d0d6ed;border-color:#10172b;cursor:default}
-#upgrade small{margin-top:1em;color:#bcc6db}
-@media(prefers-reduced-motion:no-preference){
-#rank{animation:rankUp .55s ease-out}
-#choices{animation:appear .38s .34s backwards}
-@keyframes rankUp{from{transform:scale(.6);opacity:0}60%{transform:scale(1.09)}}
-@keyframes appear{from{transform:translateY(12px);opacity:0}}
-}
-#choices{display:flex;gap:1em;justify-content:center}
-#choices button{flex:1;max-width:320px;padding:2em 1em;text-transform:none;line-height:1.5;background:#162142}
-#choices strong{display:block;color:#ffce54;font-size:1.25em;margin-bottom:.6em}
-#choices button:disabled{opacity:.64;cursor:default;filter:none}
-#choices button:enabled:hover,#choices button:focus-visible{border-color:white;background:#21325b}
-#choices button[aria-pressed=true]:enabled{border-color:#bcff51;background:#233d36;box-shadow:inset 0 -4px #bcff51}
-#choices button[aria-pressed=true] strong{color:#bcff51}
-@media(pointer:coarse){#upgrade small{display:none}}
-@media(max-width:700px){#choices{flex-direction:column;align-items:center}#choices button{padding:.5em;width:100%}#choices strong{margin:0}}
-@media(max-height:550px){#menu{padding-block:1em}#menu h1{font-size:10vh}#story,#controls{font-size:12px;line-height:1.3}#choices button{font-size:13px;padding:.5em}}
+@media(max-height:550px){#menu{padding-block:1em}#menu h1{font-size:10vh}#story,#controls{font-size:12px;line-height:1.3}}
 #boss{position:absolute;top:3%;width:40%;left:30%;text-align:center;font:bold clamp(12px,1.35vw,23px) Consolas,monospace;text-shadow:2px 2px #10071e;text-transform:uppercase}
 #life{display:block;width:100%;height:1em;appearance:none;background:#200c21;border:2px solid #ffdb9c;margin:.35em 0;accent-color:#e42a47}
 #life::-webkit-progress-bar{background:#200c21}
@@ -67,22 +46,32 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 @media(max-width:850px){#boss{top:14%;left:20%;width:60%}}
 #menu.cover{background:linear-gradient(90deg,#030516fa 0%,#030520cd 36%,#05071a11 86%),var(--hike) center/cover}
 #modes{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap}
-#random{font-size:clamp(12px,1.25vw,24px)}
 @media(max-width:600px){#menu.cover{background:linear-gradient(#04081a80,#03061ae6),var(--hike) center/cover}}
+#menu.titleScreen{inset:0;background:#070b16;padding:7vh 2.5vw 3vh 71vw}
+#menu.titleScreen h1{display:none}
+#titleArt{display:none}
+.titleScreen #titleArt{display:block;position:absolute;left:0;top:0;width:68vw;height:100%;object-fit:contain;background:#02040a}
+.titleScreen #modes{flex-direction:column;width:100%;gap:8px}
+.titleScreen #story{font-size:clamp(14px,1.35vw,25px)}
+.titleScreen #controls{font-size:clamp(11px,1vw,18px);line-height:1.55}
+.titleScreen~#audioButtons{grid-auto-flow:column}
+@media(max-aspect-ratio:5/4), (max-width:740px){
+ #menu.titleScreen{padding:56px 0 3vh;align-items:center;text-align:center;gap:12px;touch-action:pan-y}
+ .titleScreen #titleArt{position:static;width:100%;height:auto;max-height:58vh;flex:none}
+ .titleScreen :is(#episode,#story,#controls){margin:0;padding:0 12px}
+ .titleScreen #modes{width:90%;max-width:440px;flex-direction:row;justify-content:center}
+ .titleScreen #modes button{font-size:13px;padding:12px}
+ .titleScreen~#audioButtons{top:10px;right:50%;transform:translateX(50%);white-space:nowrap}
+}
+@media(pointer:coarse){.titleScreen #controls{font-size:0}}
 </style>
 <main><canvas id="scene"></canvas><canvas id="hud"></canvas>
 <div id="boss" hidden>Кожин<progress id="life" max="36" value="36"></progress><span id="warning"></span></div>
 <div id="objective" hidden></div><div id="message" hidden></div>
-<section id="upgrade" hidden role="dialog" aria-labelledby="rank">
-<div id="promotion">★ Новый уровень ★</div>
-<div id="rank"></div><div id="choices"></div>
-<button id="confirmSkill" disabled>Выбери навык</button>
-<small>1–3 — выбор навыка &nbsp; • &nbsp; Enter — подтверждение</small>
-</section>
-<section id="menu" class="cover"><div id="episode">Эпизод 1 • Крепость Кожина</div>
-<h1><span>КАПУСТА</span> <i>3D</i></h1>
+<section id="menu" class="titleScreen"><div id="episode">Эпизод 1 • Крепость Кожина</div>
+<h1><span>КАПУСТАЙН</span> <i>3Д</i></h1>
 <p id="story">Кожин отобрал у Миши колонку. Пройди девять этажей, найди тайный десятый и верни музыку на дискотеку.</p>
-<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="random">Случайный забег</button></div>
+<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button></div>
 <div id="controls"><b>WASD</b> бег &nbsp; <b>Мышь / ← →</b> поворот<br><b>Shift</b> рывок и таран<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>N</b> музыка &nbsp; <b>Esc</b> пауза</div></section>
 <div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button id="dashBtn">Рывок</button> <button data-key="Space">Огонь</button></div></div>
 <section id="cinema" hidden>
@@ -91,4 +80,4 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 <div id="speech" aria-live="polite"><strong id="speaker"></strong><div id="caption"></div></div>
 <div id="elapsed"></div></section>
 <div id="audioButtons"><button id="music" title="Музыка (N)"></button><button id="sound">Эффекты вкл</button></div></main>
-<script src="episode.js"></script><script src="run.js"></script><script src="game.js"></script><script src="cinema.js"></script></html>
+<script src="episode.js"></script><script src="run.js"></script><script src="weapons.js"></script><script src="game.js"></script><script src="cinema.js"></script></html>

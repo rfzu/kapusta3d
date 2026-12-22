@@ -12,16 +12,16 @@ const chapters=[
  ['Сцена Кожина','','','','t08','t19','sleero-hike'],
  ['Зеркальная дискотека','AB BC CD DH GH FG BF EF EI IJ FJ GK JK KL HL','I','D','p62','t01','sleero-hike']
 ];
-const castNames=['Воеслав','Алиса','Лина','Рысь','ТЕХ','Игорь Шаповалов','Андрей Киселев'];
+const castNames=['Воеслав','Алиса','СВД','Рысь','ТЕХ','Игорь Шаповалов','Андрей Киселев'];
 const secrets=['apartment-wreck','blind-okhota-ix','china-trip','alisa-cafe'];
 const pictures={},heroSheet=new Image(),propSheet=new Image();
-let campaign=true,decor=new Map(),routeInfo,hiddenOpen=false;
+let decor=new Map(),routeInfo,hiddenOpen=false;
 function loadArt(){
  const names=new Set([...chapters.flatMap(c=>c.slice(4)),...secrets,'p62','t01']);
- return Promise.all(['heroes','props','alisa',...names].map(name=>new Promise((resolve,reject)=>{
+ return Promise.all(['heroes','props','alisa','svd',...names].map(name=>new Promise((resolve,reject)=>{
  const img=name==='heroes'?heroSheet:name==='props'?propSheet:pictures[name]=new Image();
  img.onload=resolve;img.onerror=()=>reject(Error(name));
- img.src=name==='heroes'?'heroes.png':name==='props'?'props.png':name==='alisa'?'art/alisa.png':'art/'+name+'.jpg'
+ img.src=name==='heroes'?'heroes.png':name==='props'?'props.png':name==='alisa'?'art/alisa.png':name==='svd'?'art/svd.png':'art/'+name+'.jpg'
  })))
 }
 function episodeFloor(stage){
@@ -147,10 +147,10 @@ function specialTile(kind){
 }
 function openTile(x,y){
  level[y]=level[y].slice(0,x)+'.'+level[y].slice(x+1);
- closedWalls=wallBounds(false);tone(90,380,.35)
+ closedWalls=wallBounds();tone(90,380,.35)
 }
 function secretShot(){
- if(!campaign||hiddenOpen)return false;
+ if(hiddenOpen)return false;
  const {x,y,z}=cast(player.x,player.y,cos(player.a),sin(player.a));
  if(tile(x,y)!=='?'||z>5)return false;
  hiddenOpen=true;openTile(x,y);say('Тайник открыт');shot=.25;return true
@@ -159,8 +159,8 @@ function nextFloor(secret=false){
  const p=player;
  p.stage=secret?10:p.stage===10?2:p.stage+1;
  if(secret)p.secret=true;
- p.ammo+=16;p.hp=min(p.hp+25,p.maxHp);enterFloor();
- if(campaign)showClip(p.stage)
+ if(p.weapon)p.ammo+=16;p.hp=min(p.hp+25,p.maxHp);enterFloor();
+ showClip(p.stage)
 }
 function makeEnemy(x,y,role){
  const hp=[2,2,3,4,8,6,24][role];
@@ -242,9 +242,11 @@ function drawFighter(o){
  if(o.role===1){
  const frame=floor(clock*(o.sprint>0?24:12))%8;
  ctx.drawImage(aliceFrame(frame),-32,-88,64,88)
+ }else if(o.role===2){
+ ctx.drawImage(pictures.svd,-32,-88+(o.flare>0?1:0),64,88)
  }else ctx.drawImage(heroSheet,384*(o.role%4),512*floor(o.role/4),384,512,-width/2,-height+sin(clock*10+o.x)*1.3,width,height);
  ctx.filter='none';
- if(o.flare>0)box(ctx,'#ffec80',14,-72,9,6);
+ if(o.flare>0)box(ctx,'#ffec80',30,-68,9,6);
  if(o.hp<o.maxHp||o.boss){
  box(ctx,'#250817',-17,-height,34,3);
  box(ctx,'#ff4c54',-17,-height,34*o.hp/o.maxHp,3)

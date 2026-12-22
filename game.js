@@ -3,23 +3,7 @@ const $=id=>document.getElementById(id), scene=$('scene'),ctx=scene.getContext('
 const {sin,cos,hypot,floor,abs,min,max,PI}=Math;
 const art=new Image(),keys=new Set();
 let w,h,F,depth,player,objects,mode='intro',clock=0,step=0,shot=0,hurt=0,notice=0,showMap=false,sound=true,audio,guard,face;
-let level=[
-'###################',
-'#....a..#.....#..K#',
-'#.#####.#.###.#.#.#',
-'#.#...#...#...#.#.#',
-'#.....D...#.#...#.#',
-'#.#...###.#.#####.#',
-'#.#####...#.....#.#',
-'#..m..#.#####.#.#.#',
-'###.#...#...#.#...#',
-'#...#####.#.#.###.#',
-'#.#...a...#...#m..#',
-'#.#######.#####.#.#',
-'#.......#.......#.#',
-'#######.#########.#',
-'#E................#',
-'###################'];
+let level;
 function canvas(x,y){const c=document.createElement('canvas');c.width=x;c.height=y;return c}
 function cut(x,y,width,height,path){
  const c=canvas(width,height),g=c.getContext('2d');
@@ -52,22 +36,22 @@ function resize(){
  hud.height=100;hud.width=max(740,Math.round(100*hud.clientWidth/hud.clientHeight));bar.imageSmoothingEnabled=false;
 }
 const dashTime=.18,dashCooldown=1.6;
-let dash,charge,hit,kick,boost,gunshot;
+let dash,charge,hit,kick,boost;
 function reset(){
- player={stage:1,rank:1,xp:0,kills:0,hp:100,maxHp:100,ammo:30,skills:[],damage:1,force:2,armor:0,drain:0,loot:0,cooldown:dashCooldown,delay:.16};
+ player={stage:1,kills:0,hp:100,maxHp:100,ammo:0,weapon:0,power:0};
  enterFloor()
 }
 const kozhinArt=new Image();
 let dictator=null;
 function enterFloor(){
- const final=player.stage===(campaign?9:4);
- const layout=mode==='intro'?{rows:level,spawns:[[5,4]]}:campaign?episodeFloor(player.stage):final?arena():generate();
+ const final=player.stage===9;
+ const layout=episodeFloor(player.stage);
  routeInfo=layout;hiddenOpen=false;decor.clear();
- level=layout.rows;door=false;closedWalls=wallBounds(false);openWalls=wallBounds(true);
+ level=layout.rows;closedWalls=wallBounds();
  textures['#']=walls[(player.stage-1)%walls.length];
  textures['?']=specialTile('?');textures.S=specialTile('S');
  for(const item of layout.tiles||[])decor.set(item.y*level[0].length+item.x,frameArt(item));
- dash=null;charge=hit=kick=boost=0;gunshot=false;
+ dash=null;charge=hit=kick=boost=0;
  Object.assign(player,{x:2.5,y:4.5,a:0,key:false});
  objects=[];step=shot=hurt=notice=clock=0;showMap=false;
  level.forEach((row,y)=>[...row].forEach((type,x)=>{
@@ -75,41 +59,34 @@ function enterFloor(){
  if(type==='.')if(x%4===0&&y%2===0)objects.push({type:'lamp',x:x+.5,y:y+.5});
  }));
  objects.push(...(layout.props||[]));
- function spawn([x,y,role],boss=false){
- if(campaign&&mode!=='intro'){
- objects.push(makeEnemy(x+.5,y+.5,boss?6:role));return
- }
- const elite=!boss&&player.stage>1&&Math.random()<.35;
- const hp=boss?14:elite?5:2;
- objects.push({type:'soldier',x:x+.5,y:y+.5,hp,maxHp:hp,cool:1,dir:1,boss,elite,pulse:0});
- }
- layout.spawns.forEach(pos=>spawn(pos));
- if(player.stage===(campaign?8:3))spawn(layout.key,true);
+ for(const [x,y,role] of layout.spawns)objects.push(makeEnemy(x+.5,y+.5,role));
+ if(player.stage===8)objects.push(makeEnemy(layout.key[0]+.5,layout.key[1]+.5,6));
  dictator=null;
  if(final){
  Object.assign(player,{x:6.5,y:7.5,ammo:max(48,player.ammo)});
  dictator={type:'kozhin',boss:true,x:10.5,y:7.5,hp:36,maxHp:36,cool:1.55,flash:0,round:0};
  objects.push(dictator)
  }
- if(mode!=='intro')say('Этаж '+player.stage+' • '+(layout.title||floors[player.stage-1]));
+ placeWeapons();
+ if(mode!=='intro')say('Этаж '+player.stage+' • '+layout.title);
 }
 function tile(x,y){return level[floor(y)]?.[floor(x)]||'#'}
-function solid(x,y,opened=door){const t=tile(x,y);return t==='#'||t==='?'||t==='S'||t==='E'||(t==='D'&&!opened)}
-let door=false;
+function solid(x,y){const t=tile(x,y);return t==='#'||t==='?'||t==='S'||t==='E'||t==='D'}
+
 // Recess exposed faces only. Neighbouring wall blocks still meet at the seam.
 const inset=.125, radius=.19;
-function wallBounds(opened){
- const margin=(x,y)=>solid(x,y,opened)?0:inset;
+function wallBounds(){
+ const margin=(x,y)=>solid(x,y)?0:inset;
  return level.map((row,y)=>[...row].map((_,x)=>{
- if(!solid(x,y,opened))return null;
+ if(!solid(x,y))return null;
  return {
  left:x+margin(x-1,y),right:x+1-margin(x+1,y),
  top:y+margin(x,y-1),bottom:y+1-margin(x,y+1)
  }
  }))
 }
-let closedWalls,openWalls;
-function wall(x,y){return (door?openWalls:closedWalls)[y][x]}
+let closedWalls;
+function wall(x,y){return closedWalls[y][x]}
 function clear(x,y){
  for(let j=floor(y-radius);j<=floor(y+radius);j++)
  for(let i=floor(x-radius);i<=floor(x+radius);i++){
@@ -151,8 +128,7 @@ function tone(freq,end,length,volume=.07,type='square'){
 function say(s){$('message').textContent=s;notice=1.6}
 function knockOut(o){
  o.hp=0;o.type='leaves';o.fell=clock;
- player.kills++;player.xp+=o.boss?3:o.elite?2:1;
- player.hp=min(player.maxHp,player.hp+player.drain);player.ammo+=player.loot;hit=.17;tone(135,30,.25)
+ player.kills++;hit=.17;tone(135,30,.25)
 }
 function direction(){
  const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
@@ -164,19 +140,21 @@ function direction(){
 function rush(){
  if(mode!=='playing'||charge>0)return;
  dash={...(direction()||{x:cos(player.a),y:sin(player.a)}),left:dashTime};
- charge=player.cooldown;tone(480,55,.21,.08,'sawtooth')
+ charge=dashCooldown;tone(480,55,.21,.08,'sawtooth')
 }
 function fire(){
- const p=player;gunshot=p.ammo>0;shot=gunshot ? p.delay : .26;kick=.11;
- if(!p.ammo){say('Кулак • подойди ближе');tone(90,35,.1)}
- else tone(230,24,.23,.22,'sawtooth');
- let target,range=p.ammo?12:1.15;
- if(p.ammo)p.ammo--;
+ const p=player,id=activeWeapon(),weapon=weapons[id];
+ shot=weapon.delay;kick=.11;
+ let target,range=weapon.range;
+ if(id){
+ p.ammo--;tone(weapon.pitch,24,weapon.delay,.18,'sawtooth');
+ if(!p.ammo)say('Патроны кончились • Нож')
+ }else tone(weapon.pitch,38,.13,.09,'triangle');
  for(const o of objects)if(o.hp>0){
  const dx=o.x-p.x,dy=o.y-p.y,z=dx*cos(p.a)+dy*sin(p.a);
  if(z>0&&z<range&&abs(dy*cos(p.a)-dx*sin(p.a))<(o===dictator ? .43 : .24)+z*.022&&visible(o)){target=o;range=z}
  }
- if(target){hit=.09;target.flash=.085;if((target.hp-=gunshot?p.damage:p.force)<=0)knockOut(target)}
+ if(target){hit=.09;target.flash=.085;if((target.hp-=weapon.damage*(p.power>0?2:1))<=0)knockOut(target)}
 }
 function attackKozhin(o,dt,dx,dy,d){
  const angry=o.hp<=o.maxHp/2;
@@ -200,7 +178,7 @@ function attackKozhin(o,dt,dx,dy,d){
 }
 function update(dt){
  const p=player,k=s=>+keys.has(s);
- clock+=dt;shot-=dt;hurt-=dt;notice-=dt;
+ clock+=dt;p.power=max(0,p.power-dt);shot-=dt;hurt-=dt;notice-=dt;
  charge=max(0,charge-dt);kick=max(0,kick-dt);hit-=dt;
  p.a+=(k('ArrowRight')-k('ArrowLeft'))*3.35*dt;
  const dir=dash||direction();
@@ -210,21 +188,20 @@ function update(dt){
  const steps=Math.ceil(distance/.12);
  for(let i=0;i<steps;i++){
  move(p,dir.x*distance/steps,dir.y*distance/steps);
- if(campaign){
  for(let j=floor(p.y)-1;j<=floor(p.y)+1;j++)for(let i=floor(p.x)-1;i<=floor(p.x)+1;i++)
  if(tile(i,j)==='D'&&hypot(p.x-i-.5,p.y-j-.5)<1.4)openTile(i,j)
- }else if(!door&&hypot(p.x-6.5,p.y-4.5)<1.4){door=true;tone(90,380,.35)}
+
  if(dash)for(const o of objects){
  if(o.hp>0&&hypot(o.x-p.x,o.y-p.y)<.62&&visible(o)&&o.lastRush!==dash){
  o.lastRush=dash;o.flash=.1;
- if(!o.boss||(o.hp-=p.force)<=0)knockOut(o)
+ if(!o.boss||(o.hp-=2)<=0)knockOut(o)
  }
  }
  }
  step+=distance*3.5;
  if(dash&&(dash.left-=dt)<=0)dash=null
  }
- if(campaign&&p.stage===1&&hiddenOpen&&hypot(p.x-4.5,p.y-27.5)<1.28)return nextFloor(true);
+ if(p.stage===1&&hiddenOpen&&hypot(p.x-4.5,p.y-27.5)<1.28)return nextFloor(true);
  const [ex,ey]=routeInfo.exit||[1.5,14.5];
  if(!dictator&&hypot(p.x-ex,p.y-ey)<1.28){
  if(p.key)return nextFloor()
@@ -239,7 +216,7 @@ function update(dt){
  if(solid(o.x,o.y))o.type='spent';
  else if(hypot(p.x-o.x,p.y-o.y)<.27){
  o.type='spent';
- if(!dash){p.hp=max(0,p.hp-max(2,7-p.armor));hurt=.24;if(!p.hp)return finish('lost')}
+ if(!dash){p.hp=max(0,p.hp-7);hurt=.24;if(!p.hp)return finish('lost')}
  }
  continue
  }
@@ -250,7 +227,7 @@ function update(dt){
  o.type='spent';
  if(!dash&&dictator.lastHit!==o.round){
  dictator.lastHit=o.round;
- p.hp=max(0,p.hp-22+p.armor);hurt=.34;tone(120,25,.2);
+ p.hp=max(0,p.hp-22);hurt=.34;tone(120,25,.2);
  if(!p.hp)return finish('lost')
  }
  }
@@ -264,14 +241,14 @@ function update(dt){
  if(o.pulse<=0){
  tone(160,28,.32,.18,'sawtooth');
  if(!dash&&hypot(p.x-o.aimX,p.y-o.aimY)<1.15&&visible(o)){
- p.hp=max(0,p.hp-30+p.armor);hurt=.42;
+ p.hp=max(0,p.hp-30);hurt=.42;
  if(!p.hp)return finish('lost')
  }
  }
  continue
  }
  if(d<6&&visible(o)){
- if(o.role!==undefined&&actEnemy(o,dt,dx,dy,d)){
+ if(actEnemy(o,dt,dx,dy,d)){
  if(!p.hp)return finish('lost');
  continue
  }
@@ -280,18 +257,20 @@ function update(dt){
  tone(300,970,.8);continue
  }
  if(d>.84){
- const speed=o.role!==undefined?o.speed:o.boss?1.45:(p.key?2.45:1.85)+.18*(p.stage-1);
+ const speed=o.speed;
  move(o,dx/d*dt*speed,dy/d*dt*speed)
  }
- else if(o.cool<=0&&!dash){p.hp=max(0,p.hp-(o.damage|| (o.boss?26:o.elite?18:12))+p.armor);hurt=.32;o.cool=.78;tone(110,36,.19);if(!p.hp)return finish('lost')}
+ else if(o.cool<=0&&!dash){p.hp=max(0,p.hp-o.damage);hurt=.32;o.cool=.78;tone(110,36,.19);if(!p.hp)return finish('lost')}
  }else{
- if(o.boss||o.role!==undefined&&o.role!==3)continue;
+ if(o.boss||o.role!==3)continue;
  if(solid(o.x+.3*o.dir,o.y))o.dir*=-1;
  move(o,dt*.75*o.dir,0)
  }
  }else if(d<.58){
- if(o.type==='K'){
- if(objects.some(e=>e.boss&&e.hp>0)){say(campaign?'Сначала победи Андрея':'Сначала победи Короля капусты');continue}
+ if(o.type==='weapon')takeWeapon(o.id);
+ else if(o.type==='power'){p.power=20;say('Двойной урон • 20 секунд')}
+ else if(o.type==='K'){
+ if(objects.some(e=>e.boss&&e.hp>0)){say('Сначала победи Андрея');continue}
  p.key=true;say('Ключ найден! Зелёный выход на карте')}
  else if(o.type==='a'){p.ammo+=16;say('+16 патронов')}
  else if(o.type==='m'&&p.hp<p.maxHp){p.hp=min(p.maxHp,p.hp+40);say('Аптечка')}
@@ -299,21 +278,21 @@ function update(dt){
  o.type='taken';tone(440,1200,.24)
  }
  }
- if(dictator||campaign)objects=objects.filter(o=>o.type!=='spent');
- if(p.xp>=need())return levelUp();
- const goal=dictator?'Победи Кожина':p.key?'Найди выход':objects.some(e=>e.boss&&e.hp>0)?(campaign?'Одолей Короля готов':'Убей Короля капусты'):'Найди золотой ключ';
- if(campaign&&!hiddenOpen&&!dictator&&hypot(p.x-routeInfo.sx-.5,p.y-24.5)<2.7){say('Выстрели в трещину');notice=.15}
+ objects=objects.filter(o=>o.type!=='spent');
+
+ const goal=dictator?'Победи Кожина':p.key?'Найди выход':objects.some(e=>e.boss&&e.hp>0)?'Одолей Короля готов':'Найди золотой ключ';
+ if(!hiddenOpen&&!dictator&&hypot(p.x-routeInfo.sx-.5,p.y-24.5)<2.7){say('Выстрели в трещину');notice=.15}
  const pulse=objects.find(o=>o.boss&&o.hp>0&&o.pulse>0);
  if(pulse){
  const unsafe=hypot(p.x-pulse.aimX,p.y-pulse.aimY)<1.15;
  say((unsafe?'Удар! Уходи с места • ':'Вне удара • ')+pulse.pulse.toFixed(1));notice=.08
  }
- const target=campaign&&objects.find(o=>{
+ const target=objects.find(o=>{
  if(o.role===undefined||!o.hp)return false;
  const x=o.x-p.x,y=o.y-p.y,z=x*cos(p.a)+y*sin(p.a);
  return z>0&&z<5&&abs(x*sin(p.a)-y*cos(p.a))<.32&&visible(o)
  });
- $('objective').textContent=goal+'\nУр. '+p.rank+'  •  Опыт '+p.xp+'/'+need()+(target?'\n'+castNames[target.role]+' • '+target.hp+'/'+target.maxHp:'');
+ $('objective').textContent=goal+(p.power>0?'\nУрон ×2 • '+Math.ceil(p.power)+' с':'')+(target?'\n'+castNames[target.role]+' • '+target.hp+'/'+target.maxHp:'');
  $('message').hidden=notice<=0
 }
 function box(g,color,...r){g.fillStyle=color;g.fillRect(...r)}
@@ -374,19 +353,11 @@ function world(){
  ctx.drawImage(kozhinArt,-45,-102,90,103);break;
  case 'ball':
  ctx.translate(0,-48);ctx.rotate(clock*7);
- ctx.drawImage(guard,14,0,146,122,-10,-9,20,18);break;
+ ctx.drawImage(guard,14,0,164,142,-10,-9,20,18);break;
  case 'scooter':case 'boots':case 'statue':case 'speaker':case 'projector':case 'candles':case 'bullet':
  drawProp(o);break;
- case 'soldier':
- if(o.role!==undefined){drawFighter(o);break}
- ctx.filter=o.flash>0?'brightness(3)':o.boss?'hue-rotate(260deg)':o.elite?'hue-rotate(320deg)':z>3?'brightness(.8)':'none';
- ctx.drawImage(guard,-19,-89+sin(clock*9+o.x)*1.1,38,89);
- ctx.filter='none';
- if(o.boss||o.elite){
- rect('#240819',-17,-92,34,4);rect(o.boss?'#ff3656':'#ffb037',-17,-92,34*o.hp/o.maxHp,4);
- if(o.boss){rect('gold',-8,-85,16,3);for(const n of [-8,-1,6])rect('gold',n,-89,2,5)}
- }
- break;
+ case 'soldier':drawFighter(o);break;
+ case 'power':case 'weapon':drawPickup(o);break;
  case 'lamp':
  rect('#111526',-10,-97,20,4);rect('#168d50',-8,-93,16,3);rect('#aaff75',-6,-90,12,2);rect('#fff',-4,-90,8,2);break;
  case 'm':
@@ -407,19 +378,11 @@ function world(){
  ctx.restore()
  }
  if(!intro){
- ctx.save();ctx.translate(floor(w/2+sin(step)*5),h+floor(abs(cos(step))*4+kick*(gunshot?125:-190)+boost*20));ctx.scale(3,3);
- const rect=(...args)=>box(ctx,...args);
- rect('#11111a',-14,-9,28,10);rect('#845034',-10,-12,20,12);rect('#d69258',-9,-10,18,8);
- if(p.ammo||(gunshot&&kick)){
- if(kick>.05){rect('#ff8c17',-6,-37,12,12);rect('#fff494',-3,-43,6,18);rect('#ffffcc',-9,-33,18,3)}
- rect('#090912',-6,-25,12,25);rect('#080914',-4,-28,8,4);rect('#777e89',-5,-24,10,14);rect('#bbbfc6',-4,-25,8,4);rect('#313441',-4,-21,8,10);rect('#10131b',-3,-19,6,8);rect('#080812',-1,-27,2,4);
- for(const n of [-4,2])rect('#b8ff6a',n,-22,2,1);
- }else rect('#efad79',-9,-17,18,10);
- ctx.restore();
+ drawWeapon();
  if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
  box(ctx,'#c2ff48',floor(w/2)+x*n-1,mid+y*n-1,2,2);
  box(ctx,'#070d1d',floor(w/2)-39,h-12,78,6);
- box(ctx,charge?'#6ac9ff':'#bcff51',floor(w/2)-38,h-11,floor(76*(1-charge/p.cooldown)),4);
+ box(ctx,charge?'#6ac9ff':'#bcff51',floor(w/2)-38,h-11,floor(76*(1-charge/dashCooldown)),4);
  for(const n of [-7,4]){box(ctx,'white',floor(w/2)+n,mid,4,1);box(ctx,'white',floor(w/2),mid+n,1,4)}
  if(hurt>0)box(ctx,'rgba(255,0,0,'+hurt+')',0,0,w,h);
  if(showMap)map()
@@ -430,9 +393,10 @@ function map(){
  ctx.save();ctx.translate(floor((w-size*cols)/2),floor((h-size*rows)/2));
  box(ctx,'#020617ee',-4,-4,size*cols+8,size*rows+8);
  level.forEach((row,y)=>[...row].forEach((t,x)=>{
- const color=campaign&&y>=24&&!hiddenOpen&&!dictator?'#3053b4':t==='S'?'#ff67e4':t==='D'?'#12adae':t==='#'?'#3053b4':t==='E'?'#76ff62':t==='K'&&!player.key?'gold':null;
+ const color=y>=24&&!hiddenOpen&&!dictator?'#3053b4':t==='S'?'#ff67e4':t==='D'?'#12adae':t==='#'?'#3053b4':t==='E'?'#76ff62':t==='K'&&!player.key?'gold':null;
  if(color)box(ctx,color,x*size,y*size,size,size)
  }));
+ for(const o of objects)if(o.type==='weapon'||o.type==='power')box(ctx,o.id?'#71eaff':'#ff922f',o.x*size-3,o.y*size-3,6,6);
  for(const o of objects)if(o.boss&&o.hp>0)box(ctx,'#ff3159',o.x*size-3,o.y*size-3,6,6);
  ctx.translate(player.x*size,player.y*size);ctx.rotate(player.a);ctx.fillStyle='white';ctx.fill(new Path2D('M9 0L-5 -5L-3 0L-5 5Z'));ctx.restore()
 }
@@ -443,7 +407,7 @@ function panel(){
  g.fillStyle=color;g.font='900 '+size+'px Arial';g.textAlign='center';g.fillText(text,x,y)
  }
  let x=0;
- for(const [portion,title,value] of [[.17,'ЭТАЖ',p.stage===10?'★ 10':p.stage+'/'+(campaign?9:floors.length)],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,'ПАТРОНЫ',p.ammo],[.17,dictator?'ФАЗА':'КЛЮЧ',dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
+ for(const [portion,title,value] of [[.17,'ЭТАЖ',p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,dictator?'ФАЗА':'КЛЮЧ',dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
  const width=Math.round(portion*W),cx=x+width/2;
  box(g,'#767f93',x+1,1,width-2,96);box(g,'#333b4e',x+4,5,width-8,90);box(g,'#252b39',x+7,8,width-14,84);
  for(const xx of [x+11,x+width-16])for(const yy of [12,83])box(g,'#687081',xx,yy,5,5);
@@ -461,27 +425,24 @@ function finish(state){
  best=max(best,score());
  try{localStorage.setItem('kapusta.best',best)}catch{}
  }
- $('story').textContent+='\nЭтаж '+player.stage+' • Ур. '+player.rank+' • Очки '+score()+'\nРекорд '+best;
- if(state==='paused'&&player.skills.length)$('story').textContent+='\n'+player.skills.join(' · ');
- $('random').hidden=state==='paused';
+ $('story').textContent+='\nЭтаж '+player.stage+' • Очки '+score()+'\nРекорд '+best;
+
  $('menu').classList.toggle('cover',state==='win');
  start.textContent=state==='paused'?'▶ Продолжить':'▶ Эпизод 1';
  if(state==='lost')tone(300,35,.9)
 }
 function play(){
  if(start.disabled||mode==='playing')return;
- if(mode==='upgrade')return;
  if(mode!=='paused'){mode='playing';reset()}
  resume()
 }
 function resume(){
+ $('menu').classList.remove('titleScreen');
  mode='playing';$('menu').hidden=true;$('objective').hidden=$('touch').hidden=false;
  if(window.AudioContext){audio??=new AudioContext();audio.resume();tone(240,480,.15)}
  if(matchMedia('(pointer:fine)').matches)scene.requestPointerLock?.()?.catch(()=>{});
 }
-start.onclick=()=>{if(mode!=='paused')campaign=true;play()};
- $('random').onclick=()=>{if(!start.disabled&&mode!=='paused'){campaign=false;play()}};
-$('confirmSkill').onclick=confirmSkill;
+start.onclick=play;
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Эффекты '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};
 $('pauseBtn').onclick=()=>finish('paused');
 $('mapBtn').onclick=()=>showMap=!showMap;
@@ -490,18 +451,6 @@ window.onkeydown=e=>{
  if(mode==='movie'){
  e.preventDefault();
  if(!e.repeat&&['Enter','Escape'].includes(e.code))endClip();
- return
- }
- if(mode==='upgrade'){
- if(e.repeat){e.preventDefault();return}
- if(/^Digit[123]$/.test(e.code))selectSkill(Number(e.code.slice(-1))-1);
- if(e.code==='Space'||e.code==='Enter'){
- e.preventDefault();
- if(e.code==='Enter'){
- const focus=Array.from($('choices').children).indexOf(document.activeElement);
- if(focus>=0&&focus!==selected)selectSkill(focus);else confirmSkill()
- }
- }
  return
  }
  if(e.repeat)return;
@@ -542,12 +491,12 @@ function frame(t){
  $('life').value=dictator.hp;
  $('warning').textContent=dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор'
  }
- world();panel();requestAnimationFrame(frame)
+ if(mode!=='intro'){world();panel()}requestAnimationFrame(frame)
 }
 function ready(){
- guard=cut(673,435,172,410,'M763 436L780 436L811 452L824 475L824 483L833 484L828 508L811 539L795 554L818 565L835 584L845 637L833 665L825 688L808 691L814 718L814 751L807 770L800 772L797 809L803 824L791 835L768 836L763 818L765 771L755 771L748 825L743 843L714 843L714 812L706 772L696 762L699 711L705 689L688 687L680 677L679 652L673 637L679 598L694 569L727 554L706 534L690 510L689 489L705 473L715 453L734 450Z');
- face=cut(109,327,208,187,'M109 458L153 394L176 350L217 327L266 336L295 365L302 429L317 484L288 514H135Z');
- face=canvas(128,128);face.getContext('2d').drawImage(heroSheet,1248,522,148,158,0,0,128,128);
+ art.id='titleArt';art.alt='Капустайн 3Д • Миша и солдат-капуста';$('menu').prepend(art);
+ guard=cut(764,493,178,142,'M779 566L792 535L812 509L844 500L865 493L890 500L923 520L930 546L941 547L937 576L920 611L893 628L856 631L824 621L791 594Z');
+  face=canvas(128,128);face.getContext('2d').drawImage(heroSheet,1248,522,148,158,0,0,128,128);
  $('menu').style.setProperty('--hike','url('+pictures['sleero-hike'].src+')');
  if(best)$('episode').textContent+=' • Рекорд '+best;
  reset();resize();window.onresize=resize;start.disabled=false;requestAnimationFrame(frame)
