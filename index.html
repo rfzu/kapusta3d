@@ -55,6 +55,10 @@ b{color:white}#sound{position:absolute;top:2.5%;right:2%;font: bold clamp(12px,1
 #life::-webkit-progress-value{background:linear-gradient(#ff6571,#bc062d)}
 #warning{color:#ffdc81;font-size:.88em}
 @media(max-width:850px){#boss{top:14%;left:20%;width:60%}}
+#menu.cover{background:linear-gradient(90deg,#030516fa 0%,#030520cd 36%,#05071a11 86%),var(--hike) center/cover}
+#modes{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap}
+#random{font-size:clamp(12px,1.25vw,24px)}
+@media(max-width:600px){#menu.cover{background:linear-gradient(#04081a80,#03061ae6),var(--hike) center/cover}}
 </style>
 <main><canvas id="scene"></canvas><canvas id="hud"></canvas>
 <div id="boss" hidden>Кожин<progress id="life" max="36" value="36"></progress><span id="warning"></span></div>
@@ -65,11 +69,11 @@ b{color:white}#sound{position:absolute;top:2.5%;right:2%;font: bold clamp(12px,1
 <button id="confirmSkill" disabled>Выбери навык</button>
 <small>1–3 — выбор навыка &nbsp; • &nbsp; Enter — подтверждение</small>
 </section>
-<section id="menu"><div id="episode">Забег • 3 этажа + арена</div>
+<section id="menu" class="cover"><div id="episode">Эпизод 1 • Крепость Кожина</div>
 <h1><span>КАПУСТА</span> <i>3D</i></h1>
-<p id="story">Собери ключи, одолей Короля капусты и выйди на арену против Кожина. Смерть обнуляет навыки.</p>
-<button id="start" disabled>▶ &nbsp; Начать игру</button>
+<p id="story">Кожин отобрал у Миши колонку. Пройди девять этажей, найди тайный десятый и верни музыку на дискотеку.</p>
+<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="random">Случайный забег</button></div>
 <div id="controls"><b>WASD</b> бег &nbsp; <b>Мышь / ← →</b> поворот<br><b>Shift</b> рывок и таран<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>Esc</b> пауза</div></section>
 <div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button id="dashBtn">Рывок</button> <button data-key="Space">Огонь</button></div></div>
 <button id="sound">♫ Звук вкл</button></main>
-<script src="run.js"></script><script src="game.js"></script></html>
+<script src="episode.js"></script><script src="run.js"></script><script src="game.js"></script></html>

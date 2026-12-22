@@ -58,8 +58,8 @@ function generate(){
  }
  return {rows:grid.map(r=>r.join('')),key,spawns:[[5,4],...candidates.slice(0,7+player.stage*3)]}
 }
-function need(){return min(5,player.rank+1)}
-function score(){return (player.stage-1)*500+player.kills*100+(mode==='win'?500:0)}
+function need(){return min(campaign?12:5,player.rank+1)}
+function score(){return ((player.stage===10?1:player.stage-1)+(player.secret&&player.stage!==10?1:0))*500+player.kills*100+(mode==='win'?500:0)}
 let selected=-1,readyAt=0;
 function levelUp(){
  const p=player;p.xp-=need();p.rank++;
@@ -71,7 +71,7 @@ function levelUp(){
  $('upgrade').hidden=false;
  $('rank').textContent=(p.rank-1)+' → '+p.rank;
  offers=shuffle(perks.filter(([name])=>p.skills.filter(n=>n===name).length<2)).slice(0,3);
- if(offers.length<3)offers.push(...perks.filter(skill=>!offers.includes(skill)).slice(0,3-offers.length));
+ if(offers.length<3)offers.push(...perks.filter(skill=>!offers.includes(skill)&&![perks[0],perks[3],perks[6]].includes(skill)).slice(0,3-offers.length));
  $('choices').replaceChildren(...offers.map(([name,description],i)=>{
  const btn=document.createElement('button');
  btn.innerHTML='<strong>'+(i+1)+' · '+name+'</strong>'+description;

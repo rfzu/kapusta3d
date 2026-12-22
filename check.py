@@ -30,6 +30,54 @@ with sync_playwright() as pw:
  assert p.evaluate("mode==='playing' && player.skills.length===2")
  result=p.evaluate("""()=>{
  function check(condition,label){if(!condition)throw Error(label)}
+ function runTo(X,Y){
+ const stage=player.stage;
+ const path=route(X,Y);
+ check(path,'no path '+stage);
+ for(const [x,y] of path){
+ for(let i=0;i<500&&player.stage===stage;i++){
+ if(mode==='upgrade')choose(offers.findIndex(a=>a===perks[2])>=0?offers.indexOf(perks[2]):0);
+ check(mode==='playing','died '+stage);
+ const dx=x+.5-player.x,dy=y+.5-player.y;
+ if(hypot(dx,dy)<.07)break;
+ const enemy=objects.find(o=>o.hp&&hypot(o.x-player.x,o.y-player.y)<5.9&&visible(o));
+ keys.clear();keys.add(enemy?'Space':'KeyW');
+ player.a=enemy?Math.atan2(enemy.y-player.y,enemy.x-player.x):Math.atan2(dy,dx);
+ update(1/60)
+ }
+ }
+ }
+ keys.clear();reset();
+ check(campaign&&objects.some(o=>o.role===0),'campaign');
+ for(let stage=1;stage<=10;stage++){
+ player.stage=stage;enterFloor();
+ check(objects.every(o=>!o.hp||clear(o.x,o.y)),'blocked enemy '+stage);
+ check(routeInfo.tiles.every(t=>tile(t.x,t.y)==='#'),'unmounted picture '+stage);
+ if(stage!==9){
+ check(route(...routeInfo.key)&&route(...routeInfo.exit.map(Math.floor))&&route(routeInfo.sx,23),'unreachable room '+stage);
+ }
+ }
+ reset();runTo(...routeInfo.key);runTo(...routeInfo.exit.map(Math.floor));
+ check(player.stage===2&&!player.secret,'regular exit');
+ keys.clear();reset();
+ runTo(3,22);keys.clear();player.a=Math.PI/2;
+ check(secretShot(),'secret');
+ runTo(4,27);check(player.stage===10,'lift');
+ for(const stage of [10,2,3,4,5,6,7,8]){
+ check(player.stage===stage,'floor '+stage+' got '+player.stage);
+ const key=objects.find(o=>o.type==='K');
+ runTo(Math.floor(key.x),Math.floor(key.y));
+ check(player.key,'missing key '+stage);
+ runTo(...routeInfo.exit.map(Math.floor));
+ }
+ check(player.stage===9&&dictator,'final arena');
+ keys.clear();keys.add('Space');
+ for(let i=0;i<500&&mode==='playing';i++){
+ player.a=Math.atan2(dictator.y-player.y,dictator.x-player.x);
+ update(1/60)
+ }
+ check(mode==='win','episode victory');
+ campaign=false;play();
  for(const fps of [20,60,144]){
  const tick=seconds=>{for(let i=0;i<Math.round(seconds*fps);i++)update(1/fps)};
  keys.clear();reset();door=false;
@@ -52,7 +100,7 @@ with sync_playwright() as pw:
  if(seen.has(x+','+y))continue;
  seen.add(x+','+y);
  if(x===X&&y===Y)return path;
- for(let [i,j] of [[1,0],[0,1],[-1,0],[0,-1]])if(tile(x+i,y+j)!=='#')queue.push([x+i,y+j,[...path,[x+i,y+j]]])
+ for(let [i,j] of [[1,0],[0,1],[-1,0],[0,-1]])if(!['#','?'].includes(tile(x+i,y+j))&&(tile(x+i,y+j)!=='E'||(x+i===X&&y+j===Y)))queue.push([x+i,y+j,[...path,[x+i,y+j]]])
  }
  }
  for(let n=0;n<150;n++){
