@@ -57,10 +57,13 @@ function reset(){
  player={stage:1,rank:1,xp:0,kills:0,hp:100,maxHp:100,ammo:30,skills:[],damage:1,force:2,armor:0,drain:0,loot:0,cooldown:dashCooldown,delay:.16};
  enterFloor()
 }
+const kozhinArt=new Image();
+let dictator=null;
 function enterFloor(){
- const layout=mode==='intro'?{rows:level,spawns:[[5,4]]}:generate();
+ const final=player.stage===4;
+ const layout=mode==='intro'?{rows:level,spawns:[[5,4]]}:final?arena():generate();
  level=layout.rows;door=false;closedWalls=wallBounds(false);openWalls=wallBounds(true);
- textures['#']=walls[player.stage-1];
+ textures['#']=walls[player.stage-1]||walls[2];
  dash=null;charge=hit=kick=boost=0;gunshot=false;
  Object.assign(player,{x:2.5,y:4.5,a:0,key:false});
  objects=[];step=shot=hurt=notice=clock=0;showMap=false;
@@ -75,6 +78,12 @@ function enterFloor(){
  }
  layout.spawns.forEach(pos=>spawn(pos));
  if(player.stage===3)spawn(layout.key,true);
+ dictator=null;
+ if(final){
+ Object.assign(player,{x:6.5,y:7.5,ammo:max(48,player.ammo)});
+ dictator={type:'kozhin',boss:true,x:10.5,y:7.5,hp:36,maxHp:36,cool:1.55,flash:0,round:0};
+ objects.push(dictator)
+ }
  if(mode!=='intro')say('Этаж '+player.stage+' • '+floors[player.stage-1]);
 }
 function tile(x,y){return level[floor(y)]?.[floor(x)]||'#'}
@@ -158,9 +167,29 @@ function fire(){
  if(p.ammo)p.ammo--;
  for(const o of objects)if(o.hp>0){
  const dx=o.x-p.x,dy=o.y-p.y,z=dx*cos(p.a)+dy*sin(p.a);
- if(z>0&&z<range&&abs(dy*cos(p.a)-dx*sin(p.a))<.24+z*.022&&visible(o)){target=o;range=z}
+ if(z>0&&z<range&&abs(dy*cos(p.a)-dx*sin(p.a))<(o===dictator ? .43 : .24)+z*.022&&visible(o)){target=o;range=z}
  }
  if(target){hit=.09;target.flash=.085;if((target.hp-=gunshot?p.damage:p.force)<=0)knockOut(target)}
+}
+function attackKozhin(o,dt,dx,dy,d){
+ const angry=o.hp<=o.maxHp/2;
+ if(angry&&!o.angry){
+ o.angry=true;say('Капустный апокалипсис!');tone(160,50,.48)
+ }
+ if(o.cool>.55){
+ const speed=d>3.1?1.55:d<1.6?-.95:0;
+ const drift=Math.sin(clock*2)*.7;
+ move(o,(dx*speed-dy*drift)*dt/max(.1,d),(dy*speed+dx*drift)*dt/max(.1,d));
+ }else if(o.aim===undefined){
+ o.aim=Math.atan2(dy,dx);tone(250,820,.52)
+ }
+ if(o.cool>0)return;
+ const speed=angry?5.4:4.5;
+ for(const offset of angry?[-.38,-.19,0,.19,.38]:[0]){
+ const a=o.aim+offset;
+ objects.push({type:'ball',x:o.x,y:o.y,vx:cos(a)*speed,vy:sin(a)*speed,round:o.round})
+ }
+ o.round++;o.aim=undefined;o.cool=angry?1.32:1.95;tone(170,40,.22)
 }
 function update(dt){
  const p=player,k=s=>+keys.has(s);
@@ -185,7 +214,7 @@ function update(dt){
  step+=distance*3.5;
  if(dash&&(dash.left-=dt)<=0)dash=null
  }
- if(hypot(p.x-1.5,p.y-14.5)<1.28){
+ if(!dictator&&hypot(p.x-1.5,p.y-14.5)<1.28){
  if(p.key){
  if(p.stage===floors.length)return finish('win');
  p.stage++;p.ammo+=20;p.hp=min(p.hp+25,p.maxHp);enterFloor();return
@@ -193,10 +222,25 @@ function update(dt){
  say('Нужен золотой ключ')
  }
  if(k('Space')&&shot<=0)fire();
+ if(dictator&&dictator.hp<=0)return finish('win');
  for(const o of objects){
  const dx=p.x-o.x,dy=p.y-o.y,d=hypot(dx,dy);
+ if(o.type==='ball'){
+ o.x+=dt*o.vx;o.y+=dt*o.vy;
+ if(solid(o.x,o.y))o.type='spent';
+ else if(hypot(p.x-o.x,p.y-o.y)<.34){
+ o.type='spent';
+ if(!dash&&dictator.lastHit!==o.round){
+ dictator.lastHit=o.round;
+ p.hp=max(0,p.hp-22+p.armor);hurt=.34;tone(120,25,.2);
+ if(!p.hp)return finish('lost')
+ }
+ }
+ continue
+ }
  if(o.hp>0){
  o.cool-=dt;o.flash-=dt;
+ if(o===dictator){attackKozhin(o,dt,dx,dy,d);continue}
  if(o.boss&&o.pulse>0){
  o.pulse-=dt;
  if(o.pulse<=0){
@@ -233,8 +277,9 @@ function update(dt){
  o.type='taken';tone(440,1200,.24)
  }
  }
+ if(dictator)objects=objects.filter(o=>o.type!=='spent');
  if(p.xp>=need())return levelUp();
- const goal=p.key?'Найди выход':objects.some(e=>e.boss&&e.hp>0)?'Убей Короля капусты':'Найди золотой ключ';
+ const goal=dictator?'Победи Кожина':p.key?'Найди выход':objects.some(e=>e.boss&&e.hp>0)?'Убей Короля капусты':'Найди золотой ключ';
  const pulse=objects.find(o=>o.boss&&o.hp>0&&o.pulse>0);
  if(pulse){
  const unsafe=hypot(p.x-pulse.aimX,p.y-pulse.aimY)<1.15;
@@ -291,8 +336,14 @@ function world(){
  ctx.save();ctx.beginPath();ctx.rect(i,0,j-i,h);ctx.clip();
  ctx.translate(Math.round(x),Math.round(mid+q*.47));ctx.scale(q/100,q/100);
  const rect=(...args)=>box(ctx,...args);
- if(o.type!=='lamp'){ctx.fillStyle='#02041480';ctx.beginPath();ctx.ellipse(0,0,20,4,0,0,PI*2);ctx.fill()}
+ if(o.type!=='lamp'){ctx.fillStyle='#02041480';ctx.beginPath();ctx.ellipse(0,0,o.type==='ball'?9:20,o.type==='ball'?2:4,0,0,PI*2);ctx.fill()}
  switch(o.type){
+ case 'kozhin':
+ ctx.filter=o.flash>0?'brightness(2.4)':o.cool<.55?'brightness(1.45) saturate(1.6)':'none';
+ ctx.drawImage(kozhinArt,-45,-102,90,103);break;
+ case 'ball':
+ ctx.translate(0,-48);ctx.rotate(clock*7);
+ ctx.drawImage(guard,14,0,146,122,-10,-9,20,18);break;
  case 'soldier':
  ctx.filter=o.flash>0?'brightness(3)':o.boss?'hue-rotate(260deg)':o.elite?'hue-rotate(320deg)':z>3?'brightness(.8)':'none';
  ctx.drawImage(guard,-19,-89+sin(clock*9+o.x)*1.1,38,89);
@@ -357,7 +408,7 @@ function panel(){
  g.fillStyle=color;g.font='900 '+size+'px Arial';g.textAlign='center';g.fillText(text,x,y)
  }
  let x=0;
- for(const [portion,title,value] of [[.17,'ЭТАЖ',p.stage+'/3'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,'ПАТРОНЫ',p.ammo],[.17,'КЛЮЧ',p.key?'ЕСТЬ':'—']]){
+ for(const [portion,title,value] of [[.17,'ЭТАЖ',p.stage+'/'+floors.length],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,'ПАТРОНЫ',p.ammo],[.17,dictator?'ФАЗА':'КЛЮЧ',dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
  const width=Math.round(portion*W),cx=x+width/2;
  box(g,'#767f93',x+1,1,width-2,96);box(g,'#333b4e',x+4,5,width-8,90);box(g,'#252b39',x+7,8,width-14,84);
  for(const xx of [x+11,x+width-16])for(const yy of [12,83])box(g,'#687081',xx,yy,5,5);
@@ -370,7 +421,7 @@ function finish(state){
  mode=state;keys.clear();document.exitPointerLock?.();
  $('menu').hidden=false;$('touch').hidden=$('objective').hidden=$('message').hidden=true;
  $('episode').textContent={paused:'Пауза',win:'Склад пройден',lost:'Побег сорвался'}[state];
- $('story').textContent={paused:'Миша переводит дух.',win:'Миша на свободе. Дискотека начинается!',lost:'Кочаны окружили Мишу. Ещё попытка?'}[state];
+ $('story').textContent={paused:'Миша переводит дух.',win:'Кожин повержен. Дискотека начинается!',lost:'Кочаны окружили Мишу. Ещё попытка?'}[state];
  if(state!=='paused'){
  best=max(best,score());
  try{localStorage.setItem('kapusta.best',best)}catch{}
@@ -393,12 +444,24 @@ function resume(){
  if(matchMedia('(pointer:fine)').matches)scene.requestPointerLock?.()?.catch(()=>{});
 }
 start.onclick=play;
+$('confirmSkill').onclick=confirmSkill;
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='♫ Звук '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};
 $('pauseBtn').onclick=()=>finish('paused');
 $('mapBtn').onclick=()=>showMap=!showMap;
 window.onkeydown=e=>{
+ if(mode==='upgrade'){
+ if(e.repeat){e.preventDefault();return}
+ if(/^Digit[123]$/.test(e.code))selectSkill(Number(e.code.slice(-1))-1);
+ if(e.code==='Space'||e.code==='Enter'){
+ e.preventDefault();
+ if(e.code==='Enter'){
+ const focus=Array.from($('choices').children).indexOf(document.activeElement);
+ if(focus>=0&&focus!==selected)selectSkill(focus);else confirmSkill()
+ }
+ }
+ return
+ }
  if(e.repeat)return;
- if(mode==='upgrade'){if(/^Digit[123]$/.test(e.code))choose(Number(e.code.slice(-1))-1);return}
  if(mode!=='playing'){if(e.code==='Enter')play();return}
  e.preventDefault();
  if(e.code==='Escape'||e.code==='KeyP')return finish('paused');
@@ -428,12 +491,20 @@ let last=0;
 function frame(t){
  const dt=min(.05,(t-last)/1000);last=t;
  if(mode==='playing')update(dt);
+ $('boss').hidden=!dictator||mode!=='playing';
+ if(dictator){
+ $('life').value=dictator.hp;
+ $('warning').textContent=dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор'
+ }
  world();panel();requestAnimationFrame(frame)
 }
-art.onload=()=>{
+function ready(){
  guard=cut(673,435,172,410,'M763 436L780 436L811 452L824 475L824 483L833 484L828 508L811 539L795 554L818 565L835 584L845 637L833 665L825 688L808 691L814 718L814 751L807 770L800 772L797 809L803 824L791 835L768 836L763 818L765 771L755 771L748 825L743 843L714 843L714 812L706 772L696 762L699 711L705 689L688 687L680 677L679 652L673 637L679 598L694 569L727 554L706 534L690 510L689 489L705 473L715 453L734 450Z');
  face=cut(109,327,208,187,'M109 458L153 394L176 350L217 327L266 336L295 365L302 429L317 484L288 514H135Z');
  if(best)$('episode').textContent+=' • Рекорд '+best;
  reset();resize();window.onresize=resize;start.disabled=false;requestAnimationFrame(frame)
 };
+let loaded=0;
+art.onload=kozhinArt.onload=()=>{if(++loaded===2)ready()};
 art.src='cast.png';
+kozhinArt.src='kozhin.png';

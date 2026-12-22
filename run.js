@@ -1,5 +1,11 @@
 'use strict';
-const floors=['Подземный склад','Холодильный цех','Тронный зал'];
+const floors=['Подземный склад','Холодильный цех','Тронный зал','Арена Кожина'];
+function arena(){
+ const rows=Array(16).fill('###################');
+ for(let i=3;i<=11;i++)rows[i]='###.............###';
+ rows[4]=rows[10]='###..m.......a..###';
+ return {rows,spawns:[]}
+}
 const perks=[
  ['Бронежилет','На 3 меньше урона от каждого удара',p=>p.armor+=3],
  ['Второе дыхание','+30 к максимуму здоровья и лечение на 50',p=>{p.maxHp+=30;p.hp=min(p.hp+50,p.maxHp)}],
@@ -54,20 +60,41 @@ function generate(){
 }
 function need(){return min(5,player.rank+1)}
 function score(){return (player.stage-1)*500+player.kills*100+(mode==='win'?500:0)}
+let selected=-1,readyAt=0;
 function levelUp(){
  const p=player;p.xp-=need();p.rank++;
- mode='upgrade';keys.clear();document.exitPointerLock?.();
+ mode='upgrade';keys.clear();drag=null;document.exitPointerLock?.();
+ selected=-1;readyAt=performance.now()+900;
+ $('confirmSkill').disabled=true;
+ $('confirmSkill').textContent='Выбери навык';
  $('touch').hidden=$('objective').hidden=$('message').hidden=true;
  $('upgrade').hidden=false;
- $('rank').textContent='Уровень '+p.rank+' • Выбери навык';
+ $('rank').textContent=(p.rank-1)+' → '+p.rank;
  offers=shuffle(perks.filter(([name])=>p.skills.filter(n=>n===name).length<2)).slice(0,3);
  if(offers.length<3)offers.push(...perks.filter(skill=>!offers.includes(skill)).slice(0,3-offers.length));
  $('choices').replaceChildren(...offers.map(([name,description],i)=>{
  const btn=document.createElement('button');
  btn.innerHTML='<strong>'+(i+1)+' · '+name+'</strong>'+description;
- btn.onclick=()=>choose(i);return btn
+ btn.disabled=true;btn.setAttribute('aria-pressed','false');
+ btn.onclick=()=>selectSkill(i);return btn
  }));
- tone(420,1100,.38)
+ setTimeout(()=>{
+ if(mode==='upgrade')for(const btn of $('choices').children)btn.disabled=false
+ },900);
+ [392,494,587,784].forEach((hz,i)=>setTimeout(()=>tone(hz,hz,i===3?.48:.2,.075,'triangle'),i*105))
+}
+function selectSkill(i){
+ if(mode!=='upgrade'||performance.now()<readyAt||!offers[i])return;
+ selected=i;
+ $('choices').children[i].focus({preventScroll:true});
+ Array.from($('choices').children).forEach((btn,n)=>btn.setAttribute('aria-pressed',String(n===i)));
+ $('confirmSkill').disabled=false;
+ $('confirmSkill').textContent='Взять • '+offers[i][0];
+ tone(560,740,.1)
+}
+function confirmSkill(){
+ if(mode!=='upgrade'||selected<0||performance.now()<readyAt)return;
+ choose(selected)
 }
 function choose(i){
  if(mode!=='upgrade'||!offers[i])return;

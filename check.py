@@ -3,7 +3,8 @@ from pathlib import Path
 with sync_playwright() as pw:
  b=pw.chromium.launch()
  p=b.new_page(viewport={"width":960,"height":600})
- p.on('pageerror',lambda e: print(e))
+ errors=[]
+ p.on('pageerror',lambda e: errors.append(str(e)))
  p.goto(Path('Kapusta3D.html').resolve().as_uri())
  p.wait_for_timeout(350)
  p.screenshot(path='intro.png')
@@ -11,6 +12,22 @@ with sync_playwright() as pw:
  p.wait_for_timeout(180)
  p.screenshot(path='play.png')
  p.mouse.down(); p.wait_for_timeout(100); p.mouse.up(); p.wait_for_timeout(350)
+ p.mouse.down()
+ p.evaluate('player.xp=need();levelUp()')
+ p.mouse.up()
+ p.keyboard.press('1')
+ assert p.evaluate("mode==='upgrade' && selected===-1 && !player.skills.length")
+ p.wait_for_selector('#choices button:enabled')
+ p.locator('#choices button').first.dblclick()
+ p.keyboard.press('Space')
+ assert p.evaluate("mode==='upgrade' && selected===0 && !player.skills.length")
+ p.keyboard.press('2')
+ p.keyboard.press('Enter')
+ assert p.evaluate("mode==='playing' && player.skills[0]===offers[1][0]")
+ p.evaluate('player.xp=need();levelUp()')
+ p.locator('#choices button').last.click()
+ p.click('#confirmSkill')
+ assert p.evaluate("mode==='playing' && player.skills.length===2")
  result=p.evaluate("""()=>{
  function check(condition,label){if(!condition)throw Error(label)}
  for(const fps of [20,60,144]){
@@ -59,11 +76,19 @@ with sync_playwright() as pw:
  update(1/60);
  }
  }
- if(goal[0]===1)check(stage===3?mode==='win':player.stage===stage+1,'exit '+stage);
+ if(goal[0]===1)check(player.stage===stage+1,'exit '+stage);
  else check(player.key,'key '+stage);
  result.push([mode,{...player}])
  }
  }
+ check(dictator&&player.stage===4,'arena');
+ keys.clear();keys.add('Space');
+ for(let i=0;i<500&&mode==='playing';i++){
+ player.a=Math.atan2(dictator.y-player.y,dictator.x-player.x);
+ update(1/60);
+ }
+ check(mode==='win'&&dictator.angry,'final fight');
+ result.push([mode,{...player}]);
  check(player.skills.length>0&&best>=1500,'progress');
  play();result.push([mode,player.hp,player.key]);keys.clear();
  check(!player.skills.length&&player.stage===1&&player.rank===1,'reset');
@@ -71,7 +96,8 @@ with sync_playwright() as pw:
  result.push(mode);return result
  }""")
  assert result[:3]==['playing','paused','playing']
- assert result[3][1]['key'] and result[8][0]=='win'
- assert result[9:]==[['playing',100,False],'lost']
- print(result[8:])
+ assert result[3][1]['key'] and result[9][0]=='win'
+ assert result[10:]==[['playing',100,False],'lost']
+ assert not errors,errors
+ print(result[9:])
  b.close()
