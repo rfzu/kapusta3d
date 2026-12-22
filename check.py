@@ -30,6 +30,13 @@ with sync_playwright() as pw:
  assert p.evaluate("mode==='playing' && player.skills.length===2")
  result=p.evaluate("""()=>{
  function check(condition,label){if(!condition)throw Error(label)}
+ function testMovie(){
+ if(mode!=='movie')return;
+ const id=film.id;
+ soundtrack();
+ for(let t=0;t<clips[id][1];t+=.25)renderClip(.25);
+ check(!film,'clip did not end '+id)
+ }
  function runTo(X,Y){
  const stage=player.stage;
  const path=route(X,Y);
@@ -46,6 +53,7 @@ with sync_playwright() as pw:
  update(1/60)
  }
  }
+ testMovie()
  }
  keys.clear();reset();
  check(campaign&&objects.some(o=>o.role===0),'campaign');
@@ -76,7 +84,7 @@ with sync_playwright() as pw:
  player.a=Math.atan2(dictator.y-player.y,dictator.x-player.x);
  update(1/60)
  }
- check(mode==='win','episode victory');
+ check(film?.id==='win','victory movie');testMovie();check(mode==='win','episode victory');
  campaign=false;play();
  for(const fps of [20,60,144]){
  const tick=seconds=>{for(let i=0;i<Math.round(seconds*fps);i++)update(1/fps)};
@@ -135,7 +143,7 @@ with sync_playwright() as pw:
  player.a=Math.atan2(dictator.y-player.y,dictator.x-player.x);
  update(1/60);
  }
- check(mode==='win'&&dictator.angry,'final fight');
+ testMovie();check(mode==='win'&&dictator.angry,'final fight');
  result.push([mode,{...player}]);
  check(player.skills.length>0&&best>=1500,'progress');
  play();result.push([mode,player.hp,player.key]);keys.clear();

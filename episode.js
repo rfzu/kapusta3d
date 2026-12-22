@@ -159,7 +159,8 @@ function nextFloor(secret=false){
  const p=player;
  p.stage=secret?10:p.stage===10?2:p.stage+1;
  if(secret)p.secret=true;
- p.ammo+=16;p.hp=min(p.hp+25,p.maxHp);enterFloor()
+ p.ammo+=16;p.hp=min(p.hp+25,p.maxHp);enterFloor();
+ if(campaign)showClip(p.stage)
 }
 function makeEnemy(x,y,role){
  const hp=[2,2,3,4,8,6,24][role];

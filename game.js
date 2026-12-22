@@ -231,7 +231,7 @@ function update(dt){
  say('Нужен золотой ключ')
  }
  if(k('Space')&&shot<=0&&!secretShot())fire();
- if(dictator&&dictator.hp<=0)return finish('win');
+ if(dictator&&dictator.hp<=0)return showClip('win');
  for(const o of objects){
  const dx=p.x-o.x,dy=p.y-o.y,d=hypot(dx,dy);
  if(o.type==='bullet'){
@@ -466,16 +466,6 @@ function finish(state){
  $('random').hidden=state==='paused';
  $('menu').classList.toggle('cover',state==='win');
  start.textContent=state==='paused'?'▶ Продолжить':'▶ Эпизод 1';
- if(state==='win'){
- const riff=[330,0,392,440,0,523,494,440,392,0,330,392,440,0,659,0];
- for(let i=0;i<32;i++)setTimeout(()=>{
- if(mode!=='win')return;
- if(i%4===0)tone(155,35,.22,.21,'sine');
- if(i%4===2)tone(1800,390,.07,.045,'triangle');
- if(i%2===0)tone([110,110,98,82][floor(i/8)],55,.23,.095,'triangle');
- const note=riff[i%16];if(note)tone(note,note,.16,.052)
- },i*125)
- }
  if(state==='lost')tone(300,35,.9)
 }
 function play(){
@@ -492,10 +482,16 @@ function resume(){
 start.onclick=()=>{if(mode!=='paused')campaign=true;play()};
  $('random').onclick=()=>{if(!start.disabled&&mode!=='paused'){campaign=false;play()}};
 $('confirmSkill').onclick=confirmSkill;
-$('sound').onclick=e=>{sound=!sound;e.target.textContent='♫ Звук '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};
+$('sound').onclick=e=>{sound=!sound;e.target.textContent='Эффекты '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};
 $('pauseBtn').onclick=()=>finish('paused');
 $('mapBtn').onclick=()=>showMap=!showMap;
 window.onkeydown=e=>{
+ if(e.code==='KeyN'&&!e.repeat){toggleMusic();return}
+ if(mode==='movie'){
+ e.preventDefault();
+ if(!e.repeat&&['Enter','Escape'].includes(e.code))endClip();
+ return
+ }
  if(mode==='upgrade'){
  if(e.repeat){e.preventDefault();return}
  if(/^Digit[123]$/.test(e.code))selectSkill(Number(e.code.slice(-1))-1);
@@ -523,6 +519,7 @@ $('dashBtn').onpointerdown=rush;
 document.onmousemove=e=>{if(document.pointerLockElement&&mode==='playing')player.a+=e.movementX*.0035};
 let drag;
 scene.onpointerdown=e=>{
+ if(mode==='movie'&&film.time>.55)return endClip();
  if(mode!=='playing')return;
  if(e.pointerType==='mouse')keys.add('Space');
  drag=e.clientX;if(!document.pointerLockElement)scene.setPointerCapture(e.pointerId)
@@ -538,6 +535,8 @@ let last=0;
 function frame(t){
  const dt=min(.05,(t-last)/1000);last=t;
  if(mode==='playing')update(dt);
+ soundtrack();
+ if(mode==='movie'){renderClip(dt);requestAnimationFrame(frame);return}
  $('boss').hidden=!dictator||mode!=='playing';
  if(dictator){
  $('life').value=dictator.hp;

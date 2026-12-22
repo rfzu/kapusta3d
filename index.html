@@ -18,7 +18,17 @@ button{color:white;background:#10162de0;border:2px solid #75849f;font:inherit;cu
 button:hover,button:focus-visible{border-color:white;filter:brightness(1.18)}
 #start{font:900 clamp(16px,1.65cqw,34px) Arial;background:#b4fa45;color:#111927;border:0;border-bottom:.32em solid #527f13;padding:.8em 1.5em}
 #controls{font: bold clamp(12px,1.15cqw,22px)/2 Consolas,monospace;color:#bcc6db;margin-top:3cqh;text-shadow:1px 1px black}
-b{color:white}#sound{position:absolute;top:2.5%;right:2%;font: bold clamp(12px,1.1cqw,22px) monospace}
+b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap:4px;font:bold clamp(11px,1cqw,18px) monospace}
+#audioButtons button{padding:.45em .7em}
+#cinema{position:absolute;inset:0;background:#040519;z-index:3;display:grid;place-items:center;overflow:hidden}
+#film{width:min(100vw,177.78dvh);height:auto;transform:translateY(-4%)}
+#speech{position:absolute;bottom:3%;width:min(93%,900px);padding:1.6vmin 2vmin;min-height:16%;background:#050819f5;border:2px solid #7985ae;box-shadow:0 4px #010416;text-align:center;font-size:clamp(16px,3.3vmin,32px);line-height:1.25}
+#speaker,#chapter{font:bold clamp(12px,2.4vmin,22px) Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:#bbff53}
+#speaker{display:block;color:#ffcf53;margin-bottom:.3em}
+#chapter,#skip{position:absolute;top:3%;padding:.55em .9em;background:#070923de}
+#chapter{left:2%;max-width:54%}#skip{right:2%;font-size:clamp(11px,2vmin,18px)}
+#elapsed{position:absolute;left:0;bottom:0;height:4px;background:#baff52}
+@media(max-aspect-ratio:1/1){#film{width:128vw}#speech{bottom:8%}}
 #objective,#message{position:absolute;top:2.5%;left:2%;padding:.65em;background:#070c1ecf}
 #message{top:68%;left:50%;transform:translateX(-50%);color:white;text-align:center}
 #touch{display:none;position:absolute;bottom:15%;width:100%;justify-content:space-between;padding:0 4%;align-items:end}
@@ -73,7 +83,12 @@ b{color:white}#sound{position:absolute;top:2.5%;right:2%;font: bold clamp(12px,1
 <h1><span>КАПУСТА</span> <i>3D</i></h1>
 <p id="story">Кожин отобрал у Миши колонку. Пройди девять этажей, найди тайный десятый и верни музыку на дискотеку.</p>
 <div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="random">Случайный забег</button></div>
-<div id="controls"><b>WASD</b> бег &nbsp; <b>Мышь / ← →</b> поворот<br><b>Shift</b> рывок и таран<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>Esc</b> пауза</div></section>
+<div id="controls"><b>WASD</b> бег &nbsp; <b>Мышь / ← →</b> поворот<br><b>Shift</b> рывок и таран<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>N</b> музыка &nbsp; <b>Esc</b> пауза</div></section>
 <div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button id="dashBtn">Рывок</button> <button data-key="Space">Огонь</button></div></div>
-<button id="sound">♫ Звук вкл</button></main>
-<script src="episode.js"></script><script src="run.js"></script><script src="game.js"></script></html>
+<section id="cinema" hidden>
+<canvas id="film" width="480" height="270"></canvas>
+<div id="chapter"></div><button id="skip"></button>
+<div id="speech" aria-live="polite"><strong id="speaker"></strong><div id="caption"></div></div>
+<div id="elapsed"></div></section>
+<div id="audioButtons"><button id="music" title="Музыка (N)"></button><button id="sound">Эффекты вкл</button></div></main>
+<script src="episode.js"></script><script src="run.js"></script><script src="game.js"></script><script src="cinema.js"></script></html>
