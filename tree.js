@@ -46,6 +46,7 @@ function loadTree(){
  })))
 }
 function leaveTree(){
+ mobileMenu(false);
  $('treeEnd').hidden=$('tree').hidden=true;$('audioButtons').hidden=false;
  mode='intro';branch=0;keeper=null;dictator=null;$('retryTree').hidden=true;
  document.querySelector('main').classList.remove('ritual');

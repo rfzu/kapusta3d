@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no">
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Капустайн 3Д — Миша Дискотека</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#03060f;color:#f6f7fa;font:bold 16px Arial,sans-serif;overflow:hidden;user-select:none;touch-action:none}
@@ -31,9 +31,6 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 @media(max-aspect-ratio:1/1){#film{width:128vw}#speech{bottom:8%}}
 #objective,#message{position:absolute;top:2.5%;left:2%;padding:.65em;background:#070c1ecf}
 #message{top:68%;left:50%;transform:translateX(-50%);color:white;text-align:center}
-#touch{display:none;position:absolute;bottom:15%;width:100%;justify-content:space-between;padding:0 4%;align-items:end}
-#touch div{text-align:center}#touch button{padding:10px;min-width:44px;background:#09153688}
-@media(pointer:coarse){#touch{display:flex}#controls{font-size:0}#controls:after{font-size:13px;content:"Свайп — поворот. Рывок сбивает врагов."}}
 @media(max-aspect-ratio:1/1){#menu{background:#01051a88;justify-content:end;padding-bottom:7%}h1{font-size:13vw}#story{max-width:26ch}#objective{max-width:60%}}
 #story,#objective{white-space:pre-line}
 #menu{overflow:auto;justify-content:safe center}
@@ -67,6 +64,7 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 #treeButton{color:#ffdc91;border-color:#c8a05a;font-size:clamp(12px,1.3vw,24px)}
 </style>
 <link rel="stylesheet" href="tree.css">
+<link rel="stylesheet" href="touch.css">
 <main><canvas id="scene"></canvas><canvas id="hud"></canvas>
 <div id="boss" hidden><span id="bossName">Кожин</span><progress id="life" max="36" value="36"></progress><span id="warning"></span></div>
 <div id="objective" hidden></div><div id="message" hidden></div>
@@ -74,10 +72,27 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 <h1><span>КАПУСТАЙН</span> <i>3Д</i></h1>
 <p id="story">Верни Мише колонку в первом эпизоде или пробейся сквозь армию Капусты к вершине Древа.</p>
 <div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Древо Сфирот</button><button id="retryTree" hidden>Повторить сферу</button></div>
+<div id="touchOptions" hidden>
+<label for="turnSpeed">Чувствительность <output id="turnValue" for="turnSpeed"></output></label>
+<input id="turnSpeed" type="range" min="40" max="180" step="5">
+<div class="touchChecks"><label><input id="autoShoot" type="checkbox"> Автоогонь</label><label><input id="aimHelp" type="checkbox"> Помощь в прицеливании</label></div>
+<p>Веди пальцем по кнопке огня, чтобы стрелять и целиться. Автоогонь срабатывает при движении или повороте, когда враг в прицеле.</p>
+<div id="inPause"></div>
+</div>
 <div id="controls"><b>WASD</b> бег &nbsp; <b>Мышь / ← →</b> поворот<br><b>Shift</b> рывок и таран<br><b>ЛКМ / Пробел</b> огонь &nbsp; <b>M</b> карта &nbsp; <b>N</b> музыка &nbsp; <b>Esc</b> пауза</div></section>
-<div id="touch" hidden><div><button data-key="KeyW">▲</button><br><button data-key="KeyA">◀</button> <button data-key="KeyS">▼</button> <button data-key="KeyD">▶</button></div><div><button id="mapBtn">Карта</button> <button id="pauseBtn">Ⅱ</button><br><button id="dashBtn">Рывок</button> <button data-key="Space">Огонь</button></div></div>
+<div id="touch" hidden>
+<div id="pad" aria-hidden="true"><div id="stick"><span></span></div></div>
+<button id="fireBtn" aria-label="Огонь" title="Удерживай и веди пальцем для стрельбы">
+<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15"/><path d="M24 2V15M24 33V46M2 24H15M33 24H46"/><circle cx="24" cy="24" r="2" fill="currentColor"/></svg>
+</button>
+<button id="dashBtn" aria-label="Рывок"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M7 9L16 18L7 27M19 9L28 18L19 27"/></svg></button>
+<div id="touchTools">
+<button id="mapBtn" aria-label="Карта"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7L12 4L20 8L29 5V25L20 28L12 24L3 27Z M12 4V24 M20 8V28"/></svg></button>
+<button id="pauseBtn" aria-label="Пауза и настройки"><svg viewBox="0 0 32 32" aria-hidden="true"><path stroke-width="5" d="M11 7V25M21 7V25"/></svg></button>
+</div>
+</div>
 <div id="compass" hidden><span id="needle">▲</span><span id="waypoint"></span></div>
-<button id="bookBtn" hidden>Книга · B</button>
+<button id="bookBtn" hidden aria-label="Книга Древа">Книга<span> · B</span></button>
 <section id="tree" hidden>
 <div id="diagram">
 <img id="plate" alt="Путь от Малхут к Кетер по Древу Сфирот">
@@ -118,4 +133,4 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 <div id="speech" aria-live="polite"><strong id="speaker"></strong><div id="caption"></div></div>
 <div id="elapsed"></div></section>
 <div id="audioButtons"><button id="music" title="Музыка (N)"></button><button id="sound">Эффекты вкл</button></div></main>
-<script src="course.js"></script><script src="study.js"></script><script src="sanctuary.js"></script><script src="tree.js"></script><script src="episode.js"></script><script src="run.js"></script><script src="weapons.js"></script><script src="game.js"></script><script src="cinema.js"></script></html>
+<script src="course.js"></script><script src="study.js"></script><script src="sanctuary.js"></script><script src="tree.js"></script><script src="episode.js"></script><script src="run.js"></script><script src="weapons.js"></script><script src="game.js"></script><script src="touch.js"></script><script src="cinema.js"></script></html>

@@ -95,6 +95,7 @@ screen.imageSmoothingEnabled=false;
 const palette=['#ff598c','#ffdb51','#8aff70','#5beaff','#ba92ff'];
 function showClip(id){
  if(!clips[id])return;
+ clearTouch();
  mode='movie';keys.clear();drag=null;
  film={id,time:0,line:-1};
  $('cinema').hidden=false;
@@ -105,6 +106,7 @@ function showClip(id){
 }
 function endClip(){
  if(!film)return;
+ clearTouch();
  const ending=film.id;
  film=null;$('cinema').hidden=true;keys.clear();
  if(ending==='summit')finishAscent();
@@ -297,11 +299,10 @@ function summitScene(t){
  const x=min(128,28+t*34),walk=t<2.95?abs(sin(t*8))*5:0;
  if(t>=5)constellation(t);
  actor(7,x,210-walk,133,.035*sin(t*5));
- imageAt(propSheet,x+40,168-walk,42,32,0,[0,700,630,480]);
  if(t>=7.4)for(let k=0;k<4;k++){
  const r=(95*(t-7.4)+k*28)%112;
  g.strokeStyle='rgba(255,215,120,'+(1-r/112)+')';g.lineWidth=2;
- g.beginPath();g.arc(x+41,151,r,-1.2,.95);g.stroke()
+ g.beginPath();g.arc(x+25,112-walk,r,-1.2,.95);g.stroke()
  }
  }else{
  const u=t-9.5,pulse=abs(sin(u*PI*2.1));
@@ -314,7 +315,6 @@ function summitScene(t){
  const x=[40,104,174,303,375,443][i],d=sin(u*6.6+i);
  actor(n,x,203-pulse*(i%2?7:4),i===2?128:95+7*(i%3),d*.088)
  });
- imageAt(propSheet,139,213,50,38,0,[0,700,630,480]);
  campFire(u);
  if(u<.36)box(g,'rgba(255,238,183,'+(.82-u*2.25)+')',0,0,480,270);
  if(u>7.5)box(g,'rgba(3,6,20,'+min(1,(u-7.5)*1.67)+')',0,0,480,270)

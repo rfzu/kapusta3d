@@ -38,6 +38,7 @@ function showTree(){
  checkpointMap(false)
 }
 function checkpointMap(automatic){
+ clearTouch();mobileMenu(false);
  keys.clear();mode=automatic?'crossing':'tree';drag=null;
  if(!automatic)document.exitPointerLock?.();
  for(const id of ['menu','message','objective','touch','boss','audioButtons','compass','bookBtn','study','treeEnd'])$(id).hidden=true;
@@ -84,6 +85,7 @@ function refs(ids){
  return '<footer>'+ids.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+library[k][2]+'">'+library[k][0]+' ↗</a>').join('')+'</footer>'
 }
 function openBook(tab){
+ clearTouch();
  returnTo=mode;bookId=mode==='tree'?nextSphere():branch;
  keys.clear();drag=null;mode='study';document.exitPointerLock?.();
  for(const id of ['compass','bookBtn','touch','boss','objective','message','audioButtons','tree'])$(id).hidden=true;

@@ -40,7 +40,7 @@ function drawWeapon(){
  const r=(...args)=>box(ctx,...args);
  ctx.save();
  ctx.translate(floor(w/2+sin(step)*5),h+floor(abs(cos(step))*4+boost*20));
- ctx.scale(3,3);
+ const scale=touchUI?min(3,w/75):3;ctx.scale(scale,scale);
  if(!id){
  ctx.translate(min(w/12,29)-attack*24,-attack*11);
  ctx.rotate(-.29-attack*.58);

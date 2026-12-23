@@ -1,0 +1,109 @@
+#touch{display:none}
+.touchUI {
+ --left:max(12px,env(safe-area-inset-left));--right:max(12px,env(safe-area-inset-right));
+ --top:max(10px,env(safe-area-inset-top));--bottom:env(safe-area-inset-bottom,0px);
+ --status:clamp(44px,11.4vmin,70px);
+ --stickSize:clamp(106px,29vmin,164px);
+ --fireSize:clamp(70px,20vmin,112px);
+ -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
+.touchUI #scene{height:calc(100% - var(--status) - var(--bottom))}
+.touchUI #hud{height:var(--status);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));margin-left:env(safe-area-inset-left)}
+.touchUI #touch{display:block;position:absolute;inset:0;touch-action:none;z-index:2}
+#touch button,#stick{display:grid;place-items:center;color:#f6fafc;background:#060e22a6;border:1.6px solid #f2f6ff9c;box-shadow:0 2px 9px #0004,inset 0 0 0 3px #13182740;border-radius:50%;padding:0;touch-action:none}
+#touch button:active,#touch button.pressed,#touch button[aria-pressed=true]{background:#a3d4518c;border-color:#e4ff99}
+#touch svg{pointer-events:none;width:59%;height:59%;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round}
+#pad{position:absolute;inset:0;pointer-events:none}
+#stick{position:absolute;left:calc(var(--left) + 5vw);bottom:calc(var(--status) + var(--bottom) + 6vh);height:var(--stickSize);aspect-ratio:1;background:#060e2240;opacity:.79}
+#stick:before{content:'';position:absolute;inset:7%;border-radius:50%;background:conic-gradient(#fff9 0 1%,transparent 1% 24%,#fff9 24% 26%,transparent 26% 49%,#fff9 49% 51%,transparent 51% 74%,#fff9 74% 76%,transparent 76% 99%,#fff9 99%);mask:radial-gradient(transparent 60%,#000 61%)}
+#stick span{width:42%;aspect-ratio:1;border-radius:50%;background:#bfd7ff70;border:2px solid #e5f0ffbd;box-shadow:0 1px 5px #0004;will-change:transform}
+#stick.active{opacity:1;border-color:#c7e7ffda}
+#stick.active span{background:#a4d4ffaa}
+#touch #fireBtn{position:absolute;right:calc(var(--right) + 4.8vw);bottom:calc(var(--status) + var(--bottom) + 8vh);height:var(--fireSize);aspect-ratio:1;color:#ffebd3;border:2px solid #ffd2a3bd;background:#4e231a91}
+#touch #fireBtn.pressed{background:#d26029ac;box-shadow:0 0 16px #ff8f345e}
+#touch #dashBtn{position:absolute;right:calc(var(--right) + 4.8vw + var(--fireSize) + 13px);bottom:calc(var(--status) + var(--bottom) + 5vh);height:clamp(54px,14.8vmin,80px);aspect-ratio:1;border-color:#b8e1ff;color:#a7deff}
+#touch #dashBtn.spent{opacity:.58}
+#touchTools{display:flex;position:absolute;top:var(--top);right:var(--right);gap:8px}
+#touchTools button{width:46px;height:46px;border-radius:14px}
+.touchUI #bookBtn{z-index:3;right:calc(var(--right) + 108px);top:var(--top);border-radius:14px;min-height:46px;padding:0 11px;font-size:12px;text-transform:none}
+.touchUI #bookBtn span,.touchUI #controls,.touchUI #touch:not([hidden])~#audioButtons{display:none}
+.touchUI #objective,.touchUI.ritual #objective{left:var(--left);top:var(--top);max-width:26vw;font-size:clamp(11px,2.65vmin,15px);letter-spacing:.02em;pointer-events:none}
+.touchUI #message,.touchUI.ritual #message{top:57%;max-width:66%;width:max-content;pointer-events:none;font-size:clamp(11px,2.9vmin,15px)}
+.touchUI #compass{top:var(--top);max-width:30%;pointer-events:none}
+.touchUI #boss,.touchUI.ritual #boss{top:var(--top);left:32%;width:36%;font-size:clamp(11px,2.8vmin,17px);pointer-events:none}
+.touchUI #menu:not(.titleScreen){inset:0;padding:calc(var(--top) + 42px) var(--right) max(14px,var(--bottom)) var(--left);align-items:center;text-align:center;touch-action:pan-y}
+.touchUI #menu:not(.titleScreen) h1{display:none}
+.touchUI #menu.touchPause{display:grid;grid-template-areas:"title" "settings" "actions";align-content:safe center;justify-items:center;gap:14px;padding-top:var(--top);background:#04091be8}
+.touchUI #menu.touchPause #story{display:none}
+.touchUI .touchPause #episode{grid-area:title;font-size:18px;margin:0}
+.touchUI .touchPause #modes{grid-area:actions}
+.touchUI #modes{justify-content:center;gap:9px;margin:0;flex-wrap:wrap}
+.touchUI #modes button{min-height:46px;font-size:14px;padding:.76em 1em}
+.touchUI #touchOptions{grid-area:settings;display:grid;width:min(420px,90vw);gap:8px;font-size:15px}
+#touchOptions>label{display:flex;justify-content:space-between}
+#touchOptions output{color:#c7f781}
+#touchOptions input{accent-color:#b4fa45;touch-action:none}
+#turnSpeed{width:100%;margin:0;height:34px}
+.touchChecks{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.touchChecks label{min-height:40px;display:flex;align-items:center;gap:6px;text-align:left}
+.touchChecks input{margin:0;width:21px;height:21px;flex:none}
+#touchOptions p{font:400 14px/1.42 Arial;color:#c0cede;margin:0;text-align:left}
+#inPause #audioButtons{position:static;display:flex;gap:10px;justify-content:center}
+#inPause #audioButtons button{min-height:41px;padding:8px 12px}
+.touchUI #menu.titleScreen~#audioButtons{top:var(--top);right:var(--right)}
+.touchUI #menu.titleScreen #story{font-size:clamp(13px,3.7vmin,19px)}
+.touchUI #menu.titleScreen{padding-bottom:max(12px,var(--bottom))}
+.touchUI #menu.titleScreen #controls{display:block;line-height:1.4;font-size:0}
+.touchUI #menu.titleScreen #controls:after{content:'Слева — движение, справа — прицел. Настройки в паузе.';font:400 13px/1.45 Arial;color:#c4d6eb}
+.touchUI #menu.titleScreen #controls>*{display:none}
+.touchUI #skip{top:var(--top);right:var(--right);min-height:42px}
+.touchUI #chapter{top:var(--top);left:var(--left)}
+.touchUI #speech{bottom:max(4%,var(--bottom))}
+.touchUI #tree{padding-left:var(--left);padding-right:var(--right);padding-top:var(--top);padding-bottom:max(var(--bottom),10px)}
+@media(max-aspect-ratio:1/1){
+ .touchUI #menu.titleScreen~#audioButtons{right:50%;transform:translateX(50%)}
+ .touchUI #objective,.touchUI.ritual #objective{max-width:calc(100% - var(--left) - var(--right) - 185px)}
+ .touchUI #compass{top:calc(var(--top) + 68px);max-width:84%}
+ .touchUI #boss,.touchUI.ritual #boss{top:calc(var(--top) + 74px);left:10%;width:80%;font-size:14px}
+ #touch #dashBtn{right:var(--right);bottom:calc(var(--status) + var(--bottom) + 8vh + var(--fireSize) + 14px)}
+ #stick{left:calc(var(--left) + 3vw);bottom:calc(var(--status) + var(--bottom) + 6vh)}
+ .touchUI #film{width:113vw}
+ .touchUI #speech{bottom:12%}
+}
+@media(orientation:landscape) and (max-height:590px){
+ .touchUI #menu.titleScreen{display:grid;grid-template-columns:55% 45%;grid-template-rows:auto auto auto auto;grid-template-areas:"art title" "art story" "art actions" "art hint";align-content:safe center;justify-items:center;gap:8px 0;padding:calc(var(--top) + 33px) var(--right) max(var(--bottom),8px) var(--left);text-align:center}
+ .touchUI #titleArt{grid-area:art;position:static;width:100%;height:auto;max-height:76dvh}
+ .touchUI #menu.titleScreen #episode{grid-area:title;margin:0}
+ .touchUI #menu.titleScreen #story{grid-area:story;margin:0;font-size:14px}
+ .touchUI #menu.titleScreen~#audioButtons{right:var(--right);transform:none}
+ .touchUI #menu.titleScreen #modes{grid-area:actions;width:96%;flex-direction:row}
+ .touchUI #menu.titleScreen #controls{grid-area:hint;margin:0}
+ .touchUI #menu.touchPause{grid-template-columns:44% 56%;grid-template-areas:"title settings" "actions settings";row-gap:12px;column-gap:0}
+ .touchUI #touchOptions{width:95%;max-width:430px}
+ .touchUI #menu.touchPause #modes{flex-direction:column}
+ .touchUI #menu.touchPause #episode{align-self:end}
+ .touchUI #menu.touchPause #modes{align-self:start}
+ .touchUI #touchOptions p{font-size:13px}
+ .touchUI #tree{display:flex;gap:2.5vw}
+ .touchUI #treePanel{margin:auto;min-width:0;width:47vw}
+ .touchUI #treePanel #lineup{display:none}
+ .touchUI #treePanel .ruling{margin:0}
+ .touchUI #treePanel h2{font-size:22px}
+ .touchUI #diagram{width:min(52dvh,40vw)}
+ .touchUI #treePanel .row button{min-height:42px}
+ .touchUI #speech{font-size:14px}
+}
+@media(orientation:landscape) and (max-width:690px){
+ .touchUI #menu.titleScreen #story{display:none}
+ .touchUI #menu.titleScreen #modes button{font-size:12px}
+ .touchUI #compass{top:calc(var(--top) + 56px)}
+ .touchUI.ritual #boss{top:calc(var(--top) + 45px)}
+}
+
+
+#touch #fireBtn.auto::after{content:'АВТО';position:absolute;top:calc(100% - 12px);padding:2px 6px;border-radius:5px;color:#1e200c;background:#d3f486;font:800 10px/1.15 Arial;letter-spacing:.06em}
+.touchUI #menu.titleScreen~#audioButtons button{min-height:36px}
+@media(max-height:340px) and (orientation:landscape){
+ .touchUI #touchOptions{gap:3px}
+ .touchUI #touchOptions p{font-size:12px;line-height:1.35}
+}
