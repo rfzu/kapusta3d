@@ -35,7 +35,7 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 #story,#objective{white-space:pre-line}
 #menu{overflow:auto;justify-content:safe center}
 @media(max-height:550px){#menu{padding-block:1em}#menu h1{font-size:10vh}#story,#controls{font-size:12px;line-height:1.3}}
-#boss{position:absolute;top:3%;width:40%;left:30%;text-align:center;font:bold clamp(12px,1.35vw,23px) Consolas,monospace;text-shadow:2px 2px #10071e;text-transform:uppercase}
+#boss{position:absolute;top:3%;width:40%;left:30%;text-align:center;font:bold clamp(12px,1.35vw,23px) Consolas,monospace;text-shadow:2px 2px #10071e;text-transform:uppercase;background:#070c1ec4;padding:.3em .55em}
 #life{display:block;width:100%;height:1em;appearance:none;background:#200c21;border:2px solid #ffdb9c;margin:.35em 0;accent-color:#e42a47}
 #life::-webkit-progress-bar{background:#200c21}
 #life::-webkit-progress-value{background:linear-gradient(#ff6571,#bc062d)}
@@ -61,6 +61,7 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
  .titleScreen~#audioButtons{top:10px;right:50%;transform:translateX(50%);white-space:nowrap}
 }
 @media(pointer:coarse){.titleScreen #controls{font-size:0}}
+#cityButton{color:#81efff;border-color:#45b1d3;font-size:clamp(12px,1.3vw,24px)}
 #treeButton{color:#ffdc91;border-color:#c8a05a;font-size:clamp(12px,1.3vw,24px)}
 </style>
 <link rel="stylesheet" href="tree.css">
@@ -70,8 +71,8 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 <div id="objective" hidden></div><div id="message" hidden></div>
 <section id="menu" class="titleScreen"><div id="episode">Капустайн 3Д • Выбор эпизода</div>
 <h1><span>КАПУСТАЙН</span> <i>3Д</i></h1>
-<p id="story">Верни Мише колонку в первом эпизоде или пробейся сквозь армию Капусты к вершине Древа.</p>
-<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Древо Сфирот</button><button id="retryTree" hidden>Повторить сферу</button></div>
+<p id="story">Верни колонку, покори Древо Сфирот или устрой дискотеку в ночном городе.</p>
+<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Древо Сфирот</button><button id="cityButton" disabled>Эпизод 3 • Ночной город</button><button id="retryTree" hidden>Повторить сферу</button></div>
 <div id="touchOptions" hidden>
 <label for="turnSpeed">Чувствительность <output id="turnValue" for="turnSpeed"></output></label>
 <input id="turnSpeed" type="range" min="40" max="180" step="5">
@@ -133,4 +134,4 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 <div id="speech" aria-live="polite"><strong id="speaker"></strong><div id="caption"></div></div>
 <div id="elapsed"></div></section>
 <div id="audioButtons"><button id="music" title="Музыка (N)"></button><button id="sound">Эффекты вкл</button></div></main>
-<script src="course.js"></script><script src="study.js"></script><script src="sanctuary.js"></script><script src="tree.js"></script><script src="episode.js"></script><script src="run.js"></script><script src="weapons.js"></script><script src="game.js"></script><script src="touch.js"></script><script src="cinema.js"></script></html>
+<script src="course.js"></script><script src="study.js"></script><script src="sanctuary.js"></script><script src="tree.js"></script><script src="episode.js"></script><script src="run.js"></script><script src="weapons.js"></script><script src="city.js"></script><script src="city-art.js"></script><script src="game.js"></script><script src="touch.js"></script><script src="cinema.js"></script></html>

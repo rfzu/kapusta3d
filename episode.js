@@ -18,10 +18,10 @@ const pictures={},heroSheet=new Image(),propSheet=new Image();
 let decor=new Map(),routeInfo,hiddenOpen=false;
 function loadArt(){
  const names=new Set([...chapters.flatMap(c=>c.slice(4)),...secrets,...spheres.slice(1).map(s=>s[3]),'p62','t01']);
- return Promise.all(['heroes','props','alisa','svd',...names].map(name=>new Promise((resolve,reject)=>{
+ return Promise.all(['heroes','props','alisa','svd','vladislav','kolos',...names].map(name=>new Promise((resolve,reject)=>{
  const img=name==='heroes'?heroSheet:name==='props'?propSheet:pictures[name]=new Image();
  img.onload=resolve;img.onerror=()=>reject(Error(name));
- img.src=name==='heroes'?'heroes.png':name==='props'?'props.png':name==='alisa'?'art/alisa.png':name==='svd'?'art/svd.png':'art/'+name+'.jpg'
+ img.src=name==='heroes'?'heroes.png':name==='props'?'props.png':name==='alisa'?'art/alisa.png':name==='svd'?'art/svd.png':name==='vladislav'?'art/vladislav.png':name==='kolos'?'art/kolos.png':'art/'+name+'.jpg'
  })))
 }
 function episodeFloor(stage){

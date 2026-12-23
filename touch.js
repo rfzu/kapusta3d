@@ -123,7 +123,7 @@ function aimTarget(range){
  if(!(o.hp>0)||(o===keeper&&!player.key))continue;
  const dx=o.x-player.x,dy=o.y-player.y,z=dx*c+dy*s;
  if(z<=0||z>=best)continue;
- const offset=abs(dy*c-dx*s),width=(o===dictator||o===keeper ? .43 : .24)+z*.022;
+ const offset=abs(dy*c-dx*s),width=(o===dictator||o===keeper||o.type==='king'||o.type==='kolos'||o.type==='vladislav'||o.type==='svdBoss' ? .43 : .24)+z*.022;
  if(offset<width&&visible(o)){target=o;best=z}
  else if(!target&&touchUI&&prefs.assist&&offset/z<error&&visible(o)){
  error=offset/z;near=o
@@ -149,17 +149,27 @@ function fireInput(){
 
 function phonePanel(g,W,p){
  const id=activeWeapon(),cells=[
- [branch?'ЗАЛ':'ЭТАЖ',branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],
- ['ЗДОРОВЬЕ',p.hp+'%'],[weapons[id].name.toUpperCase(),id?p.ammo:'∞'],
- [dictator?'ФАЗА':'КЛЮЧ',dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
+ [city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],
+ ['ЗДОРОВЬЕ',p.hp+'%'],null,
+ [weapons[id].name.toUpperCase(),id?p.ammo:'∞'],
+ [city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
  ];
  box(g,'#161e2d',0,0,W,100);
- cells.forEach(([title,value],i)=>{
- const x=(i+.5)*W/4;
- box(g,'#344159',i*W/4,1,W/4-2,96);
- box(g,'#1d2739',i*W/4+3,5,W/4-8,88);
- g.textAlign='center';g.font='bold 21px Arial';g.fillStyle='#d6dfed';
- g.fillText(title,x,32,W/4-10);g.font='900 45px Arial';
- g.fillStyle=i===1?(p.hp<35?'#ff6666':'#c0fc6a'):'#ffda77';g.fillText(value,x,80,W/4-8)
+ const portions=[.21,.22,.14,.21,.22];
+ let x0=0;
+ cells.forEach((cell,i)=>{
+ const cw=Math.round(portions[i]*W),cx=x0+cw/2;
+ box(g,'#344159',x0,1,cw-2,96);
+ box(g,'#1d2739',x0+3,5,cw-8,88);
+ if(!cell){
+ const s=min(cw-14,82);
+ drawPortrait(g,cx-s/2,50-s/2,s,s)
+ }else{
+ const [title,value]=cell;
+ g.textAlign='center';g.font='bold 20px Arial';g.fillStyle='#d6dfed';
+ g.fillText(title,cx,32,cw-10);g.font='900 '+(i===4&&city?28:42)+'px Arial';
+ g.fillStyle=i===1?(p.hp<35?'#ff6666':'#c0fc6a'):'#ffda77';g.fillText(value,cx,80,cw-8)
+ }
+ x0+=cw
  })
 }

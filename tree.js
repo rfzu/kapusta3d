@@ -46,13 +46,14 @@ function loadTree(){
  })))
 }
 function leaveTree(){
+ city=null;$('cityButton').textContent=cityTitle;
  mobileMenu(false);
  $('treeEnd').hidden=$('tree').hidden=true;$('audioButtons').hidden=false;
  mode='intro';branch=0;keeper=null;dictator=null;$('retryTree').hidden=true;
  document.querySelector('main').classList.remove('ritual');
  $('menu').hidden=false;$('menu').className='titleScreen';
  $('episode').textContent='Капустайн 3Д';
- $('story').textContent='Верни Мише колонку в первом эпизоде или пробейся сквозь армию Капусты к вершине Древа.';
+ $('story').textContent='Верни колонку, покори Древо Сфирот или устрой дискотеку в ночном городе.';
  start.textContent='▶ Эпизод 1';$('treeButton').textContent='Эпизод 2 • Древо Сфирот'
 }
 function beginAscent(){

@@ -3,6 +3,13 @@
 let musicOn=true,track='',bus,beatIndex=0,beatTime=0;
 try{musicOn=localStorage.getItem('kapusta.music')!=='off'}catch{}
 const scores={
+ home:[96,[45,41,43,40],[12,0,0,19,0,0,16,0,12,0,0,15,0,0,14,0]],
+ night:[122,[36,32,39,34],[19,0,0,24,0,22,19,0,15,0,19,0,0,14,15,0]],
+ park:[104,[40,36,38,33],[19,0,0,0,24,0,23,0,19,0,0,16,0,0,12,0]],
+ kb:[136,[40,45,47,40],[12,0,16,0,19,0,16,0,21,0,19,0,16,0,14,0]],
+ gym:[144,[36,36,39,41],[12,0,12,19,0,19,22,0,24,0,22,19,0,15,19,0]],
+ metal:[176,[28,28,29,27],[12,13,12,18,12,13,19,18,12,13,12,18,19,18,15,13]],
+ club:[132,[33,36,38,31],[12,0,19,15,0,22,0,19,12,0,24,0,22,0,19,15]],
  summit:[88,[38,43,41,45],[19,0,0,24,0,0,26,0,0,0,27,0,26,0,0,0]],
  ascent:[128,[38,39,43,36],[12,0,0,0,19,0,0,13,0,0,0,0,24,0,0,0]],
  rite:[155,[38,39,36,33],[12,0,19,0,0,13,0,0,24,0,0,22,0,19,0,13]],
@@ -23,7 +30,12 @@ function musicNote(time,note,duration,volume,wave='triangle',slide=0){
 }
 function soundtrack(){
  if(!audio)return;
- const name=!musicOn||document.hidden?'':mode==='movie'?(film.id==='summit'?(film.time<9.5?'summit':'disco'):film.id==='win'&&film.time>=4.6?'disco':'skit'):
+ const name=!musicOn||document.hidden?'':mode==='movie'?(
+  film.id==='summit'?(film.time<9.5?'summit':'disco'):
+  film.id==='relax'?(film.time<2.6?'skit':'disco'):
+  film.id==='svdWin'?'metal':film.id==='kbWin'?'kb':film.id==='gymWin'?'gym':
+  film.id==='win'&&film.time>=4.6?'disco':'skit'):
+ mode==='playing'&&city?cityTrack():
  mode==='playing'&&branch?(player.key?'rite':'ascent'):mode==='playing'?(dictator||objects.some(o=>o.boss&&o.hp>0&&hypot(o.x-player.x,o.y-player.y)<6)?'battle':'patrol'):'';
  const now=audio.currentTime;
  if(name!==track){
@@ -51,12 +63,54 @@ function soundtrack(){
  if(name==='rite'&&k%4===2)musicNote(t,110,.045,.02,'square',2700);
  beatTime+=tick;beatIndex++;continue
  }
+ if(name==='home'||name==='park'){
+  if(k===0)for(const d of [0,7,name==='park'?15:16])musicNote(t,root+d,2.4,.048,'sine');
+  if(k%8===0)musicNote(t,root-12,tick*4,.09,'triangle');
+  if(melody[k])musicNote(t,root+melody[k]+12,tick*3.4,.042,name==='park'?'sine':'triangle');
+  if(name==='home'&&k%4===0)musicNote(t,49,.12,.09,'sine',36);
+  beatTime+=tick;beatIndex++;continue
+ }
+ if(name==='kb'){
+  // Cheeky supermarket oompah / chanson synth groove!
+  if(k%4===0)musicNote(t,root+(k%8?7:0),tick*2,.16,'triangle');
+  if(k%4===2)for(const d of [12,16,19])musicNote(t,root+d,tick*1.5,.045,'sawtooth');
+  if(k%4===0)musicNote(t,52,.13,.15,'sine',38);
+  if(k%4===2)musicNote(t,108,.04,.022,'square',2400);
+  if(melody[k])musicNote(t,root+melody[k]+12,tick*1.7,.044,'triangle');
+  beatTime+=tick;beatIndex++;continue
+ }
+ if(name==='gym'){
+  // Pumping 80s training-montage brass & driving bass!
+  if(k%4===0)musicNote(t,53,.19,.2,'sine',37);
+  if(k%8===4)musicNote(t,84,.1,.05,'triangle',155);
+  if(k%2===0)musicNote(t,root+(k%4===2?12:0),tick*1.8,.15,'sawtooth');
+  if(k===0||k===6||k===12)for(const d of [12,19,24])musicNote(t,root+d,tick*3,.042,'sawtooth');
+  if(melody[k])musicNote(t,root+melody[k]+12,tick*1.9,.042,'square');
+  beatTime+=tick;beatIndex++;continue
+ }
+ if(name==='metal'){
+  // 176 BPM Black Metal double-kick blast & sawtooth tritone tremolo!
+  if(k%2===0)musicNote(t,48,.09,.17,'sine',32);
+  if(k%4===2)musicNote(t,92,.06,.042,'square',190);
+  musicNote(t,root+(melody[k]?melody[k]:0),tick*1.2,.065,'sawtooth');
+  if(k%4===0)musicNote(t,root+6,tick*1.5,.045,'sawtooth');
+  beatTime+=tick;beatIndex++;continue
+ }
+ if(name==='club'){
+  // Dark pulsing rave / eurodance four-on-the-floor!
+  if(k%4===0)musicNote(t,50,.18,.21,'sine',35);
+  if(k%4===2)musicNote(t,114,.05,.028,'square',3200);
+  if(k%8===4)musicNote(t,86,.08,.045,'triangle',170);
+  if(k%2===1)musicNote(t,root+(k%4===3?12:0),tick*1.7,.15,'sawtooth');
+  if(melody[k])musicNote(t,root+melody[k]+12,tick*1.8,.045,'square');
+  beatTime+=tick;beatIndex++;continue
+ }
  if(k%4===0)musicNote(t,51,.18,.19,'sine',39);
  if(k%8===4)musicNote(t,83,.09,.04,'triangle',160);
  if(k%4===2)musicNote(t,110,.045,.02,'square',2700);
  if([0,3,6,8,10,14].includes(k))musicNote(t,root+(k===6||k===14?12:0),tick*2.2,.16);
  if(melody[k]&&(name!=='patrol'||bar%4!==3))
- musicNote(t,root+melody[k]+(bar%8===7?12:0),tick*2,.038,name==='battle'?'sawtooth':'square');
+ musicNote(t,root+melody[k]+(bar%8===7?12:0),tick*2,.038,name==='battle'||name==='metal'?'sawtooth':'square');
  if(name==='disco'&&k%4===2)for(const interval of [12,bar%4<2?16:15,19])musicNote(t,root+interval,.15,.062);
  beatTime+=tick;beatIndex++
  }
@@ -87,7 +141,30 @@ const clips={
  7:['Сбор у электрички',6.5,[[0,'Слеер • сообщение','Я уже на месте. Ищите меня у входа.'],[3.1,'Миша','Ботинки нашёл. Ты в какой электричке?']]],
  9:['Фейсконтроль',7.4,[[0,'Андрей','На дискотеку только по списку.'],[2.5,'Миша','Я в графе.'],[4.2,'Андрей','Вижу. У тебя с Колосом две пятёрки. Проходи.']]],
  10:['Секретный лифт',5.8,[[0,'Лифт','Этаж десять. Зеркальная дискотека.'],[2.8,'Миша','У вас же девять этажей!'],[4.5,'Лифт','Тс-с-с.']]],
- win:['Финал • Крепость Кожина',10,[[0,'Кожин','Ты хоть знаешь, как её включить?!'],[2.6,'Миша','Да. Вот этой кнопкой.'],[4.6,'Колонка','Устройство подключено. Громкость 100%.'],[7.35,'Миша Дискотека','А теперь — медляк!']]]
+ win:['Финал • Крепость Кожина',10,[[0,'Кожин','Ты хоть знаешь, как её включить?!'],[2.6,'Миша','Да. Вот этой кнопкой.'],[4.6,'Колонка','Устройство подключено. Громкость 100%.'],[7.35,'Миша Дискотека','А теперь — медляк!']]],
+ svdWin:['Козлобар • Победа над СВД',7.6,[
+ [0,'СВД','Уважаю, Миша! Ты прошёл проверку Козлобаром!'],
+ [2.7,'Миша Дискотека','Музыка у вас жёсткая, но впереди дискотека.'],
+ [5.2,'СВД','Держи двойной урон и патроны. Увидимся в «Relax»!']
+ ]],
+ kbWin:['Магазин «КБ» • Владислав отдыхает',7.6,[
+ [0,'Владислав Андреев','Ну ты и здоровяк, Миша! Все мои бутылки отбил!'],
+ [2.8,'Миша Дискотека','Отличная разминка. Где тут та самая бутылка?'],
+ [5.2,'Владислав Андреев','Вон у кассы стоит. За тебя — и зажигай в «Relax»!']
+ ]],
+ gymWin:['Качалка • Братство железа',8,[
+ [0,'Вася Колос','Вот это мощь, брат! Две пятёрки в графе не зря!'],
+ [2.9,'Миша Дискотека','Спасибо за спарринг, Колос! Чувствую прилив сил!'],
+ [5.4,'Вася Колос','Теперь ты официально Сильный. Разноси «Relax»!']
+ ]],
+ relax:['Финал • Клуб «Relax»',15.5,[
+ [0,'Король Андрей','Ладно, Миша… Пьяный и сильный — это аргумент. Пульт твой!'],
+ [2.6,'Миша Дискотека','Зовите всех из КБ, Качалки и Козлобара — врубаю дискотеку!'],
+ [5.6,'Владислав Андреев','За такую тусовку надо выпить!'],
+ [8.2,'Вася Колос','Танцы в клубе — лучшее кардио!'],
+ [10.6,'СВД','Даже под диско можно трясти хаером!'],
+ [13,'Все хором','RELAX НАШ • ДИСКОТЕКА ДО УТРА!']
+ ]]
 };
 let film=null;
 const screen=$('film').getContext('2d');
@@ -101,7 +178,10 @@ function showClip(id){
  $('cinema').hidden=false;
  $('chapter').textContent=clips[id][0];
  $('skip').textContent=matchMedia('(pointer:coarse)').matches?'Пропустить ▶':'Enter • Пропустить ▶';
- if(id==='win'||id==='summit')document.exitPointerLock?.();
+ if(id==='win'||id==='summit'||id==='relax'){
+  document.exitPointerLock?.();
+  for(const el of ['boss','objective','compass','message','touch'])$(el).hidden=true
+ }
  renderClip(0)
 }
 function endClip(){
@@ -110,7 +190,7 @@ function endClip(){
  const ending=film.id;
  film=null;$('cinema').hidden=true;keys.clear();
  if(ending==='summit')finishAscent();
- else if(ending==='win')finish('win');
+ else if(ending==='win'||ending==='relax')finish('win');
  else{mode='playing';if(!document.hasFocus())finish('paused')}
 }
 $('skip').onclick=endClip;
@@ -187,6 +267,10 @@ function renderClip(dt){
  }
  $('elapsed').style.width=100*t/length+'%';
  if(f.id==='summit')return summitScene(t);
+ if(f.id==='relax')return relaxScene(t);
+ if(f.id==='svdWin')return svdWinScene(t);
+ if(f.id==='kbWin')return kbWinScene(t);
+ if(f.id==='gymWin')return gymWinScene(t);
  stageLights(t,f.id===10||f.id==='win'&&t>=4.6);
  const nod=sin(t*9)*.035;
  if(f.id==='win')return finale(t);
@@ -319,4 +403,158 @@ function summitScene(t){
  if(u<.36)box(g,'rgba(255,238,183,'+(.82-u*2.25)+')',0,0,480,270);
  if(u>7.5)box(g,'rgba(3,6,20,'+min(1,(u-7.5)*1.67)+')',0,0,480,270)
  }
+}
+function relaxScene(t){
+ const g=screen,party=t>=2.6,u=max(0,t-2.6),beat=abs(sin(u*PI*2.1));
+ stageLights(t,party);
+ // Neon «RELAX» club wall sign & spinning disco ball.
+ box(g,'#120922',142,14,196,34);
+ g.strokeStyle=party?'#ff4cc8':'#68d8ff';g.lineWidth=2;g.strokeRect(144,16,192,30);
+ g.font='900 22px Arial';g.textAlign='center';
+ g.fillStyle='#ff3aa8';g.fillText('RELAX',241,39);
+ g.fillStyle=party?'#7affff':'#ffd66b';g.fillText('RELAX',240,38);
+ box(g,'#8d98b5',239,48,2,18);
+ const ballY=74;
+ halo(240,ballY,party?42+beat*10:22,party?'#ff5cd6':'#75d6ff');
+ g.fillStyle='#dce6ff';g.beginPath();g.arc(240,ballY,12,0,PI*2);g.fill();
+ for(let i=0;i<14;i++){
+  const bx=231+((i*7+floor(t*18))%18),by=66+(i%4)*4;
+  if(hypot(bx-240,by-ballY)<10)box(g,i%2?'#ffffff':palette[i%5],bx,by,3,3)
+ }
+ // Flanking club bass speaker stacks.
+ for(const sx of [16,464]){
+  box(g,'#110b22',sx-15,92,30,96);box(g,'#2b2242',sx-13,95,26,90);
+  for(const sy of [118,158]){
+   g.fillStyle='#090714';g.beginPath();g.arc(sx,sy,11,0,PI*2);g.fill();
+   g.strokeStyle=party?palette[(floor(u*4)+sy)%5]:'#ff48b0';g.lineWidth=2;
+   g.beginPath();g.arc(sx,sy,8+(party?beat*2.2:0),0,PI*2);g.stroke()
+  }
+ }
+ // Confetti shower once the beat drops.
+ if(party)for(let i=0;i<72;i++){
+  const x=(i*173+sin(u*3.2+i)*22+480)%480,y=(i*41+u*(44+i%6*8))%245;
+  box(g,palette[i%5],x,y,3,5)
+ }
+ // Back row: all 5 girls of Club «Relax» dancing on the raised floor.
+ const girls=[
+  {x:42,draw:(x,y,h,a)=>imageAt(shrine,x,y,h,h,a,[1024,512,512,512])}, // Лина
+  {x:120,draw:(x,y,h,a)=>imageAt(shrine,x,y,h,h,a,[1024,0,512,512])}, // Вика Китай Город
+  {x:192,draw:(x,y,h,a)=>imageAt(aliceFrame(floor(t*(party?16:6))%8),x,y,h*.75,h,a)}, // Алиса
+  {x:290,draw:(x,y,h,a)=>imageAt(heroSheet,x,y,h*.75,h,a,[384,0,384,512])}, // Вика Сказка
+  {x:368,draw:(x,y,h,a)=>imageAt(shrine,x,y,h,h,a,[512,512,512,512])} // Ешка Мутаборова
+ ];
+ girls.forEach((girl,i)=>{
+  const sway=party?sin(u*6.8+i*1.3)*.12:sin(t*2+i)*.025;
+  const hop=party?abs(sin(u*6.8+i*.9))*8:0;
+  girl.draw(girl.x+(party?sin(u*3.4+i)*4:0),180-hop,82,sway)
+ });
+ // Front row: Misha + all 4 Episode III bosses dancing together!
+ const dance=(i,phase=0)=>({
+  dx:party?sin(u*3.6+i+phase)*5:0,
+  hop:party?abs(sin(u*6.5+i*1.1+phase))*10:0,
+  tilt:party?sin(u*6.5+i+phase)*.11:sin(t*3+i)*.025
+ });
+ // 1. Владислав Андреев (alternates drinking & raising bottle to the beat!)
+ {const d=dance(0),frame=party&&floor(u*2.1)%2?384:0;
+  imageAt(pictures.vladislav,72+d.dx,226-d.hop,79,105,d.tilt,[frame,0,384,512])}
+ // 2. Вася Колос (pumping dumbbells to the disco beat!)
+ {const d=dance(1);
+  imageAt(pictures.kolos,156+d.dx,228-d.hop,82,110,d.tilt,[0,0,384,512])}
+ // 3. Король Андрей (grooving with crown & scepter!)
+ {const d=dance(3);
+  actor(6,326+d.dx,228-d.hop,112,d.tilt)}
+ // 4. СВД (headbanging & rocking!)
+ {const d=dance(4);
+  imageAt(pictures.svd,410+d.dx,226-d.hop,79,106,party?sin(u*9.5)*.14:d.tilt)}
+ // 5. Миша Дискотека center stage with glowing boombox soundwaves!
+ {const d=dance(2,.5),mx=240+d.dx,my=232-d.hop*1.15;
+  actor(7,mx,my,124,d.tilt);
+  if(party)for(let i=0;i<3;i++){
+   const r=14+((u*96+i*32)%92);
+   g.strokeStyle='rgba(121,253,255,'+max(0,1-r/98)+')';g.lineWidth=2;
+   g.beginPath();g.arc(mx+32,my-86,r,-1.15,1.15);g.stroke()
+  }}
+ if(t<2.9&&party)box(g,'rgba(255,240,195,'+max(0,1-(t-2.6)*3.3)+')',0,0,480,270);
+ if(t>14.8)box(g,'rgba(4,5,25,'+min(1,(t-14.8)*1.5)+')',0,0,480,270)
+}
+function svdWinScene(t){
+ const g=screen,nod=sin(t*9)*.04;
+ const bg=g.createLinearGradient(0,0,0,270);
+ bg.addColorStop(0,'#0d0409');bg.addColorStop(.68,'#3a0b18');bg.addColorStop(1,'#14060c');
+ box(g,bg,0,0,480,270);
+ // Gothic BLACK METAL banner & inverted pentagram inside Козлобар.
+ box(g,'#c71b30',142,16,196,92);box(g,'#0b050b',146,20,188,84);
+ g.font='900 24px Arial';g.textAlign='center';
+ g.fillStyle='#a81124';g.fillText('BLACK METAL',241,53);
+ g.fillStyle='#f7f3f7';g.fillText('BLACK METAL',240,52);
+ g.strokeStyle='#ff2e48';g.lineWidth=2;
+ g.beginPath();g.arc(240,80,16,0,PI*2);g.stroke();
+ g.beginPath();for(let i=0;i<=5;i++){const a=PI/2+i*4*PI/5,x=240+cos(a)*15,y=80+sin(a)*15;if(i)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke();
+ // Crimson floor + flaming candelabras.
+ box(g,'#2b0913',0,194,480,76);
+ for(const x of [58,422]){
+  box(g,'#241926',x-4,116,8,86);box(g,'#241926',x-24,132,48,5);
+  for(const cx of [x-22,x,x+22]){
+   box(g,'#ebd8b7',cx-3,112,6,20);halo(cx,106,18+sin(t*12+cx)*3,'#ff5424');
+   box(g,'#fff299',cx-2,102,4,9)
+  }
+ }
+ // Power-up energy surge between SVD and Misha!
+ if(t>4.8){
+  halo(155,155,44+sin(t*16)*10,'#ff6624');
+  for(let i=0;i<16;i++){
+   const p=(t-4.8+i*.12)%1;
+   box(g,i%2?'#ffdf66':'#ff3b4c',320-p*165,130+sin(i*3+t*10)*24,5,5)
+  }
+ }
+ actor(7,148,220,148,t>2.7&&t<5.2?nod:.02);
+ imageAt(pictures.svd,336,220,108,148,t<2.7||t>5.2?nod:0);
+}
+function kbWinScene(t){
+ const g=screen,nod=sin(t*8)*.04;
+ // Bright red-and-white «Красное & Белое» interior.
+ box(g,'#f4f2f4',0,0,480,194);box(g,'#d21c29',0,0,480,34);
+ g.font='900 15px Arial';g.textAlign='center';g.fillStyle='#ffffff';
+ g.fillText('КБ • КРАСНОЕ & БЕЛОЕ',255,22);
+ for(let y=56;y<180;y+=38){
+  box(g,'#c91c29',24,y+26,432,6);
+  for(let x=34;x<442;x+=18){
+   const col=['#26994b','#d98e29','#cf2939','#2d8db8'][(x+y)%4];
+   box(g,col,x,y+6,10,20);box(g,col,x+3,y,4,7);box(g,'#fff5c4',x+2,y+12,6,7)
+  }
+ }
+ box(g,'#ffdf38',378,44,64,28);g.fillStyle='#c81421';g.font='900 16px Arial';g.fillText('-30%',410,64);
+ for(let i=0;i<12;i++)box(g,i%2?'#d12230':'#f0ecec',i*40,194,40,76);
+ // Glowing emerald bottle on the counter between Vladislav and Misha.
+ halo(240,178+sin(t*5)*4,36,'#5eff95');
+ box(g,'#102618',232,162,16,34);box(g,'#26a853',234,164,12,30);
+ box(g,'#26a853',237,151,6,14);box(g,'#e02634',236,149,8,4);box(g,'#fff4c4',235,173,10,12);
+ actor(7,138,224,148,t>2.8&&t<5.2?nod:0);
+ const frame=t>5?0:floor(t*1.6)%2?384:0;
+ imageAt(pictures.vladislav,344,224,112,148,t<2.8||t>5.2?nod:0,[frame,0,384,512]);
+}
+function gymWinScene(t){
+ const g=screen,nod=sin(t*8)*.04;
+ // Industrial gym interior with mirrors and Colos poster.
+ box(g,'#232634',0,0,480,194);box(g,'#ffda44',0,180,480,6);box(g,'#c72534',0,186,480,10);
+ box(g,'#1b1e29',0,196,480,74);
+ for(const x of [24,336]){
+  box(g,'#596278',x,26,120,142);
+  const mg=g.createLinearGradient(x,26,x,168);mg.addColorStop(0,'#7da8c9');mg.addColorStop(1,'#314763');
+  box(g,mg,x+4,30,112,134);
+  g.fillStyle='#ffffff2b';g.fill(new Path2D('M'+(x+24)+' 30L'+(x+46)+' 30L'+(x+18)+' 164L'+(x+4)+' 164Z'))
+ }
+ box(g,'#ffda44',184,22,112,136);box(g,'#161423',188,26,104,128);
+ if(pictures.t08)g.drawImage(pictures.t08,194,32,92,94);
+ g.font='900 15px Arial';g.textAlign='center';g.fillStyle='#ffda44';g.fillText('КАЧАЙСЯ!',240,144);
+ // Golden strength aura surging around Misha!
+ if(t>3.2){
+  halo(146,154,62+sin(t*12)*10,'#ffd94a');
+  for(let i=0;i<18;i++){
+   const y=220-((t*78+i*24)%160);
+   box(g,i%2?'#fff6a6':'#ffbf38',100+(i*19)%94,y,4,10)
+  }
+ }
+ actor(7,146,224,150,t>2.9&&t<5.4?nod:0);
+ imageAt(pictures.kolos,336,224,116,154,t<2.9||t>5.4?nod:0,[0,0,384,512]);
 }
