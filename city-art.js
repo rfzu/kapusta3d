@@ -403,6 +403,7 @@ function citySky(){
 
 function prepareCityArt(){
  if(!cityArt)cityArt={walls:new Map(),props:new Map(),surfaces:new Map(),mobs:new Map(),sky:citySky()};
+ if(city.grinch)return prepareWinterTown();
  const surface=kind=>{
   if(!kind)return null;
   if(!cityArt.surfaces.has(kind))cityArt.surfaces.set(kind,citySurface(kind));
@@ -420,7 +421,7 @@ function cityWallTexture(kind,variant){
  return cityArt.walls.get(key)
 }
 function cityWorld(focal,px,py,c,s){
- const mid=h/2,{sky}=cityArt;
+ const mid=h/2,sky=city.grinch?winterTown.sky:cityArt.sky;
  if(cityArt.frame?.width!==w){
   cityArt.frame=ctx.createImageData(w,h);
   cityArt.pixels=new Uint32Array(cityArt.frame.data.buffer);
@@ -480,12 +481,13 @@ function cityWorld(focal,px,py,c,s){
   const baseY=Math.ceil(mid+size*(.5-first));
   let bottom=baseY;
   for(let n=first;n<stories&&bottom>0;n++){
-   const texture=cityWallTexture(n?'upper':kind,(x*3+y*5+n*7+floor(x*y/3))&3);
+   const texture=city.grinch?(n?cell.upperTile:inner?cell.insideTile:cell.outsideTile):
+    cityWallTexture(n?'upper':kind,(x*3+y*5+n*7+floor(x*y/3))&3);
    const top=floor(mid-(n+.5)*size);
    ctx.drawImage(texture,slice,0,1,128,i,top,1,bottom-top);
    bottom=top
   }
-  const shade=min(13,floor((side?2:0)+z*.69));
+  const shade=city.grinch?min(12,floor((side?1:0)+z*.48)):min(13,floor((side?2:0)+z*.69));
   ctx.fillStyle='rgba(25,12,53,'+shade*.05+')';ctx.fillRect(i,bottom,1,baseY-bottom)
  }
 }

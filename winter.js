@@ -4,7 +4,7 @@
 const winterImages={};
 function loadWinterArt(){
  const files={
-  cast:'art/grinch/cast.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
+  cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
   extras:'art/grinch/extras.png',walls:'art/grinch/walls.png',scenes:'art/grinch/scenes.png'
  };
  return Promise.all(Object.entries(files).map(([name,src])=>new Promise((resolve,reject)=>{
@@ -13,6 +13,7 @@ function loadWinterArt(){
  })))
 }
 const winterFrames={
+ decor:[[30,5,450,460],[516,144,504,209],[1050,49,460,380],[52,470,423,544],[540,468,440,543],[1080,465,390,525]],
  cast:[
   [98,0,298,442],[500,0,325,444],[888,0,412,444],[1390,0,320,445],
   [89,445,280,442],[470,445,378,442],[911,455,392,432],[1350,454,353,433]
@@ -113,12 +114,17 @@ function winterPanel(){
 }
 
 const winterProps={
+ snowman:['decor',3,.97],shrub:['decor',2,.51],dessert:['decor',4,.78],
  tree:['props',1,1.08],palm:['props',0,1.21],table:['props',5,.62],
  lamp:['props',6,1.82],bench:['props',7,.49],car:['props',8,.55],
  stack:['props',9,.92],kbPallet:['props',10,.66],sofa:['extras',0,.46],
  tv:['extras',1,.76],bed:['extras',2,.49],rope:['extras',11,.62]
 };
 function winterStreet(o){
+ if(o.ceiling){
+  halo(0,-79,18,'#ffb74c',ctx);
+  winterSprite(ctx,'decor',0,0,-66,32);return
+ }
  const [sheet,id,ratio]=winterProps[o.kind];
  const height=100*o.width*ratio;
  if(o.kind==='lamp')halo(0,-height*.78,44,'#ffa540',ctx);
@@ -173,7 +179,7 @@ function winterObject(o,z){
   }
   return
  }
- if(type==='bonfire'){ctx.translate(-240,-208);campFire(clock,ctx);return}
+ if(type==='bonfire'){halo(0,-54,50,'#ff7014',ctx);winterSprite(ctx,'decor',5,0,0,76+sin(clock*18)*2);return}
  const y=-3+sin(clock*3+o.x)*2;
  if(type==='gift'||type==='bottle'){
   const gift=type==='gift',size=gift?48:53;
@@ -188,7 +194,7 @@ function winterObject(o,z){
   halo(0,-28,36,'#ffb61a',ctx);winterSprite(ctx,'extras',10,0,y,42);
   ctx.font='900 11px Arial';ctx.textAlign='center';ctx.fillStyle='#fffbde';ctx.fillText('×2',0,y-16)
  }else if(type==='weapon'){
-  halo(0,-18,33,'#79e5ff',ctx);winterSprite(ctx,'extras',3+o.id,0,y,o.id===1?26:29);
+  halo(0,-16,20,'#79e5ff',ctx);winterSprite(ctx,'extras',3+o.id,0,y,o.id===1?26:29);
   box(ctx,'#94faff',-18,0,36,1)
  }else if(type==='leaf')winterSprite(ctx,'props',4,0,y,28);
  else if(type==='m')winterSprite(ctx,'props',11,0,y,28);

@@ -667,6 +667,7 @@ function world(){
  }
  if(!intro){
  if(city?.encore){cityConfetti();return}
+ if(city?.grinch)winterSnow();
  if(city?.drunk&&!city.blackout)drunkOverlay();
  if(city?.grinch)winterWeapon();else drawWeapon();
  if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)

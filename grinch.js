@@ -102,6 +102,17 @@ function buildGrinch(){
  ])for(const [x,y] of points)objects.push(cabbageGuard(x+.5,y+.5,kind));
  const lina=holidayBoss('Лина',44,25,54);
  objects.push(lina);
+ // Nonblocking details stay out of navigation and the target list.
+ for(const [kind,x,y,width] of [
+  ['rope',35.9,21.5,1.05],['rope',35.9,23.5,1.05],['table',36.2,24.3,1.26],
+  ['snowman',36.4,20.35,.96],['snowman',14.25,24.35,1],['snowman',30.7,23.4,1.1],
+  ['shrub',36.5,19,1.48],['shrub',35.8,25.7,1.35],['shrub',21.4,19.5,1.5],
+  ['shrub',20.5,29.4,1.2],['shrub',18.5,14.6,1.3],['shrub',13.9,20.6,1.2],
+  ['dessert',12.15,21.35,.82],['palm',12,25.9,.8],['dessert',40,23.8,.94],
+  ['dessert',49,24.4,.95],['dessert',57.2,22.6,.96]
+ ])objects.push({type:'street',kind,x,y,width});
+ for(const [x,y] of [[10,22.5],[39.5,22.5],[44,22.5],[50,22.5],[55.5,22.5],[43,32],[25,36]])
+  objects.push({type:'street',kind:'chandelier',x,y,width:.6,ceiling:true});
  level=rows.map(row=>row.join(''));
  return {grinch:true,cells,labels,voeslav,lina,king:null,entrance:null,out:false,drunk:false,streak:0,
   gifts:0,bottles:0,drinks:0,burned:false,checkpoint:null,
