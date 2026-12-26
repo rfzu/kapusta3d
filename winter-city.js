@@ -176,6 +176,23 @@ function prepareWinterTown(){
    const surface=winterSurface(kind,(x*7+y*13+x*y)%5);
    cell.ground=solid(x,y)?surface:litSnow(surface,x,y,lights)
   }
+  if(ceiling&&!solid(x,y)){
+   // Pools of light under chandeliers and darker edges against the walls.
+   const wallX=solid(x-1,y)?-1:solid(x+1,y)?1:0;
+   const wallY=solid(x,y-1)?-1:solid(x,y+1)?1:0;
+   if(wallX||wallY||cell.floor==='wood'){
+    const pixels=cell.ground.slice();
+    for(let i=0;i<4096;i++){
+     const u=(i%64)/64-.5,v=(i>>6)/64-.5;
+     const shade=1-.28*max(wallX?.5+u*wallX:0,wallY?.5+v*wallY:0);
+     const glow=cell.floor==='wood'?max(0,cos((y+v)*PI*.5)*cos((x+u)*PI*.5))**3:0;
+     const value=pixels[i];
+     pixels[i]=0xff000000|min(255,(value&255)*shade+38*glow)|
+      (min(255,(value>>8&255)*shade+26*glow)<<8)|(((value>>16&255)*shade+10*glow)<<16)
+    }
+    cell.ground=pixels
+   }
+  }
   cell.ceiling=ceiling?winterSurface(ceiling==='landing'?'stone':x%4===0&&y%4===2?'lamp':'ceiling'):null
  })
 }
@@ -183,13 +200,45 @@ function winterSnow(){
  if(city.cells[floor(player.y)*townW+floor(player.x)].roof)return;
  // Near flakes cross the screen faster. The view pans through the flurries.
  const t=clock*1.1;
- for(let i=0;i<w*.46;i++){
+ for(let i=0;i<w*.65;i++){
   const d=1+i%4,speed=14+d*10;
   const offset=i*137.24+sin(i+t)*10+t*8-player.a*F-player.y*d*2;
   const x=floor((offset%w+w)%w),y=floor((i*57+t*speed)%h);
-  if(depth[x]<5/d)continue;
-  const size=i%19?d>2?2:1:3;
-  box(ctx,d<3?'#bddeffaf':'#fffaffed',x,y,size,size)
+  if(depth[x]<4/d)continue;
+  const size=i%24?d>2?2:1:3;
+  box(ctx,d<3?'#bddeffaf':'#fffaffed',x,y,size,size);
+  if(size===3)box(ctx,'#ffffffaa',x+1,y-1,1,5)
  }
+}
+
+function winterMapColor(t,cell,x,y){
+ if(t==='#')return '#18172d';
+ if(t==='+')return '#302341';
+ if(t==='S')return '#f44b57';
+ if(t==='D')return '#93f4fc';
+ if(y===22&&(x>=32&&x<=57||x>=4&&x<=12))return '#b03741';
+ if(!cell.roof)return cell.floor==='asphalt'?'#536997':'#7989b0';
+ return cell.floor==='stone'?'#49415b':cell.floor==='kbTile'?'#64354c':'#714539'
+}
+function winterMapMarker(o,scale){
+ const x=Math.round(o.x*scale),y=Math.round(o.y*scale),s=max(7,floor(scale*1.6));
+ if(o.type==='voeslav'||o.type==='host'){
+  const friend=o.type==='voeslav';
+  if(friend&&city.entrance&&!o.joined)return true;
+  const frame=friend?3:o===city.king?2:1;
+  box(ctx,friend?'#70ffff':'#ff5161',x-s,y-s,2*s,2*s);
+  box(ctx,'#12162e',x-s+1,y-s+1,2*s-2,2*s-2);
+  const [u,v,width]=winterFrames.cast[frame];
+  ctx.drawImage(winterImages.cast,u+(width-202)/2,v,202,202,x-s+1,y-s+1,2*s-2,2*s-2)
+ }else if(o.type==='leaf')box(ctx,'#bdff76',x-1,y-1,3,3);
+ else if(o.sabotage){
+  if(o.type==='bottle'){
+   box(ctx,'#18112d',x-2,y-4,5,9);box(ctx,'#8eff8f',x-1,y-2,3,6);box(ctx,'#ffe355',x,y-4,1,3)
+  }else if(o.type==='gift'){
+   box(ctx,'#290d1e',x-4,y-4,9,9);box(ctx,'#ed384b',x-3,y-3,7,7);
+   box(ctx,'#ffee64',x-3,y-2,7,2);box(ctx,'#ffee64',x,y-4,1,8)
+  }else winterSprite(ctx,'props',0,x,y+s,2*s)
+ }else return false;
+ return true
 }
 

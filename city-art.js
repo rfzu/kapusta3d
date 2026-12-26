@@ -429,7 +429,10 @@ function cityWorld(focal,px,py,c,s){
  }
  const {pixels,skyX}=cityArt;
  const base=Math.atan2(s,c);
- for(let i=0;i<w;i++)skyX[i]=(1024+floor((base+Math.atan((i-w/2)/focal))*1024/PI))&2047;
+ if(city.grinch){
+  // Constant texel density keeps the moon round even in portrait mode.
+  for(let i=0;i<w;i++)skyX[i]=(1024+floor(base*1024/PI+(i-w/2)*.7))&2047
+ }else for(let i=0;i<w;i++)skyX[i]=(1024+floor((base+Math.atan((i-w/2)/focal))*1024/PI))&2047;
  // Project 64x64 ground and interior ceilings in matching horizontal strips.
  for(let y=0;y<mid;y++){
   const z=focal/(2*y+1),du=-s*z/focal,dv=c*z/focal;
@@ -879,7 +882,7 @@ function cityConfetti(){
   box(ctx,['#ffe55a','#ff56a7','#44f5ec','#ff9368'][i%4],(i*131+sin(i+clock*4)*13)%w,y,3,5)
  }
  ctx.font='900 '+floor(min(24,w/16))+'px Arial';ctx.textAlign='center';
- const caption=city.grinch?(city.entrance==='solo'&&mode==='win'?'00:00:00':'23:59:59'):'RELAX НАШ • ГОРОД ТАНЦУЕТ';
+ const caption=city.grinch?'23:59:59':'RELAX НАШ • ГОРОД ТАНЦУЕТ';
  ctx.fillStyle='#160622';ctx.fillText(caption,w/2+2,74);
  ctx.fillStyle='#fffab5';ctx.fillText(caption,w/2,72)
 }

@@ -446,24 +446,19 @@ function cityResult(state){
 function cityMap(){
  const scale=min((w-10)/townW,(h-68)/townH),{goal,path}=city.guidance;
  ctx.save();ctx.translate(floor((w-townW*scale)/2),floor((h-townH*scale)/2)+9);
+ if(city.grinch)box(ctx,'#e3ac59',-5,-5,scale*townW+10,scale*townH+10);
  box(ctx,'#070a1cf7',-4,-4,scale*townW+8,scale*townH+8);
  const colors={grass:'#245a49',water:'#368cc3',path:'#ac8b65',bridge:'#d9a95e',paving:'#454560',disco:'#611965',kbTile:'#b62a3a',rubber:'#2c3040',kozloFloor:'#36131c',pentagram:'#8a1426',wood:'#663b35'};
  for(let y=0;y<townH;y++)for(let x=0;x<townW;x++){
   const t=level[y][x],cell=city.cells[y*townW+x];
-  const color=t==='+'?'#28223c':t==='#'?'#161631':t==='S'?'#f23656':t==='D'?'#61e5ff':colors[cell.floor]||(cell.roof?'#534062':'#303044');
+  const color=city.grinch?winterMapColor(t,cell,x,y):t==='+'?'#28223c':t==='#'?'#161631':t==='S'?'#f23656':t==='D'?'#61e5ff':colors[cell.floor]||(cell.roof?'#534062':'#303044');
   box(ctx,color,x*scale,y*scale,Math.ceil(scale),Math.ceil(scale))
  }
  ctx.fillStyle='#ffdc55';
  for(const p of path)ctx.fillRect(p.x*scale-1,p.y*scale-1,2,2);
  for(const o of objects){
-  if(o.type==='voeslav'){
-   box(ctx,'#051827',o.x*scale-4,o.y*scale-4,8,8);
-   box(ctx,'#5ffbff',o.x*scale-3,o.y*scale-3,6,6)
-  }
-  else if(o.type==='leaf')box(ctx,'#baff52',o.x*scale-1,o.y*scale-1,2.5,2.5);
-  else if(city.grinch&&o.boss&&o.hp>0)box(ctx,'#ff4962',o.x*scale-2,o.y*scale-2,5,5);
-  else if(o.sabotage&&o.hp>0)box(ctx,o.type==='bottle'?'#65ff99':'#ffd350',o.x*scale-2,o.y*scale-2,4,4);
-  else if(o.type==='weapon'||o.type==='m'||o.type==='power'||o.type==='bottle')
+  if(city.grinch&&winterMapMarker(o,scale))continue;
+  if(o.type==='weapon'||o.type==='m'||o.type==='power'||o.type==='bottle')
    box(ctx,o.type==='bottle'?'#57ff89':o.type==='m'?'#ff5369':o.id?'#71eaff':'#ff922f',o.x*scale-1.6,o.y*scale-1.6,3,3)
  }
  ctx.textAlign='center';ctx.font='bold '+max(7,floor(scale*1.95))+'px Arial';

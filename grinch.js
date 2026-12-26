@@ -65,8 +65,8 @@ function buildGrinch(){
  for(const [x,y] of [[25,22],[19,4],[24,11],[30,6]])target('gift',x,y);
  for(const [x,y] of [[19,32],[19,39],[23,34],[28,35],[30,40],[39,32],[43,31],[45,33]])target('bottle',x,y);
  for(const y of [13,31])put('weapon',22,y,2);
- for(const [x,y] of [[30,9],[30,35],[34,22],[43,27],[53,25]])put('a',x,y);
- for(const [x,y] of [[24,9],[19,37],[25,32],[28,38],[36,22],[45,22],[41,33],[50,22]])put('leaf',x,y);
+ for(const [x,y] of [[30,9],[30,35],[33.64,21.64],[43,27],[53,25]])put('a',x,y);
+ for(const [x,y] of [[24,9],[19,37],[25,32],[28,38],[35.64,22.34],[45,22],[41,33],[50,22]])put('leaf',x,y);
  put('m',19,8);put('m',19,36);
 
  // Three approaches to Lina. North armory, central carpet, and south bar.
@@ -189,6 +189,8 @@ function banquetReady(){
  return city.lina.hp<=0&&city.gifts===city.giftCount&&city.bottles===city.bottleCount
 }
 function enterBanquet(){
+ // The front doors open as the player reaches the red carpet. The banquet gate stays locked.
+ if(tile(37,22)==='D'&&player.x>32.75&&player.x<37&&abs(player.y-22.5)<1.25)openTile(37,22);
  if(city.entrance||player.x<48||player.x>=58||player.y<15||player.y>=30||!banquetReady())return false;
  // The companion may be a few steps behind after a dash.
  const v=city.voeslav;
