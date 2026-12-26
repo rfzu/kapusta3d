@@ -479,7 +479,7 @@ function update(dt){
  }
  continue
  }
- if(o.type==='fire'&&clock-o.fell>2.6)o.type='spent';
+ if((o.type==='fire'&&clock-o.fell>2.6)||(o.type==='burst'&&clock-o.fell>.62))o.type='spent';
  if(o.sabotage){
   if(o.type==='bottle'&&d<.58&&visible(o)){
    sabotage(o,true);
@@ -625,13 +625,11 @@ function world(){
  ctx.save();ctx.beginPath();ctx.rect(i,0,j-i,h);ctx.clip();
  ctx.translate(Math.round(x),Math.round(mid+q*.47));ctx.scale(q/100,q/100);
  const rect=(...args)=>box(ctx,...args);
- if(o.type!=='lamp'){ctx.fillStyle='#02041480';ctx.beginPath();ctx.ellipse(0,0,o.type==='street'?min(60,o.width*32):o.type==='ball'?9:20,o.type==='street'?6:o.type==='ball'?2:4,0,0,PI*2);ctx.fill()}
+ if(o.type!=='lamp'&&!(city?.grinch&&(o.type==='bullet'||o.type==='burst'||o.ceiling))){ctx.fillStyle=city?.grinch?'#170c345e':'#02041480';ctx.beginPath();ctx.ellipse(0,0,o.type==='street'?min(60,o.width*32):o.type==='ball'?9:20,o.type==='street'?6:o.type==='ball'?2:4,0,0,PI*2);ctx.fill()}
+ if(city?.grinch){winterObject(o,z);ctx.restore();continue}
  switch(o.type){
- case 'voeslav':drawVoeslav(o,z);break;
- case 'bonfire':case 'fire':case 'gift':case 'fir':case 'leaf':case 'host':drawHolidayItem(o);break;
  case 'bottle':case 'cityMob':case 'svdBoss':case 'vladislav':case 'kolos':case 'king':case 'street':drawCityObject(o);break;
  case 'orb':case 'keeper':case 'cabbage':
- if(city?.grinch){winterCharacter(o,z);break}
  drawTreeActor(o);
  if(o.distractedUntil>clock){
   for(let n=0;n<3;n++)rect('#fff374',sin(n*2.1+clock*5)*15,-95+cos(n*2.1+clock*5)*3,4,4)
@@ -644,7 +642,7 @@ function world(){
  ctx.translate(0,-48);ctx.rotate(clock*7);
  ctx.drawImage(guard,14,0,164,142,-10,-9,20,18);break;
  case 'scooter':case 'boots':case 'statue':case 'speaker':case 'projector':case 'candles':case 'bullet':
- if(o.leaf)drawHolidayItem(o);else if(o.bottle||o.weight||o.royal||o.metal)drawCityObject(o);else drawProp(o);break;
+ if(o.bottle||o.weight||o.royal||o.metal)drawCityObject(o);else drawProp(o);break;
  case 'soldier':drawFighter(o);break;
  case 'power':case 'weapon':drawPickup(o);break;
  case 'lamp':

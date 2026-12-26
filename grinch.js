@@ -143,6 +143,7 @@ function sabotage(o,drink=false,helper=null){
   say('Ёлка сгорела! Игорь идёт за тобой');tone(160,28,.7,.18,'sawtooth');
   saveGrinch();return
  }
+ if(!drink)objects.push({type:'burst',x:o.x,y:o.y,broken:type,width:1.2,fell:clock});
  let complete=false;
  if(type==='gift'){
   complete=++city.gifts===city.giftCount;
@@ -286,38 +287,6 @@ function grinchResult(state){
  $('grinchButton').textContent=state==='lost'&&city.checkpoint?'С контрольной точки':paused?'Заново • Эпизод 4':grinchTitle;
  if(!paused)$('grinchButton').focus()
 }
-function drawHolidayItem(o){
- if(o.type==='bonfire'){
-  ctx.translate(-240,-208);campFire(clock,ctx);return
- }
- if(o.type==='host'){
-  winterCharacter(o);
-  return
- }
- if(o.type==='fire'){
-  const t=clock-o.fell;
-  if(t>2.6)return;
-  ctx.save();ctx.scale(1,max(.01,1-t*.58));
-  drawCityObject({type:'street',kind:'tree',width:1.14});
-  ctx.restore();
-  const size=1.7*min(1,2.6-t);
-  ctx.scale(size,size);ctx.translate(-240,-208);campFire(t,ctx);
-  return
- }
- if(o.type==='leaf'||o.leaf){
-  ctx.translate(0,o.leaf?-48:-22+sin(clock*3)*2);
-  if(o.leaf)ctx.rotate(clock*6);
-  ctx.drawImage(guard,-16,-13,32,26);
-  return
- }
- if(o.type==='bottle'){drawCityObject(o);return}
- const tree=o.type==='fir';
- drawCityObject({type:'street',kind:tree?'tree':'kbCrate',width:tree?1.14:.84});
- ctx.fillStyle='#231329';ctx.fillRect(-34,tree?-69:-48,68,16);
- ctx.fillStyle='#ffde71';ctx.font='bold 12px Arial';ctx.textAlign='center';
- ctx.fillText(tree?'ЁЛКА':'ПОДАРОК',0,tree?-57:-36)
-}
-
 function blackoutScene(t){
  const g=screen;
  g.save();
