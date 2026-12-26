@@ -337,6 +337,7 @@ function tone(freq,end,length,volume=.07,type='square'){
 }
 function say(s){$('message').textContent=s;notice=1.6}
 function knockOut(o){
+ if(o.sabotage)return sabotage(o);
  if(branch)guardDown(o);
  o.hp=0;o.type='leaves';o.fell=clock;
  player.kills++;hit=.17;tone(135,30,.25);
@@ -360,6 +361,7 @@ function fire(target){
  const p=player,id=activeWeapon(),weapon=weapons[id];
  shot=weapon.delay;kick=.11;
  target??=aimTarget(weapon.range);
+ if(!target&&city?.grinch)target=objects.find(o=>o.sabotage&&hypot(o.x-p.x,o.y-p.y)<.65&&visible(o));
  if(id){
  p.ammo--;
  tone(weapon.pitch,24,weapon.delay,.18,'sawtooth');
@@ -476,8 +478,14 @@ function update(dt){
  }
  continue
  }
+ if(o.type==='fire'&&clock-o.fell>2.6)o.type='spent';
+ if(o.sabotage){
+  if(o.type==='bottle'&&d<.58&&visible(o))sabotage(o,true);
+  continue
+ }
  if(o.hp>0){
  o.cool-=dt;o.flash-=dt;
+ if(o.type==='host'){holidayAttack(o,dt,dx,dy,d);continue}
  if(o.type==='svdBoss'){svdBossTurn(o,dt,dx,dy,d);continue}
  if(o.type==='vladislav'){vladislavTurn(o,dt,dx,dy,d);continue}
  if(o.type==='kolos'){kolosTurn(o,dt,dx,dy,d);continue}
@@ -519,7 +527,10 @@ function update(dt){
  }
  }else if(d<.58){
  if(o.type==='bottle'){takeCityItem(o);continue}
- if(o.type==='weapon')takeWeapon(o.id);
+ if(o.type==='leaf'&&(city.drunk||p.hp<p.maxHp)){
+  city.drunk=false;p.hp=min(p.maxHp,p.hp+25);say('Капуста • Голова ясная')
+ }
+ else if(o.type==='weapon')takeWeapon(o.id);
  else if(o.type==='power'&&!solid(o.x,o.y)){p.power=20;say('Двойной урон • 20 секунд')}
  else if(o.type==='K'){
  if(branch)wakeKeeper();
@@ -611,6 +622,7 @@ function world(){
  const rect=(...args)=>box(ctx,...args);
  if(o.type!=='lamp'){ctx.fillStyle='#02041480';ctx.beginPath();ctx.ellipse(0,0,o.type==='street'?min(60,o.width*32):o.type==='ball'?9:20,o.type==='street'?6:o.type==='ball'?2:4,0,0,PI*2);ctx.fill()}
  switch(o.type){
+ case 'fire':case 'gift':case 'fir':case 'leaf':case 'host':drawHolidayItem(o);break;
  case 'bottle':case 'cityMob':case 'svdBoss':case 'vladislav':case 'kolos':case 'king':case 'street':drawCityObject(o);break;
  case 'orb':case 'keeper':case 'cabbage':drawTreeActor(o);break;
  case 'kozhin':
@@ -620,7 +632,7 @@ function world(){
  ctx.translate(0,-48);ctx.rotate(clock*7);
  ctx.drawImage(guard,14,0,164,142,-10,-9,20,18);break;
  case 'scooter':case 'boots':case 'statue':case 'speaker':case 'projector':case 'candles':case 'bullet':
- if(o.bottle||o.weight||o.royal||o.metal)drawCityObject(o);else drawProp(o);break;
+ if(o.leaf)drawHolidayItem(o);else if(o.bottle||o.weight||o.royal||o.metal)drawCityObject(o);else drawProp(o);break;
  case 'soldier':drawFighter(o);break;
  case 'power':case 'weapon':drawPickup(o);break;
  case 'lamp':
@@ -678,7 +690,7 @@ function panel(){
  g.fillStyle=color;g.font='900 '+size+'px Arial';g.textAlign='center';g.fillText(text,x,y)
  }
  let x=0;
- for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
+ for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?.grinch?'4':city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?.grinch?'ПРАЗДНИК':city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?.grinch?holidayMood():city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
  const width=Math.round(portion*W),cx=x+width/2;
  box(g,'#767f93',x+1,1,width-2,96);box(g,'#333b4e',x+4,5,width-8,90);box(g,'#252b39',x+7,8,width-14,84);
  for(const xx of [x+11,x+width-16])for(const yy of [12,83])box(g,'#687081',xx,yy,5,5);
@@ -705,14 +717,14 @@ function finish(state){
  }
  if(!branch&&!city)$('story').textContent+='\nЭтаж '+player.stage+' • Очки '+score()+'\nРекорд '+best;
 
- $('menu').classList.toggle('cover',state==='win');
+ $('menu').classList.toggle('cover',state==='win'&&!city?.grinch);
  start.textContent=state==='paused'?'▶ Продолжить':'▶ Эпизод 1';
  if(city)cityResult(state);
  if(state==='lost'){tone(300,35,.9);if(branch)$('retryTree').focus()}
 }
 function play(){
  if(start.disabled||mode==='playing')return;
- if(mode!=='paused'){city=null;$('cityButton').textContent=cityTitle;branch=0;$('retryTree').hidden=true;mode='playing';reset()}
+ if(mode!=='paused'){city=null;resetEpisodeButtons();branch=0;$('retryTree').hidden=true;mode='playing';reset()}
  resume()
 }
 function resume(){
@@ -726,6 +738,7 @@ function resume(){
 }
 start.onclick=play;
 $('cityButton').onclick=()=>launchCity(mode==='lost');
+$('grinchButton').onclick=()=>launchCity(mode==='lost',true);
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Эффекты '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};
 $('pauseBtn').onclick=()=>finish('paused');
 $('mapBtn').onclick=()=>showMap=!showMap;
@@ -756,7 +769,7 @@ window.onkeydown=e=>{
  return
  }
  if(e.repeat)return;
- if(mode!=='playing'){if(e.code==='Enter'&&document.activeElement===document.body)(mode==='lost'&&branch?$('retryTree'):mode==='lost'&&city?$('cityButton'):start).click();return}
+ if(mode!=='playing'){if(e.code==='Enter'&&document.activeElement===document.body)(mode==='lost'&&branch?$('retryTree'):mode==='lost'&&city?$(city.grinch?'grinchButton':'cityButton'):start).click();return}
  e.preventDefault();
  if(e.code==='Escape'||e.code==='KeyP')return finish('paused');
  if(e.code==='KeyM'||e.code==='Tab')showMap=!showMap;
@@ -791,7 +804,8 @@ function frame(t){
  if(cityBoss){
  $('boss').hidden=false;
  $('bossName').textContent=cityBoss.name;$('life').max=cityBoss.maxHp;$('life').value=cityBoss.hp;
- $('warning').textContent=cityBoss.type==='vladislav'?(cityBoss.drink>0?'Пьёт из бутылки':cityBoss.cool<.5?'Летит бутылка!':'Магазин «КБ»'):
+ $('warning').textContent=city.grinch?(cityBoss.cool<.55?'Уклоняйся!':cityBoss===city.king?'Хозяин «Узкого круга»':'Капустный залп'):
+ cityBoss.type==='vladislav'?(cityBoss.drink>0?'Пьёт из бутылки':cityBoss.cool<.5?'Летит бутылка!':'Магазин «КБ»'):
  cityBoss.type==='kolos'?(cityBoss.cool<.5?'Берегись блина!':cityBoss.second?'На пампе!':'Качалка • Колос'):
  cityBoss.type==='svdBoss'?(cityBoss.burst||cityBoss.cool<.42?'Пулемётная очередь!':cityBoss.second?'BLACK METAL НА ПОЛНУЮ!':'Козлобар • Black Metal'):
  (cityBoss.cool<.55?'Уклоняйся!':cityBoss.second?'Свита Короля':'Клуб «Relax»')
@@ -815,7 +829,7 @@ function ready(){
   face=canvas(128,128);face.getContext('2d').drawImage(heroSheet,1248,522,148,158,0,0,128,128);
  $('menu').style.setProperty('--hike','url('+pictures['sleero-hike'].src+')');
  if(best)$('episode').textContent+=' • Рекорд '+best;
- initTree();reset();resize();window.onresize=resize;start.disabled=$('cityButton').disabled=false;requestAnimationFrame(frame)
+ initTree();reset();resize();window.onresize=resize;start.disabled=$('cityButton').disabled=$('grinchButton').disabled=false;requestAnimationFrame(frame)
 };
 let loaded=0;
 art.onload=kozhinArt.onload=()=>{if(++loaded===3)ready()};

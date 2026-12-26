@@ -61,6 +61,7 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
  .titleScreen~#audioButtons{top:10px;right:50%;transform:translateX(50%);white-space:nowrap}
 }
 @media(pointer:coarse){.titleScreen #controls{font-size:0}}
+#grinchButton{color:#ff9797;border-color:#e35a6c;font-size:clamp(12px,1.3vw,24px)}
 #cityButton{color:#81efff;border-color:#45b1d3;font-size:clamp(12px,1.3vw,24px)}
 #treeButton{color:#ffdc91;border-color:#c8a05a;font-size:clamp(12px,1.3vw,24px)}
 </style>
@@ -327,6 +328,8 @@ main.ritual #message{font-size:clamp(12px,1.22vw,20px);width:max-content;max-wid
 #touch #fireBtn.auto::after{content:'АВТО';position:absolute;top:calc(100% - 12px);padding:2px 6px;border-radius:5px;color:#1e200c;background:#d3f486;font:800 10px/1.15 Arial;letter-spacing:.06em}
 .touchUI #menu.titleScreen~#audioButtons button{min-height:36px}
 @media(max-height:340px) and (orientation:landscape){
+ .touchUI #menu.titleScreen #controls{display:none}
+ .touchUI #menu.titleScreen #modes{gap:5px}
  .touchUI #touchOptions{gap:3px}
  .touchUI #touchOptions p{font-size:12px;line-height:1.35}
 }
@@ -336,8 +339,8 @@ main.ritual #message{font-size:clamp(12px,1.22vw,20px);width:max-content;max-wid
 <div id="objective" hidden></div><div id="message" hidden></div>
 <section id="menu" class="titleScreen"><div id="episode">Капустайн 3Д • Выбор эпизода</div>
 <h1><span>КАПУСТАЙН</span> <i>3Д</i></h1>
-<p id="story">Верни колонку, покори Древо Сфирот или устрой дискотеку в ночном городе.</p>
-<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Древо Сфирот</button><button id="cityButton" disabled>Эпизод 3 • Ночной город</button><button id="retryTree" hidden>Повторить сферу</button></div>
+<p id="story">Выбери приключение Миши. В «Гринче» сорви вечеринку, на которую Игорь тебя не позвал.</p>
+<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Древо Сфирот</button><button id="cityButton" disabled>Эпизод 3 • Ночной город</button><button id="grinchButton" disabled>Эпизод 4 • Гринч</button><button id="retryTree" hidden>Повторить сферу</button></div>
 <div id="touchOptions" hidden>
 <label for="turnSpeed">Чувствительность <output id="turnValue" for="turnSpeed"></output></label>
 <input id="turnSpeed" type="range" min="40" max="180" step="5">
@@ -707,7 +710,7 @@ function showTree(){
  checkpointMap(false)
 }
 function checkpointMap(automatic){
- city=null;$('cityButton').textContent=cityTitle;
+ city=null;resetEpisodeButtons();
  clearTouch();mobileMenu(false);
  keys.clear();mode=automatic?'crossing':'tree';drag=null;
  if(!automatic)document.exitPointerLock?.();
@@ -1221,14 +1224,14 @@ function loadTree(){
  })))
 }
 function leaveTree(){
- city=null;$('cityButton').textContent=cityTitle;
+ city=null;resetEpisodeButtons();
  mobileMenu(false);
  $('treeEnd').hidden=$('tree').hidden=true;$('audioButtons').hidden=false;
  mode='intro';branch=0;keeper=null;dictator=null;$('retryTree').hidden=true;
  document.querySelector('main').classList.remove('ritual');
  $('menu').hidden=false;$('menu').className='titleScreen';
  $('episode').textContent='Капустайн 3Д';
- $('story').textContent='Верни колонку, покори Древо Сфирот или устрой дискотеку в ночном городе.';
+ $('story').textContent='Выбери приключение Миши. В «Гринче» сорви вечеринку, на которую Игорь тебя не позвал.';
  start.textContent='▶ Эпизод 1';$('treeButton').textContent='Эпизод 2 • Древо Сфирот'
 }
 function beginAscent(){
@@ -1745,7 +1748,7 @@ function cityMob(x,y,char){
  const c=cityChars[char];
  return {type:'cityMob',char,name:c.name,kind:c.kind,girl:!!c.girl,fresh:!!c.fresh,x,y,hp:c.hp,maxHp:c.hp,cool:.65,flash:0,damage:c.damage,speed:c.speed}
 }
-function buildCity(){
+function cityGrid(){
  const rows=Array.from({length:townH},()=>Array(townW).fill('.'));
  const cells=Array.from({length:townW*townH},()=>({floor:'paving',roof:'',wall:'brick',height:1}));
  const at=(x,y)=>cells[y*townW+x];
@@ -1770,6 +1773,10 @@ function buildCity(){
   if(!['lamp','crossing'].includes(kind))rows[floor(y+.5)][floor(x+.5)]='+'
  }
  function put(type,x,y,id){objects.push({type,x:x+.5,y:y+.5,id})}
+ return {rows,cells,at,fill,block,room,door,floorArea,prop,put}
+}
+function buildCity(){
+ const {rows,cells,at,fill,block,room,door,floorArea,prop,put}=cityGrid();
  // Neighbourhood silhouette, main roads and pedestrian crossings.
  block(0,0,59,0,'panel',4);block(0,45,59,45,'fence');
  block(0,1,0,44,'brick',3);block(59,1,59,44,'panel',5);
@@ -1871,13 +1878,14 @@ function buildCity(){
  return {cells,svdBoss,vladislav,kolos,king,drunk:false,strong:false,metal:false,out:false,checkpoint:null}
 }
 
-function launchCity(retry=false){
- const saved=retry&&city?.checkpoint;
+function launchCity(retry=false,grinch=false){
+ const saved=retry&&grinch===!!city?.grinch&&city?.checkpoint;
  keys.clear();branch=0;keeper=dictator=null;mode='playing';clearTouch();
- objects=[];city=buildCity();routeInfo={};hiddenOpen=false;decor.clear();
+ objects=[];city=grinch?buildGrinch():buildCity();routeInfo={};hiddenOpen=false;decor.clear();
  player={stage:1,x:4.5,y:8.5,a:0,kills:0,hp:100,maxHp:100,ammo:0,weapon:0,power:0};
  dash=null;step=shot=hurt=charge=hit=kick=boost=notice=clock=0;showMap=false;
- if(saved){
+ if(grinch)startGrinch(saved);
+ else if(saved){
   ({level,player,objects,clock}=structuredClone(saved));
   Object.assign(city,{
    checkpoint:saved,out:true,drunk:saved.drunk,strong:saved.strong,metal:!!saved.metal,
@@ -1891,7 +1899,7 @@ function launchCity(retry=false){
   say('Контрольная точка')
  }
  closedWalls=wallBounds();prepareCityArt();syncMood();
- $('retryTree').hidden=true;$('cityButton').textContent=cityTitle;
+ $('retryTree').hidden=true;resetEpisodeButtons();
  resume()
 }
 const cityTitle='Эпизод 3 • Ночной город';
@@ -1914,6 +1922,7 @@ function takeCityItem(o){
  saveCity()
 }
 function cityBossDown(o){
+ if(city.grinch)return grinchBossDown(o);
  if(o===city.kolos&&!city.strong){
   city.strong=true;
   player.hp=min(player.maxHp,player.hp+30);
@@ -1950,6 +1959,7 @@ function cityDistrict(){
  return y>19&&y<27?'Проспект Мира':'Улица Радио'
 }
 function cityTrack(){
+ if(city.grinch)return city.encore?'disco':city.fighting?'battle':player.x>37?'club':player.x<14&&player.y>16&&player.y<29?'home':'night';
  if(city.encore)return 'disco';
  const {x,y}=player;
  if(x<17&&y<13)return 'home';
@@ -1972,7 +1982,7 @@ function cityGoal(){
 }
 function cityActiveBoss(){
  if(!city||city.encore)return null;
- for(const o of [city.king,city.kolos,city.vladislav,city.svdBoss]){
+ for(const o of city.grinch?[city.king,city.lina]:[city.king,city.kolos,city.vladislav,city.svdBoss]){
   if(o&&o.hp>0&&o.active&&visible(o))return o
  }
  return null
@@ -2018,6 +2028,7 @@ function cityStatusLine(){
  return list.length?'\nСтатус: '+list.join(' · '):''
 }
 function cityGuide(){
+ if(city.grinch)return guideGrinch();
  if(!city.out&&player.x>=17){
   city.out=true;saveCity();say('На улицу! • Контрольная точка')
  }
@@ -2140,12 +2151,14 @@ function cityEncore(dt){
  if(!city.encore){
   city.encore=true;clearTouch();keys.clear();showMap=false;
   $('boss').hidden=$('objective').hidden=$('compass').hidden=true;
-  $('message').hidden=false;say('Король повержен • Relax наш!');
+  $('message').hidden=false;say(city.grinch?'Игорь повержен • Новый год отменён!':'Король повержен • Relax наш!');
   tone(415,830,.42)
  }
- if(t>=1.2)showClip('relax')
+ if(city.grinch){if(t>=2.4)finish('win')}
+ else if(t>=1.2)showClip('relax')
 }
 function cityResult(state){
+ if(city.grinch)return grinchResult(state);
  const win=state==='win',paused=state==='paused';
  $('episode').textContent=win?'Эпизод 3 пройден':paused?'Пауза • '+cityDistrict():'Эпизод 3 • Вечер сорвался';
  $('story').textContent=(win?'Король повержен! Пьяный и сильный Миша захватывает пульт клуба «Relax». Весь район танцует до утра.':paused?cityGoal().task:city.checkpoint?'Продолжи с контрольной точки.':'Попробуй ещё раз.')+
@@ -2166,12 +2179,13 @@ function cityMap(){
  ctx.fillStyle='#ffdc55';
  for(const p of path)ctx.fillRect(p.x*scale-1,p.y*scale-1,2,2);
  for(const o of objects){
-  if(o.type==='weapon'||o.type==='m'||o.type==='power'||o.type==='bottle')
+  if(o.sabotage&&o.hp>0)box(ctx,o.type==='bottle'?'#65ff99':'#ffd350',o.x*scale-2,o.y*scale-2,4,4);
+  else if(o.type==='weapon'||o.type==='m'||o.type==='power'||o.type==='bottle')
    box(ctx,o.type==='bottle'?'#57ff89':o.type==='m'?'#ff5369':o.id?'#71eaff':'#ff922f',o.x*scale-1.6,o.y*scale-1.6,3,3)
  }
  ctx.textAlign='center';ctx.font='bold '+max(7,floor(scale*1.95))+'px Arial';
  ctx.lineWidth=2;ctx.strokeStyle='#090922';
- for(const [x,y,text] of [[8,7,'ДОМ'],[48,7,'КБ'],[8,17,'КОЗЛОБАР'],[22,33,'ПАРК'],[49,40,'RELAX'],[6,38,'КАЧАЛКА']]){
+ for(const [x,y,text] of city.labels||[[8,7,'ДОМ'],[48,7,'КБ'],[8,17,'КОЗЛОБАР'],[22,33,'ПАРК'],[49,40,'RELAX'],[6,38,'КАЧАЛКА']]){
   ctx.strokeText(text,x*scale,y*scale);ctx.fillStyle='#f9ecdc';ctx.fillText(text,x*scale,y*scale)
  }
  ctx.strokeStyle='#ffe459';ctx.beginPath();ctx.arc(goal.x*scale,goal.y*scale,5+sin(clock*6),0,2*PI);ctx.stroke();
@@ -3056,8 +3070,244 @@ function cityConfetti(){
   box(ctx,['#ffe55a','#ff56a7','#44f5ec','#ff9368'][i%4],(i*131+sin(i+clock*4)*13)%w,y,3,5)
  }
  ctx.font='900 '+floor(min(24,w/16))+'px Arial';ctx.textAlign='center';
- ctx.fillStyle='#160622';ctx.fillText('RELAX НАШ • ГОРОД ТАНЦУЕТ',w/2+2,74);
- ctx.fillStyle='#fffab5';ctx.fillText('RELAX НАШ • ГОРОД ТАНЦУЕТ',w/2,72)
+ const caption=city.grinch?'23:59:59':'RELAX НАШ • ГОРОД ТАНЦУЕТ';
+ ctx.fillStyle='#160622';ctx.fillText(caption,w/2+2,74);
+ ctx.fillStyle='#fffab5';ctx.fillText(caption,w/2,72)
+}
+</script><script>'use strict';
+// Episode IV. The prototype uses the existing district tiles and character sheets.
+const grinchTitle='Эпизод 4 • Гринч';
+function resetEpisodeButtons(){
+ $('cityButton').textContent=cityTitle;
+ $('grinchButton').textContent=grinchTitle
+}
+function buildGrinch(){
+ const {rows,cells,at,block,room,door,floorArea,prop,put}=cityGrid();
+ const labels=[[7,20,'ДОМ'],[24,8,'СКЛАД'],[24,37,'КБ'],[48,15,'УЗКИЙ КРУГ']];
+ block(0,0,59,0,'panel',4);block(0,45,59,45,'panel',4);
+ block(0,1,1,44,'brick',3);block(59,1,59,44,'fence');
+ block(2,1,11,13,'panel',5);block(2,31,11,44,'brick',3);
+ block(37,1,58,6,'brick',3);block(37,39,58,44,'panel',4);
+ floorArea(12,19,36,25,'asphalt');floorArea(14,19,16,25,'zebraY');
+ floorArea(31,19,33,25,'zebraY');floorArea(34,1,36,44,'path');
+ for(const y of [16,28])for(const x of [17,30,35])prop('lamp',x,y,.95);
+ for(const [x,y] of [[15,4],[12,14],[18,26],[28,18],[14,36],[32,43],[42,8],[42,36],[55,36]])prop('tree',x,y,2.4);
+ for(const [x,y] of [[25,20],[20,25],[34,14],[34,30]])prop('car',x,y,2);
+ for(const y of [17,27])prop('bench',25,y,1.5);
+ room(2,16,13,28,'panel','wood','plaster',4);
+ door(13,22,'exit','stone','landing');
+ floorArea(4,21,11,23,'carpet');
+ at(13,19).inside='window';at(13,21).inside='clock';at(13,23).inside='poster';at(13,25).inside='window';
+ prop('sofa',11,20,2);prop('tv',11,24,1.2);prop('palm',10,26,.8);
+ prop('table',5,18,1.35);prop('bed',4,26,2);
+ put('weapon',7,22,1);put('a',12,22);
+
+ // Both wings are open from the start. Second exits lead back to the mansion.
+ room(17,2,32,14,'brick','stone','landing',2);
+ door(22,14,'exit','stone','landing');door(32,9,'exit','stone','landing');
+ room(17,30,32,42,'kb','kbTile','kbRoof',2);
+ door(22,30,'kbDoor','kbTile','kbRoof');door(32,35,'kbDoor','kbTile','kbRoof');
+ for(const x of [21,26,29]){
+  block(x,5,x,7,'shutter');block(x,10,x,11,'shutter');
+  block(x,33,x,34,'kbShelf');block(x,37,x,39,'kbShelf')
+ }
+ for(const [x,y] of [[19,6],[24,4],[28,12],[30,4]])prop('kbPallet',x,y,.95);
+ at(32,38).inside='kbFridge';at(17,33).inside='kbCounter';
+ function target(type,x,y){
+  objects.push({type,sabotage:true,hp:1,x:x+.5,y:y+.5,width:type==='fir'?1.5:1})
+ }
+ for(const [x,y] of [[19,12],[19,4],[23,7],[24,11],[26,4],[28,8],[30,6],[30,11]])target('gift',x,y);
+ for(const [x,y] of [[19,32],[19,39],[23,34],[24,38],[26,40],[28,35],[30,32],[30,40]])target('bottle',x,y);
+ for(const y of [13,31])put('weapon',22,y,2);
+ for(const [x,y] of [[30,9],[30,35],[34,22],[43,26],[53,25]])put('a',x,y);
+ for(const [x,y] of [[24,9],[24,36],[36,22],[45,22],[50,22]])put('leaf',x,y);
+ put('m',19,8);put('m',19,36);
+
+ // Lounge and banquet hall share a locked partition.
+ room(37,10,58,34,'brick','wood','plaster',2);
+ block(38,11,57,14,'paper');block(38,30,57,33,'paper');
+ block(47,15,47,29,'paper');
+ door(37,22,'flat','carpet','plaster',true);door(47,22,'flat','carpet','plaster',true);
+ floorArea(38,21,56,23,'carpet');
+ for(const x of [40,44,50,54]){
+  at(x,14).inside='window';at(x,30).inside='poster';
+  prop('table',x,16,1.35);prop('table',x,28,1.35)
+ }
+ for(const y of [18,26]){
+  prop('stack',56,y,1.3);prop('palm',39,y,.95);at(58,y).inside='window';
+  at(37,y).inside='window'
+ }
+ at(58,22).inside='clock';
+ put('weapon',38,22,3);put('m',45,18);put('m',55,24);put('a',48,22);
+ target('fir',54,19);
+ for(const [kind,points] of [
+  ['guard',[[18,22],[24,16],[22,9],[30,7],[18,28],[25,32],[30,38],[35,26],[35,18],[42,19]]],
+  ['runner',[[27,23],[16,8],[23,4],[20,37],[34,36],[42,25]]],
+  ['gunner',[[30,19],[27,6],[24,40],[35,11],[35,32]]]
+ ])for(const [x,y] of points)objects.push(cabbageGuard(x+.5,y+.5,kind));
+ const lina=holidayBoss('Лина',44,25,54);
+ objects.push(lina);
+ level=rows.map(row=>row.join(''));
+ return {grinch:true,cells,labels,lina,king:null,out:false,drunk:false,soberAt:0,
+  gifts:0,bottles:0,drinks:0,burned:false,checkpoint:null,
+  giftCount:objects.filter(o=>o.type==='gift').length,bottleCount:objects.filter(o=>o.type==='bottle').length}
+}
+function holidayBoss(name,x,y,hp){
+ return {type:'host',boss:true,name,x:x+.5,y:y+.5,hp,maxHp:hp,cool:1.55,flash:0,width:1.18,round:0}
+}
+function startGrinch(saved){
+ if(!saved){
+  Object.assign(player,{x:5.5,y:22.5});
+  say('Игорь не позвал Мишу. Отмени Новый год!');notice=3.6;
+  return
+ }
+ const snapshot=structuredClone(saved);
+ ({level,player,objects,clock}=snapshot);
+ Object.assign(city,snapshot.progress,{checkpoint:saved,lina:objects.find(o=>o.name==='Лина'),king:objects.find(o=>o.name==='Игорь')});
+ player.hp=player.maxHp;
+ if(player.weapon)player.ammo=max(player.ammo,48);
+ say('Контрольная точка')
+}
+function saveGrinch(){
+ const {out,gifts,bottles,drinks,burned,drunk,soberAt}=city;
+ const progress={out,gifts,bottles,drinks,burned,drunk,soberAt};
+ city.checkpoint=structuredClone({level,player,clock,progress,objects:objects.filter(o=>o.type!=='bullet')})
+}
+function holidayMood(){
+ const left=100-25*city.gifts/city.giftCount-25*city.bottles/city.bottleCount
+  -(city.lina.hp<=0?15:0)-(city.burned?25:0)-(city.king?.hp<=0?10:0);
+ return Math.ceil(left)+'%'
+}
+function sabotage(o,drink=false){
+ if(!o.sabotage)return;
+ const type=o.type;
+ o.sabotage=false;o.type='taken';o.hp=0;hit=.12;
+ if(type==='fir'){
+  city.burned=true;o.type='fire';o.fell=clock;
+  city.king=holidayBoss('Игорь',55,24,90);objects.push(city.king);
+  say('Ёлка сгорела! Игорь идёт за тобой');tone(160,28,.7,.18,'sawtooth');
+  saveGrinch();return
+ }
+ let complete=false;
+ if(type==='gift'){
+  complete=++city.gifts===city.giftCount;
+  say('Подарки разбиты • '+city.gifts+'/'+city.giftCount);
+  tone(155,35,.18)
+ }else{
+  complete=++city.bottles===city.bottleCount;
+  if(drink){
+   city.drinks++;city.drunk=true;city.soberAt=clock+12;
+   say('Выпито • Капуста поможет протрезветь')
+  }else say('Бутылки убраны • '+city.bottles+'/'+city.bottleCount);
+  tone(1030,210,.17,.08,'triangle')
+ }
+ if(!complete)return;
+ if(city.gifts===city.giftCount&&city.bottles===city.bottleCount){
+  openTile(37,22);city.cache=null;say('«Узкий круг» открыт • Победи Лину')
+ }else say((type==='gift'?'Подарков':'Бутылок')+' больше нет • Контрольная точка');
+ saveGrinch()
+}
+function grinchBossDown(o){
+ if(o!==city.lina)return;
+ openTile(47,22);city.cache=null;
+ player.hp=min(100,player.hp+30);
+ say('Лина побеждена • Зал открыт!');saveGrinch()
+}
+function holidayAttack(o,dt,dx,dy,d){
+ const igor=o===city.king;
+ if(!visible(o)||d>14){o.cool=1.05;o.aim=undefined;return}
+ o.active=true;
+ const phase=o.hp<=o.maxHp/2;
+ if(phase&&!o.second){
+  o.second=true;
+  say(igor?'Игорь вызывает охрану!':'Лина • «Вы мне весь праздник испортили!»');
+  if(igor)for(const y of [18.5,26.5])objects.push(cabbageGuard(51.5,y,'runner'))
+ }
+ if(o.cool>.55){
+  const speed=d>4?1.65:d<2?-1:0,side=sin(clock*2)*(igor?1.15:2.35);
+  move(o,(dx*speed-dy*side)*dt/max(.1,d),(dy*speed+dx*side)*dt/max(.1,d));
+ }else if(o.aim===undefined){
+  o.aim=Math.atan2(dy,dx);tone(250,780,.42)
+ }
+ if(o.cool>0)return;
+ const spread=igor?(phase?[-2,-1,0,1,2]:[-1,0,1]):(phase?[-1,0,1]:[0]);
+ for(const k of spread){
+  const a=o.aim+k*.18,speed=igor?5.8:4.7;
+  objects.push({type:'bullet',royal:igor,leaf:!igor,x:o.x,y:o.y,round:o.round,vx:cos(a)*speed,vy:sin(a)*speed})
+ }
+ o.round++;o.cool=igor?(phase?1.15:1.65):(phase?.92:1.3);o.aim=undefined;tone(140,32,.16)
+}
+
+function grinchGoal(){
+ if(!city.out)return {x:14.5,y:22.5,name:'Двор',task:'Выйди из дома'};
+ const {gifts,giftCount,bottles,bottleCount}=city;
+ if(gifts<giftCount||bottles<bottleCount){
+  const warehouse=gifts<giftCount&&(bottles===bottleCount||player.y<=23);
+  const type=warehouse?'gift':'bottle';
+  const d=o=>hypot(player.x-o.x,player.y-o.y);
+  const nearest=objects.filter(o=>o.type===type).sort((a,b)=>d(a)-d(b))[0];
+  return {x:nearest.x,y:nearest.y,name:warehouse?'Склад':'КБ',task:warehouse?'Разбей подарки':'Выпей или разбей'}
+ }
+ if(city.lina.hp>0)return {x:city.lina.x,y:city.lina.y,name:'Лина',task:'Победи Лину'};
+ if(!city.burned)return {x:54.5,y:19.5,name:'Ёлка',task:'Подожги ёлку • Огонь'};
+ return {x:city.king.x,y:city.king.y,name:'Игорь',task:'Победи Игоря'}
+}
+function guideGrinch(){
+ if(!city.out&&player.x>=14){
+  city.out=true;saveGrinch();say('Склад на севере • Магазин на юге')
+ }
+ if(city.drunk&&clock>=city.soberAt)city.drunk=false;
+ const goal=grinchGoal();
+ city.guidance=cityRoute(goal);
+ const {path,arrow}=city.guidance;
+ $('needle').style.transform='rotate('+(Math.atan2(arrow.y-player.y,arrow.x-player.x)-player.a)+'rad)';
+ $('waypoint').textContent=goal.name+' · '+path.length+' м';
+ city.fighting=!!cityActiveBoss()&&!showMap;
+ $('compass').hidden=city.fighting;
+ const counts='Подарки '+city.gifts+'/'+city.giftCount+'\nБутылки '+city.bottles+'/'+city.bottleCount;
+ $('objective').textContent=goal.task+'\n'+counts+(city.drunk?'\nХмель • '+Math.ceil(city.soberAt-clock)+' с':'');
+ $('message').hidden=notice<=0||showMap;
+ if(tile(37,22)==='S'&&hypot(player.x-37.5,player.y-22.5)<2)say('Сначала разбери подарки и алкоголь');
+ if(!path.length&&city.out&&!city.fighting&&!showMap)say('Нажми «Огонь»')
+}
+function grinchResult(state){
+ const win=state==='win',paused=state==='paused';
+ $('episode').textContent=win?'23:59:59 • Новый год отменён':paused?'Гринч • Пауза':'Игорь спас Новый год';
+ $('story').textContent=(win?'Миша остановил куранты. «Ну что, с наступающим?»':paused?grinchGoal().task:'Ещё одна попытка?')+
+  '\nПодарки '+city.gifts+'/'+city.giftCount+' • Выпито '+city.drinks+' • Разбито бутылок '+(city.bottles-city.drinks)+
+  '\nВрагов побеждено '+player.kills+' • Время '+floor(clock/60)+':'+String(floor(clock%60)).padStart(2,'0');
+ $('grinchButton').textContent=state==='lost'&&city.checkpoint?'С контрольной точки':paused?'Заново • Эпизод 4':grinchTitle;
+ if(!paused)$('grinchButton').focus()
+}
+function drawHolidayItem(o){
+ if(o.type==='host'){
+  ctx.filter=o.flash>0?'brightness(2.5)':'none';
+  const igor=o===city.king;
+  ctx.drawImage(...sprite(igor?10:6),-55,-105+sin(clock*6)*2,110,106);
+  return
+ }
+ if(o.type==='fire'){
+  const t=clock-o.fell;
+  if(t>2.6)return;
+  ctx.save();ctx.scale(1,max(.01,1-t*.58));
+  drawCityObject({type:'street',kind:'tree',width:1.14});
+  ctx.restore();
+  const size=1.7*min(1,2.6-t);
+  ctx.scale(size,size);ctx.translate(-240,-208);campFire(t,ctx);
+  return
+ }
+ if(o.type==='leaf'||o.leaf){
+  ctx.translate(0,o.leaf?-48:-22+sin(clock*3)*2);
+  if(o.leaf)ctx.rotate(clock*6);
+  ctx.drawImage(guard,-16,-13,32,26);
+  return
+ }
+ if(o.type==='bottle'){drawCityObject(o);return}
+ const tree=o.type==='fir';
+ drawCityObject({type:'street',kind:tree?'tree':'kbCrate',width:tree?1.14:.84});
+ ctx.fillStyle='#231329';ctx.fillRect(-34,tree?-69:-48,68,16);
+ ctx.fillStyle='#ffde71';ctx.font='bold 12px Arial';ctx.textAlign='center';
+ ctx.fillText(tree?'ЁЛКА':'ПОДАРОК',0,tree?-57:-36)
 }
 </script><script>'use strict';
 const $=id=>document.getElementById(id), scene=$('scene'),ctx=scene.getContext('2d'),hud=$('hud'),bar=hud.getContext('2d'),start=$('start');
@@ -3398,6 +3648,7 @@ function tone(freq,end,length,volume=.07,type='square'){
 }
 function say(s){$('message').textContent=s;notice=1.6}
 function knockOut(o){
+ if(o.sabotage)return sabotage(o);
  if(branch)guardDown(o);
  o.hp=0;o.type='leaves';o.fell=clock;
  player.kills++;hit=.17;tone(135,30,.25);
@@ -3421,6 +3672,7 @@ function fire(target){
  const p=player,id=activeWeapon(),weapon=weapons[id];
  shot=weapon.delay;kick=.11;
  target??=aimTarget(weapon.range);
+ if(!target&&city?.grinch)target=objects.find(o=>o.sabotage&&hypot(o.x-p.x,o.y-p.y)<.65&&visible(o));
  if(id){
  p.ammo--;
  tone(weapon.pitch,24,weapon.delay,.18,'sawtooth');
@@ -3537,8 +3789,14 @@ function update(dt){
  }
  continue
  }
+ if(o.type==='fire'&&clock-o.fell>2.6)o.type='spent';
+ if(o.sabotage){
+  if(o.type==='bottle'&&d<.58&&visible(o))sabotage(o,true);
+  continue
+ }
  if(o.hp>0){
  o.cool-=dt;o.flash-=dt;
+ if(o.type==='host'){holidayAttack(o,dt,dx,dy,d);continue}
  if(o.type==='svdBoss'){svdBossTurn(o,dt,dx,dy,d);continue}
  if(o.type==='vladislav'){vladislavTurn(o,dt,dx,dy,d);continue}
  if(o.type==='kolos'){kolosTurn(o,dt,dx,dy,d);continue}
@@ -3580,7 +3838,10 @@ function update(dt){
  }
  }else if(d<.58){
  if(o.type==='bottle'){takeCityItem(o);continue}
- if(o.type==='weapon')takeWeapon(o.id);
+ if(o.type==='leaf'&&(city.drunk||p.hp<p.maxHp)){
+  city.drunk=false;p.hp=min(p.maxHp,p.hp+25);say('Капуста • Голова ясная')
+ }
+ else if(o.type==='weapon')takeWeapon(o.id);
  else if(o.type==='power'&&!solid(o.x,o.y)){p.power=20;say('Двойной урон • 20 секунд')}
  else if(o.type==='K'){
  if(branch)wakeKeeper();
@@ -3672,6 +3933,7 @@ function world(){
  const rect=(...args)=>box(ctx,...args);
  if(o.type!=='lamp'){ctx.fillStyle='#02041480';ctx.beginPath();ctx.ellipse(0,0,o.type==='street'?min(60,o.width*32):o.type==='ball'?9:20,o.type==='street'?6:o.type==='ball'?2:4,0,0,PI*2);ctx.fill()}
  switch(o.type){
+ case 'fire':case 'gift':case 'fir':case 'leaf':case 'host':drawHolidayItem(o);break;
  case 'bottle':case 'cityMob':case 'svdBoss':case 'vladislav':case 'kolos':case 'king':case 'street':drawCityObject(o);break;
  case 'orb':case 'keeper':case 'cabbage':drawTreeActor(o);break;
  case 'kozhin':
@@ -3681,7 +3943,7 @@ function world(){
  ctx.translate(0,-48);ctx.rotate(clock*7);
  ctx.drawImage(guard,14,0,164,142,-10,-9,20,18);break;
  case 'scooter':case 'boots':case 'statue':case 'speaker':case 'projector':case 'candles':case 'bullet':
- if(o.bottle||o.weight||o.royal||o.metal)drawCityObject(o);else drawProp(o);break;
+ if(o.leaf)drawHolidayItem(o);else if(o.bottle||o.weight||o.royal||o.metal)drawCityObject(o);else drawProp(o);break;
  case 'soldier':drawFighter(o);break;
  case 'power':case 'weapon':drawPickup(o);break;
  case 'lamp':
@@ -3739,7 +4001,7 @@ function panel(){
  g.fillStyle=color;g.font='900 '+size+'px Arial';g.textAlign='center';g.fillText(text,x,y)
  }
  let x=0;
- for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
+ for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?.grinch?'4':city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?.grinch?'ПРАЗДНИК':city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?.grinch?holidayMood():city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
  const width=Math.round(portion*W),cx=x+width/2;
  box(g,'#767f93',x+1,1,width-2,96);box(g,'#333b4e',x+4,5,width-8,90);box(g,'#252b39',x+7,8,width-14,84);
  for(const xx of [x+11,x+width-16])for(const yy of [12,83])box(g,'#687081',xx,yy,5,5);
@@ -3766,14 +4028,14 @@ function finish(state){
  }
  if(!branch&&!city)$('story').textContent+='\nЭтаж '+player.stage+' • Очки '+score()+'\nРекорд '+best;
 
- $('menu').classList.toggle('cover',state==='win');
+ $('menu').classList.toggle('cover',state==='win'&&!city?.grinch);
  start.textContent=state==='paused'?'▶ Продолжить':'▶ Эпизод 1';
  if(city)cityResult(state);
  if(state==='lost'){tone(300,35,.9);if(branch)$('retryTree').focus()}
 }
 function play(){
  if(start.disabled||mode==='playing')return;
- if(mode!=='paused'){city=null;$('cityButton').textContent=cityTitle;branch=0;$('retryTree').hidden=true;mode='playing';reset()}
+ if(mode!=='paused'){city=null;resetEpisodeButtons();branch=0;$('retryTree').hidden=true;mode='playing';reset()}
  resume()
 }
 function resume(){
@@ -3787,6 +4049,7 @@ function resume(){
 }
 start.onclick=play;
 $('cityButton').onclick=()=>launchCity(mode==='lost');
+$('grinchButton').onclick=()=>launchCity(mode==='lost',true);
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Эффекты '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};
 $('pauseBtn').onclick=()=>finish('paused');
 $('mapBtn').onclick=()=>showMap=!showMap;
@@ -3817,7 +4080,7 @@ window.onkeydown=e=>{
  return
  }
  if(e.repeat)return;
- if(mode!=='playing'){if(e.code==='Enter'&&document.activeElement===document.body)(mode==='lost'&&branch?$('retryTree'):mode==='lost'&&city?$('cityButton'):start).click();return}
+ if(mode!=='playing'){if(e.code==='Enter'&&document.activeElement===document.body)(mode==='lost'&&branch?$('retryTree'):mode==='lost'&&city?$(city.grinch?'grinchButton':'cityButton'):start).click();return}
  e.preventDefault();
  if(e.code==='Escape'||e.code==='KeyP')return finish('paused');
  if(e.code==='KeyM'||e.code==='Tab')showMap=!showMap;
@@ -3852,7 +4115,8 @@ function frame(t){
  if(cityBoss){
  $('boss').hidden=false;
  $('bossName').textContent=cityBoss.name;$('life').max=cityBoss.maxHp;$('life').value=cityBoss.hp;
- $('warning').textContent=cityBoss.type==='vladislav'?(cityBoss.drink>0?'Пьёт из бутылки':cityBoss.cool<.5?'Летит бутылка!':'Магазин «КБ»'):
+ $('warning').textContent=city.grinch?(cityBoss.cool<.55?'Уклоняйся!':cityBoss===city.king?'Хозяин «Узкого круга»':'Капустный залп'):
+ cityBoss.type==='vladislav'?(cityBoss.drink>0?'Пьёт из бутылки':cityBoss.cool<.5?'Летит бутылка!':'Магазин «КБ»'):
  cityBoss.type==='kolos'?(cityBoss.cool<.5?'Берегись блина!':cityBoss.second?'На пампе!':'Качалка • Колос'):
  cityBoss.type==='svdBoss'?(cityBoss.burst||cityBoss.cool<.42?'Пулемётная очередь!':cityBoss.second?'BLACK METAL НА ПОЛНУЮ!':'Козлобар • Black Metal'):
  (cityBoss.cool<.55?'Уклоняйся!':cityBoss.second?'Свита Короля':'Клуб «Relax»')
@@ -3876,7 +4140,7 @@ function ready(){
   face=canvas(128,128);face.getContext('2d').drawImage(heroSheet,1248,522,148,158,0,0,128,128);
  $('menu').style.setProperty('--hike','url('+pictures['sleero-hike'].src+')');
  if(best)$('episode').textContent+=' • Рекорд '+best;
- initTree();reset();resize();window.onresize=resize;start.disabled=$('cityButton').disabled=false;requestAnimationFrame(frame)
+ initTree();reset();resize();window.onresize=resize;start.disabled=$('cityButton').disabled=$('grinchButton').disabled=false;requestAnimationFrame(frame)
 };
 let loaded=0;
 art.onload=kozhinArt.onload=()=>{if(++loaded===3)ready()};
@@ -4001,14 +4265,14 @@ document.addEventListener('visibilitychange',()=>{
  if(mode==='playing')finish('paused')
  }
 });
-function aimTarget(range){
+function aimTarget(range,auto=false){
  let target=null,best=range,near=null,error=.065;
  const c=cos(player.a),s=sin(player.a);
  for(const o of objects){
- if(!(o.hp>0)||(o===keeper&&!player.key))continue;
+ if(!(o.hp>0)||(o===keeper&&!player.key)||(auto&&o.sabotage))continue;
  const dx=o.x-player.x,dy=o.y-player.y,z=dx*c+dy*s;
  if(z<=0||z>=best)continue;
- const offset=abs(dy*c-dx*s),width=(o===dictator||o===keeper||o.type==='king'||o.type==='kolos'||o.type==='vladislav'||o.type==='svdBoss' ? .43 : .24)+z*.022;
+ const offset=abs(dy*c-dx*s),width=(o.type==='host'||o===dictator||o===keeper||o.type==='king'||o.type==='kolos'||o.type==='vladislav'||o.type==='svdBoss' ? .43 : .24)+z*.022;
  if(offset<width&&visible(o)){target=o;best=z}
  else if(!target&&touchUI&&prefs.assist&&offset/z<error&&visible(o)){
  error=offset/z;near=o
@@ -4028,16 +4292,16 @@ function fireInput(){
  // Auto fire requires a live thumb and a target in sight. Ignore walls,
  // pickups, map browsing and the frames immediately before a transition.
  if(!touchUI||!prefs.auto||showMap||(!touchInput.left&&!touchInput.right))return;
- const enemy=aimTarget(weapons[activeWeapon()].range);
+ const enemy=aimTarget(weapons[activeWeapon()].range,true);
  if(enemy)fire(enemy)
 }
 
 function phonePanel(g,W,p){
  const id=activeWeapon(),cells=[
- [city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],
+ [city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?.grinch?'4':city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],
  ['ЗДОРОВЬЕ',p.hp+'%'],null,
  [weapons[id].name.toUpperCase(),id?p.ammo:'∞'],
- [city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
+ [city?.grinch?'ПРАЗДНИК':city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?.grinch?holidayMood():city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
  ];
  box(g,'#161e2d',0,0,W,100);
  const portions=[.21,.22,.14,.21,.22];
@@ -4373,10 +4637,10 @@ function finishAscent(){
  $('treeEnd').hidden=false;
  $('endMenu').focus({preventScroll:true})
 }
-function halo(x,y,r,color){
- const g=screen.createRadialGradient(x,y,0,x,y,r);
+function halo(x,y,r,color,target=screen){
+ const g=target.createRadialGradient(x,y,0,x,y,r);
  g.addColorStop(0,color);g.addColorStop(1,color+'00');
- box(screen,g,x-r,y-r,2*r,2*r)
+ box(target,g,x-r,y-r,2*r,2*r)
 }
 function mountainNight(t,camp){
  const g=screen,sky=g.createLinearGradient(0,0,0,210);
@@ -4426,9 +4690,8 @@ function constellation(t){
  }
  if(wave>1)halo(240,185,20+(wave-1)*680,'#fff5ae')
 }
-function campFire(t){
- const g=screen;
- halo(240,191,65+sin(11*t)*4,'#e86d24');
+function campFire(t,g=screen){
+ halo(240,191,65+sin(11*t)*4,'#e86d24',g);
  for(let i=0;i<38;i++){
  const age=(t*1.6+i*.037)%1,spread=sin(i*33.3+age*2)*(1-age);
  const x=floor(240+spread*22+age*4),y=floor(204-age*(28+i%5*7));

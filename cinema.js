@@ -313,10 +313,10 @@ function finishAscent(){
  $('treeEnd').hidden=false;
  $('endMenu').focus({preventScroll:true})
 }
-function halo(x,y,r,color){
- const g=screen.createRadialGradient(x,y,0,x,y,r);
+function halo(x,y,r,color,target=screen){
+ const g=target.createRadialGradient(x,y,0,x,y,r);
  g.addColorStop(0,color);g.addColorStop(1,color+'00');
- box(screen,g,x-r,y-r,2*r,2*r)
+ box(target,g,x-r,y-r,2*r,2*r)
 }
 function mountainNight(t,camp){
  const g=screen,sky=g.createLinearGradient(0,0,0,210);
@@ -366,9 +366,8 @@ function constellation(t){
  }
  if(wave>1)halo(240,185,20+(wave-1)*680,'#fff5ae')
 }
-function campFire(t){
- const g=screen;
- halo(240,191,65+sin(11*t)*4,'#e86d24');
+function campFire(t,g=screen){
+ halo(240,191,65+sin(11*t)*4,'#e86d24',g);
  for(let i=0;i<38;i++){
  const age=(t*1.6+i*.037)%1,spread=sin(i*33.3+age*2)*(1-age);
  const x=floor(240+spread*22+age*4),y=floor(204-age*(28+i%5*7));

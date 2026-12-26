@@ -38,7 +38,7 @@ function showTree(){
  checkpointMap(false)
 }
 function checkpointMap(automatic){
- city=null;$('cityButton').textContent=cityTitle;
+ city=null;resetEpisodeButtons();
  clearTouch();mobileMenu(false);
  keys.clear();mode=automatic?'crossing':'tree';drag=null;
  if(!automatic)document.exitPointerLock?.();

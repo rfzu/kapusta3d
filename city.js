@@ -23,7 +23,7 @@ function cityMob(x,y,char){
  const c=cityChars[char];
  return {type:'cityMob',char,name:c.name,kind:c.kind,girl:!!c.girl,fresh:!!c.fresh,x,y,hp:c.hp,maxHp:c.hp,cool:.65,flash:0,damage:c.damage,speed:c.speed}
 }
-function buildCity(){
+function cityGrid(){
  const rows=Array.from({length:townH},()=>Array(townW).fill('.'));
  const cells=Array.from({length:townW*townH},()=>({floor:'paving',roof:'',wall:'brick',height:1}));
  const at=(x,y)=>cells[y*townW+x];
@@ -48,6 +48,10 @@ function buildCity(){
   if(!['lamp','crossing'].includes(kind))rows[floor(y+.5)][floor(x+.5)]='+'
  }
  function put(type,x,y,id){objects.push({type,x:x+.5,y:y+.5,id})}
+ return {rows,cells,at,fill,block,room,door,floorArea,prop,put}
+}
+function buildCity(){
+ const {rows,cells,at,fill,block,room,door,floorArea,prop,put}=cityGrid();
  // Neighbourhood silhouette, main roads and pedestrian crossings.
  block(0,0,59,0,'panel',4);block(0,45,59,45,'fence');
  block(0,1,0,44,'brick',3);block(59,1,59,44,'panel',5);
@@ -149,13 +153,14 @@ function buildCity(){
  return {cells,svdBoss,vladislav,kolos,king,drunk:false,strong:false,metal:false,out:false,checkpoint:null}
 }
 
-function launchCity(retry=false){
- const saved=retry&&city?.checkpoint;
+function launchCity(retry=false,grinch=false){
+ const saved=retry&&grinch===!!city?.grinch&&city?.checkpoint;
  keys.clear();branch=0;keeper=dictator=null;mode='playing';clearTouch();
- objects=[];city=buildCity();routeInfo={};hiddenOpen=false;decor.clear();
+ objects=[];city=grinch?buildGrinch():buildCity();routeInfo={};hiddenOpen=false;decor.clear();
  player={stage:1,x:4.5,y:8.5,a:0,kills:0,hp:100,maxHp:100,ammo:0,weapon:0,power:0};
  dash=null;step=shot=hurt=charge=hit=kick=boost=notice=clock=0;showMap=false;
- if(saved){
+ if(grinch)startGrinch(saved);
+ else if(saved){
   ({level,player,objects,clock}=structuredClone(saved));
   Object.assign(city,{
    checkpoint:saved,out:true,drunk:saved.drunk,strong:saved.strong,metal:!!saved.metal,
@@ -169,7 +174,7 @@ function launchCity(retry=false){
   say('Контрольная точка')
  }
  closedWalls=wallBounds();prepareCityArt();syncMood();
- $('retryTree').hidden=true;$('cityButton').textContent=cityTitle;
+ $('retryTree').hidden=true;resetEpisodeButtons();
  resume()
 }
 const cityTitle='Эпизод 3 • Ночной город';
@@ -192,6 +197,7 @@ function takeCityItem(o){
  saveCity()
 }
 function cityBossDown(o){
+ if(city.grinch)return grinchBossDown(o);
  if(o===city.kolos&&!city.strong){
   city.strong=true;
   player.hp=min(player.maxHp,player.hp+30);
@@ -228,6 +234,7 @@ function cityDistrict(){
  return y>19&&y<27?'Проспект Мира':'Улица Радио'
 }
 function cityTrack(){
+ if(city.grinch)return city.encore?'disco':city.fighting?'battle':player.x>37?'club':player.x<14&&player.y>16&&player.y<29?'home':'night';
  if(city.encore)return 'disco';
  const {x,y}=player;
  if(x<17&&y<13)return 'home';
@@ -250,7 +257,7 @@ function cityGoal(){
 }
 function cityActiveBoss(){
  if(!city||city.encore)return null;
- for(const o of [city.king,city.kolos,city.vladislav,city.svdBoss]){
+ for(const o of city.grinch?[city.king,city.lina]:[city.king,city.kolos,city.vladislav,city.svdBoss]){
   if(o&&o.hp>0&&o.active&&visible(o))return o
  }
  return null
@@ -296,6 +303,7 @@ function cityStatusLine(){
  return list.length?'\nСтатус: '+list.join(' · '):''
 }
 function cityGuide(){
+ if(city.grinch)return guideGrinch();
  if(!city.out&&player.x>=17){
   city.out=true;saveCity();say('На улицу! • Контрольная точка')
  }
@@ -418,12 +426,14 @@ function cityEncore(dt){
  if(!city.encore){
   city.encore=true;clearTouch();keys.clear();showMap=false;
   $('boss').hidden=$('objective').hidden=$('compass').hidden=true;
-  $('message').hidden=false;say('Король повержен • Relax наш!');
+  $('message').hidden=false;say(city.grinch?'Игорь повержен • Новый год отменён!':'Король повержен • Relax наш!');
   tone(415,830,.42)
  }
- if(t>=1.2)showClip('relax')
+ if(city.grinch){if(t>=2.4)finish('win')}
+ else if(t>=1.2)showClip('relax')
 }
 function cityResult(state){
+ if(city.grinch)return grinchResult(state);
  const win=state==='win',paused=state==='paused';
  $('episode').textContent=win?'Эпизод 3 пройден':paused?'Пауза • '+cityDistrict():'Эпизод 3 • Вечер сорвался';
  $('story').textContent=(win?'Король повержен! Пьяный и сильный Миша захватывает пульт клуба «Relax». Весь район танцует до утра.':paused?cityGoal().task:city.checkpoint?'Продолжи с контрольной точки.':'Попробуй ещё раз.')+
@@ -444,12 +454,13 @@ function cityMap(){
  ctx.fillStyle='#ffdc55';
  for(const p of path)ctx.fillRect(p.x*scale-1,p.y*scale-1,2,2);
  for(const o of objects){
-  if(o.type==='weapon'||o.type==='m'||o.type==='power'||o.type==='bottle')
+  if(o.sabotage&&o.hp>0)box(ctx,o.type==='bottle'?'#65ff99':'#ffd350',o.x*scale-2,o.y*scale-2,4,4);
+  else if(o.type==='weapon'||o.type==='m'||o.type==='power'||o.type==='bottle')
    box(ctx,o.type==='bottle'?'#57ff89':o.type==='m'?'#ff5369':o.id?'#71eaff':'#ff922f',o.x*scale-1.6,o.y*scale-1.6,3,3)
  }
  ctx.textAlign='center';ctx.font='bold '+max(7,floor(scale*1.95))+'px Arial';
  ctx.lineWidth=2;ctx.strokeStyle='#090922';
- for(const [x,y,text] of [[8,7,'ДОМ'],[48,7,'КБ'],[8,17,'КОЗЛОБАР'],[22,33,'ПАРК'],[49,40,'RELAX'],[6,38,'КАЧАЛКА']]){
+ for(const [x,y,text] of city.labels||[[8,7,'ДОМ'],[48,7,'КБ'],[8,17,'КОЗЛОБАР'],[22,33,'ПАРК'],[49,40,'RELAX'],[6,38,'КАЧАЛКА']]){
   ctx.strokeText(text,x*scale,y*scale);ctx.fillStyle='#f9ecdc';ctx.fillText(text,x*scale,y*scale)
  }
  ctx.strokeStyle='#ffe459';ctx.beginPath();ctx.arc(goal.x*scale,goal.y*scale,5+sin(clock*6),0,2*PI);ctx.stroke();

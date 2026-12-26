@@ -116,14 +116,14 @@ document.addEventListener('visibilitychange',()=>{
  if(mode==='playing')finish('paused')
  }
 });
-function aimTarget(range){
+function aimTarget(range,auto=false){
  let target=null,best=range,near=null,error=.065;
  const c=cos(player.a),s=sin(player.a);
  for(const o of objects){
- if(!(o.hp>0)||(o===keeper&&!player.key))continue;
+ if(!(o.hp>0)||(o===keeper&&!player.key)||(auto&&o.sabotage))continue;
  const dx=o.x-player.x,dy=o.y-player.y,z=dx*c+dy*s;
  if(z<=0||z>=best)continue;
- const offset=abs(dy*c-dx*s),width=(o===dictator||o===keeper||o.type==='king'||o.type==='kolos'||o.type==='vladislav'||o.type==='svdBoss' ? .43 : .24)+z*.022;
+ const offset=abs(dy*c-dx*s),width=(o.type==='host'||o===dictator||o===keeper||o.type==='king'||o.type==='kolos'||o.type==='vladislav'||o.type==='svdBoss' ? .43 : .24)+z*.022;
  if(offset<width&&visible(o)){target=o;best=z}
  else if(!target&&touchUI&&prefs.assist&&offset/z<error&&visible(o)){
  error=offset/z;near=o
@@ -143,16 +143,16 @@ function fireInput(){
  // Auto fire requires a live thumb and a target in sight. Ignore walls,
  // pickups, map browsing and the frames immediately before a transition.
  if(!touchUI||!prefs.auto||showMap||(!touchInput.left&&!touchInput.right))return;
- const enemy=aimTarget(weapons[activeWeapon()].range);
+ const enemy=aimTarget(weapons[activeWeapon()].range,true);
  if(enemy)fire(enemy)
 }
 
 function phonePanel(g,W,p){
  const id=activeWeapon(),cells=[
- [city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],
+ [city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?.grinch?'4':city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],
  ['ЗДОРОВЬЕ',p.hp+'%'],null,
  [weapons[id].name.toUpperCase(),id?p.ammo:'∞'],
- [city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
+ [city?.grinch?'ПРАЗДНИК':city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?.grinch?holidayMood():city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
  ];
  box(g,'#161e2d',0,0,W,100);
  const portions=[.21,.22,.14,.21,.22];

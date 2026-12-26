@@ -46,14 +46,14 @@ function loadTree(){
  })))
 }
 function leaveTree(){
- city=null;$('cityButton').textContent=cityTitle;
+ city=null;resetEpisodeButtons();
  mobileMenu(false);
  $('treeEnd').hidden=$('tree').hidden=true;$('audioButtons').hidden=false;
  mode='intro';branch=0;keeper=null;dictator=null;$('retryTree').hidden=true;
  document.querySelector('main').classList.remove('ritual');
  $('menu').hidden=false;$('menu').className='titleScreen';
  $('episode').textContent='Капустайн 3Д';
- $('story').textContent='Верни колонку, покори Древо Сфирот или устрой дискотеку в ночном городе.';
+ $('story').textContent='Выбери приключение Миши. В «Гринче» сорви вечеринку, на которую Игорь тебя не позвал.';
  start.textContent='▶ Эпизод 1';$('treeButton').textContent='Эпизод 2 • Древо Сфирот'
 }
 function beginAscent(){

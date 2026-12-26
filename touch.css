@@ -104,6 +104,8 @@
 #touch #fireBtn.auto::after{content:'АВТО';position:absolute;top:calc(100% - 12px);padding:2px 6px;border-radius:5px;color:#1e200c;background:#d3f486;font:800 10px/1.15 Arial;letter-spacing:.06em}
 .touchUI #menu.titleScreen~#audioButtons button{min-height:36px}
 @media(max-height:340px) and (orientation:landscape){
+ .touchUI #menu.titleScreen #controls{display:none}
+ .touchUI #menu.titleScreen #modes{gap:5px}
  .touchUI #touchOptions{gap:3px}
  .touchUI #touchOptions p{font-size:12px;line-height:1.35}
 }

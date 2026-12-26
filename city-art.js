@@ -876,6 +876,7 @@ function cityConfetti(){
   box(ctx,['#ffe55a','#ff56a7','#44f5ec','#ff9368'][i%4],(i*131+sin(i+clock*4)*13)%w,y,3,5)
  }
  ctx.font='900 '+floor(min(24,w/16))+'px Arial';ctx.textAlign='center';
- ctx.fillStyle='#160622';ctx.fillText('RELAX НАШ • ГОРОД ТАНЦУЕТ',w/2+2,74);
- ctx.fillStyle='#fffab5';ctx.fillText('RELAX НАШ • ГОРОД ТАНЦУЕТ',w/2,72)
+ const caption=city.grinch?'23:59:59':'RELAX НАШ • ГОРОД ТАНЦУЕТ';
+ ctx.fillStyle='#160622';ctx.fillText(caption,w/2+2,74);
+ ctx.fillStyle='#fffab5';ctx.fillText(caption,w/2,72)
 }
