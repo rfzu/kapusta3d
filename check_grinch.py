@@ -1,26 +1,36 @@
-"""Play both orders of the holiday errands, using normal movement and attacks."""
+"""Exercise alternate routes, checkpoints and all three endings of episode IV."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-walk = """([south,stop])=>{
- const p=player,history=[];
+walk = """([route,stop])=>{
+ const p=player,history=[],seen=[];
  const dist=o=>hypot(o.x-p.x,o.y-p.y);
  let phase='';
  for(let tick=0;tick<12000;tick++){
-   const now=[city.gifts,city.bottles,city.lina.hp<=0,city.burned,city.encore].join('/');
+   const v=city.voeslav;
+   if(!clear(v.x,v.y))throw Error('companion inside a wall');
+   if((tile(47,22)==='S')===banquetReady())throw Error('incorrect banquet gate');
+   if(mode==='movie'&&film.id!=='blackout'){
+     seen.push(film.id);
+     if(seen.length>2)throw Error('repeated scene');
+     if(route==='door')break;
+     while(film)renderClip(.25);
+     continue
+   }
+   const now=[city.gifts,city.bottles,city.lina.hp<=0,v.joined,v.arrived,city.burned,city.encore].join('/');
    if(now!==phase){
      phase=now;
      history.push([now,p.hp,p.weapon,p.ammo,holidayMood()]);
      world();map();panel()
    }
-   if(mode!=='playing'||(stop&&(city.gifts===city.giftCount||city.bottles===city.bottleCount)))break;
+   if(mode!=='playing'||(route==='garage'&&canInvite())||(stop&&(route==='lina'?city.lina.hp===0:city.gifts===city.giftCount)))break;
    keys.clear();
    const aim=o=>p.a=Math.atan2(o.y-p.y,o.x-p.x);
    const nearby=objects.filter(o=>o.hp>0&&dist(o)<(activeWeapon()?10:1.15)&&visible(o))
     .sort((a,b)=>dist(a)-dist(b));
    const enemy=nearby.find(o=>!o.sabotage);
    const pickup=objects.find(o=>o.type==='weapon'&&o.id>p.weapon&&dist(o)<1.6&&visible(o));
-   const drink=south&&city.bottles<8;
+   const drink=route==='drink';
    const item=nearby.find(o=>o.sabotage&&!(o.type==='bottle'&&drink));
    if(!city.encore){
      if(!pickup&&(enemy||item)){
@@ -30,15 +40,17 @@ walk = """([south,stop])=>{
          aim(city.guidance.arrow);keys.add('KeyW')
        }else keys.add('Space')
      }else{
-       const turnSouth=south&&city.out&&p.x>15&&!city.gifts&&!city.bottles&&p.y<=23;
-       aim(pickup||(turnSouth?{x:p.x,y:26}:city.guidance.arrow));
+       const turnSouth=drink&&city.out&&p.x>15&&!city.gifts&&!city.bottles&&p.y<=23;
+       const first=route==='lina'&&city.lina.hp>0;
+       const next=route==='garage'?cityRoute(v).arrow:first?cityRoute(city.lina).arrow:city.guidance.arrow;
+       aim(pickup||(turnSouth?{x:p.x,y:26}:next));
        keys.add('KeyW')
      }
    }
    update(1/60)
  }
  keys.clear();
- return [mode,history,p.x,p.y,city.guidance,city.drinks]
+ return [mode,history,p.x,p.y,city.guidance,city.drinks,seen]
 }"""
 
 with sync_playwright() as pw:
@@ -60,27 +72,117 @@ with sync_playwright() as pw:
         else:
             page.click('#grinchButton')
         assert page.evaluate("""city.grinch && mode==='playing' && !activeWeapon() &&
-            tile(37,22)==='S' && tile(47,22)==='S' && holidayMood()==='100%' &&
+            tile(37,22)==='D' && tile(47,22)==='S' && holidayMood()==='100%' &&
             objects.every(o=>o.type==='street'||clear(o.x,o.y))""")
-        before=page.evaluate(walk,[mobile,True])
-        print(file,before[0],before[1][-1])
+        # Walk into bottles, allow the clip to play, and retry from the pre-blackout save.
+        blackout=page.evaluate(walk,['drink',False])
+        assert blackout[0]=='movie' and blackout[5]==3,blackout
+        assert page.evaluate("city.streak===3 && film.id==='blackout' && city.checkpoint.progress.drinks===0")
+        page.evaluate("()=>{renderClip(3);renderClip(2.5);renderClip(3)}")
+        assert page.evaluate("mode==='lost' && $('episode').textContent.includes('Опьянение')")
+        page.click('#grinchButton')
+        assert page.evaluate('city.streak===0 && city.out && city.drinks===0')
+        if not mobile:
+            # Visit the garage, walk right past Voeslav, and continue solo.
+            page.evaluate(walk,['garage',False])
+            assert page.evaluate("""()=>{
+              if(!canInvite())return false;
+              player.a=Math.atan2(city.voeslav.y-player.y,city.voeslav.x-player.x);
+              keys.add('KeyW');
+              for(let i=0;i<42;i++)update(1/60);
+              keys.clear();
+              return canInvite() && !city.voeslav.joined
+            }""")
+        route='lina' if mobile else 'gifts'
+        before=page.evaluate(walk,[route,True])
+        print(file,route,before[0],before[1][-1])
         assert before[0]=='playing' and page.evaluate("city.out && city.checkpoint"), before
-        assert page.evaluate("tile(37,22)==='S' && holidayMood()==='75%'")
-        assert page.evaluate("city.bottles===8" if mobile else "city.gifts===8")
+        assert page.evaluate("tile(47,22)==='S'")
+        assert page.evaluate("city.lina.hp===0 && city.gifts<4" if mobile else "city.gifts===4 && city.lina.hp>0")
+        mood=page.evaluate("holidayMood()")
         page.evaluate("()=>finish('lost')")
         page.click('#grinchButton')
-        assert page.evaluate("holidayMood()==='75%' && player.hp===100")
-        result=page.evaluate(walk,[mobile,False])
+        assert page.evaluate("player.hp===100 && holidayMood()") == mood
+        result=page.evaluate(walk,[route,False])
         print(file,result[0],result[1][-1])
-        assert result[0]=='win',result
+        assert result[0]=='win' and result[6]==['igorSolo','archiveInvite'],result
         assert page.evaluate("""city.burned && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='0%' &&
-              city.gifts===8 && city.bottles===8 && player.weapon===3""")
-        assert result[5]==(8 if mobile else 0),result
+              city.gifts===4 && city.bottles===8 && player.weapon===3 && !city.voeslav.arrived &&
+              !city.king.distractedUntil && !city.voeslav.joined && city.entrance==='solo' &&
+              $('episode').textContent.includes('Одно непрочитанное')""")
         page.click('#cityButton')
         assert page.evaluate("mode==='playing' && city && !city.grinch && city.kolos.hp>0")
         page.evaluate("()=>finish('paused')")
         page.click('#grinchButton')
         assert page.evaluate("city.grinch && !city.checkpoint && holidayMood()==='100%'")
+        recruited=page.evaluate(walk,['garage',False])
+        page.wait_for_selector('#invite',state='visible')
+        assert page.evaluate("canInvite() && !city.voeslav.joined"),recruited
+        assert page.evaluate("""$('message').hidden ||
+            $('invite').getBoundingClientRect().bottom <= $('message').getBoundingClientRect().top""")
+        if mobile:
+            page.tap('#invite')
+        else:
+            page.keyboard.press('e')
+        assert page.evaluate("city.voeslav.joined && !city.voeslav.arrived && !canInvite()"),recruited
+        page.evaluate("()=>finish('lost')")
+        page.click('#grinchButton')
+        assert page.evaluate("""city.voeslav.joined && city.voeslav===objects.find(o=>o.type==='voeslav') &&
+          objects.filter(o=>o.type==='voeslav').length===1 && !city.voeslav.arrived""")
+        # In a quiet garage, isolate ally actions from the player's weapon.
+        assert page.evaluate("""()=>{
+          const v=city.voeslav,at=(x,y)=>({x:v.x+x,y:v.y+y});
+          const gift={...at(.6,0),type:'gift',hp:1,sabotage:true};
+          const bottle={...at(0,.7),type:'bottle',hp:1,sabotage:true};
+          objects.push(gift,bottle);
+          const giftStart=city.gifts,bottleStart=city.bottles;
+          for(let i=0;i<140;i++){clock+=1/60;updateVoeslav(1/60)}
+          sabotage(gift);sabotage(bottle,true);
+          if(city.gifts!==giftStart+1||city.bottles!==bottleStart+1||city.streak||city.drinks)return false;
+          const mobs=[cabbageGuard(v.x+.4,v.y),cabbageGuard(v.x,v.y+.5)];
+          objects.push(...mobs);
+          clock+=6;updateVoeslav(1/60);
+          if(!mobs.every(o=>o.distractedUntil>clock))return false;
+          clock+=4;updateVoeslav(1/60);
+          if(!mobs.some(o=>o.hp<o.maxHp))return false;
+          // Force a large separation and check that recovery uses a walkable position.
+          player.x=16.5;player.y=22.5;
+          updateVoeslav(1/60);
+          return clear(v.x,v.y)&&hypot(player.x-v.x,player.y-v.y)<4
+        }""")
+        # Roll back the isolated test objects and play with the recruited companion.
+        page.evaluate("()=>finish('lost')")
+        page.click('#grinchButton')
+        entry=page.evaluate(walk,['door',False])
+        assert entry[0]=='movie' and entry[6]==['igorDuo'],entry
+        if mobile:
+            page.tap('#skip')
+        else:
+            page.keyboard.press('Enter')
+        assert page.evaluate("mode==='playing' && city.entrance==='duo' && city.voeslav.arrived")
+        page.evaluate("()=>finish('lost')")
+        page.click('#grinchButton')
+        assert page.evaluate("city.entrance==='duo' && city.voeslav.arrived && !canInvite()")
+        duo=page.evaluate(walk,['duo',False])
+        print(file,'duo',duo[0],duo[1][-1])
+        assert duo[0]=='win' and duo[6]==['eternalEve'],duo
+        assert page.evaluate("""city.burned && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='0%' &&
+              city.gifts===4 && city.bottles===8 && city.voeslav.arrived && city.king.distractedUntil>0 &&
+              city.voeslav.joined && city.checkpoint.objects.some(o=>o.arrived) &&
+              $('episode').textContent.includes('Вечное 31-е')""")
+        page.click('#grinchButton')
+        # Isolate the snack rule, including drinking again after the old timeout.
+        assert page.evaluate("""()=>{
+          const bottles=objects.filter(o=>o.type==='bottle');
+          sabotage(bottles[0],true);sabotage(bottles[1],true);sabotage(bottles[2]);
+          clock+=60;guideGrinch();
+          if(!city.drunk||city.streak!==2)return false;
+          const snack=objects.find(o=>o.type==='leaf');
+          player.x=snack.x;player.y=snack.y;update(1/60);
+          if(city.drunk||city.streak!==0||snack.type!=='taken')return false;
+          sabotage(bottles[3],true);
+          return mode==='playing'&&city.streak===1&&city.drinks===3&&city.bottles===4
+        }""")
         page.evaluate("()=>finish('paused')")
         page.click('#treeButton')
         page.click('#backTree')

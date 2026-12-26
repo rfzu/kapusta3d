@@ -32,6 +32,8 @@ function soundtrack(){
  if(!audio)return;
  const name=!musicOn||document.hidden?'':mode==='movie'?(
   film.id==='summit'?(film.time<9.5?'summit':'disco'):
+  film.id==='eternalEve'?'disco':
+  film.id==='archiveInvite'?(film.time<6.2?'home':'disco'):
   film.id==='relax'?(film.time<2.6?'skit':'disco'):
   film.id==='svdWin'?'metal':film.id==='kbWin'?'kb':film.id==='gymWin'?'gym':
   film.id==='win'&&film.time>=4.6?'disco':'skit'):
@@ -128,6 +130,35 @@ $('music').onclick=toggleMusic;
 musicButton();
 
 const clips={
+ igorSolo:['Узкий круг • Список гостей',7.9,[
+ [0,'Игорь','Миш, я же просил без громкой музыки!'],
+ [2.4,'Миша Дискотека','Когда ты просил?! Ты меня даже не позвал!'],
+ [5.2,'Игорь','Ты сообщения хоть иногда читаешь?']
+ ]],
+ igorDuo:['Узкий круг • Плюс один',8.4,[
+ [0,'Игорь','Миш, ты зачем притащил вторую колонку?!'],
+ [2.7,'Миша Дискотека','Это Воеслав. Он и без розетки работает.'],
+ [5,'Воеслав','Игорь, есть минутка?'],
+ [6.7,'Игорь','Только не про капусту!']
+ ]],
+ archiveInvite:['Финал • Одно непрочитанное',11.4,[
+ [0,'Игорь','Я тебя ещё пятнадцатого позвал. Проверь архив.'],
+ [3,'Игорь • 15 декабря','Миш, жду тебя 31-го. Колонку бери!'],
+ [6.2,'Миша Дискотека','С Новым годом, Игорь! А у тебя клей есть?'],
+ [9,'Игорь','Миш, ёлку уже не склеишь.']
+ ]],
+ eternalEve:['Финал • Вечное 31-е',11.4,[
+ [0,'Воеслав','Так вот, первый кочан…'],
+ [2.4,'Миша Дискотека','Воеслав, ты что, время остановил?!'],
+ [5.2,'Воеслав','Я же попросил минутку.'],
+ [7.6,'Игорь','Это было три дня назад.'],
+ [9.5,'Миша Дискотека','С наступающим!']
+ ]],
+ blackout:['Концовка • Опьянение',8,[
+ [0,'Миша Дискотека','Третья. А капуста где?'],
+ [2.4,'Телефон • 147 пропущенных','Игорь отправил вам видео «Миша и куранты».'],
+ [5.1,'Миша Дискотека','Я же Новый год отменял. Почему третье января?!']
+ ]],
  summit:['Эпизод II • На вершине',17.6,[
  [0,'Слеер • голосовое','Ребят, я сегодня дома. Поход отменяется.'],
  [2.7,'Миша Дискотека','Слеер, я уже на вершине!'],
@@ -178,7 +209,7 @@ function showClip(id){
  $('cinema').hidden=false;
  $('chapter').textContent=clips[id][0];
  $('skip').textContent=matchMedia('(pointer:coarse)').matches?'Пропустить ▶':'Enter • Пропустить ▶';
- if(id==='win'||id==='summit'||id==='relax'){
+ if(['win','summit','relax','blackout','archiveInvite','eternalEve'].includes(id)){
   document.exitPointerLock?.();
   for(const el of ['boss','objective','compass','message','touch'])$(el).hidden=true
  }
@@ -189,8 +220,9 @@ function endClip(){
  clearTouch();
  const ending=film.id;
  film=null;$('cinema').hidden=true;keys.clear();
- if(ending==='summit')finishAscent();
- else if(ending==='win'||ending==='relax')finish('win');
+ if(ending==='blackout')finish('lost');
+ else if(ending==='summit')finishAscent();
+ else if(['win','relax','archiveInvite','eternalEve'].includes(ending))finish('win');
  else{mode='playing';if(!document.hasFocus())finish('paused')}
 }
 $('skip').onclick=endClip;
@@ -255,6 +287,161 @@ function finale(t){
  g.beginPath();g.arc(x,78-pulse*12,r,-1.2,1.2);g.stroke()
  }
 }
+// Episode IV. The two arrivals set up the punchlines in the corresponding finales.
+function garland(t){
+ const g=screen;
+ for(let x=0;x<480;x+=2){
+  const y=18+floor(23*abs(sin(x*PI/160)));
+  box(g,'#0c1026',x,y,3,3);
+  if(x%16)continue;
+  const i=x/16,color=palette[i%5];
+  box(g,'#17192a',x-1,y+2,4,4);
+  if((i+floor(3*t))%4){
+   halo(x+1,y+8,12,color);
+   box(g,color,x-2,y+5,6,6);box(g,'#fffada',x,y+5,2,3)
+  }
+ }
+}
+function filmText(text,x,y,size,color='#ffeaad'){
+ screen.font='900 '+size+'px Arial';screen.textAlign='center';
+ screen.fillStyle='#0a0920';screen.fillText(text,x+1,y+2);
+ screen.fillStyle=color;screen.fillText(text,x,y)
+}
+function speechWaves(t,x,y){
+ for(let i=0;i<3;i++){
+  const r=(t*65+16*i)%48;
+  screen.strokeStyle='rgba(121,253,255,'+(1-r/48)+')';screen.lineWidth=3;
+  screen.beginPath();screen.arc(x,y,r+12,-.72,.72);screen.stroke()
+ }
+}
+function banquetScene(t,duo){
+ const g=screen,step=min(1,t/1.25),nod=.04*sin(t*9);
+ g.save();
+ stageLights(t,duo);
+ if(duo){
+  if(!cityArt.props.has('stack'))cityArt.props.set('stack',cityProp('stack'));
+  for(const x of [49,431])imageAt(cityArt.props.get('stack'),x,203,105,159);
+  const reveal=min(1,max(0,(t-3.5)*1.3));
+  halo(216,130,114,'#18799a');
+  actor(7,110-75*(1-step),213-abs(sin(step*PI*3))*6,132,film.line===1?nod:0);
+  actor(0,218,218+176*(1-reveal)-13*sin(PI*reveal),161,film.line===2?nod:-.1*(1-reveal));
+  if(t>5)speechWaves(t,239,87);
+  actor(5,350+10*reveal,212,143,film.line===3?nod+.13:reveal*.11);
+  if(reveal)filmText('+1',274,67,24,'#7affef')
+ }else{
+  // Brass door frame, velvet curtains and the rope across the red carpet.
+  for(const [color,pad] of [['#180d27',0],['#f5ba66',4],['#72303f',7],['#200f29',11]]){
+   box(g,color,115+pad,14+pad,250-2*pad,180-pad)
+  }
+  for(const side of [0,1])for(let i=0;i<16;i++){
+   const x=side?480-8*(i+1):8*i;
+   box(g,['#540f32','#9c1b42','#7c1339','#460f2b'][i%4],x,0,8,194);
+   box(g,'#eba752',x,183,8,3)
+  }
+  for(let y=194;y<270;y++){
+   const d=63+y-194;
+   box(g,'#e5a450',240-d,y,2*d,1);box(g,'#ab143d',244-d,y,2*d-8,1)
+  }
+  halo(240,83,86,'#83304f');filmText('УЗКИЙ КРУГ',240,67,17);
+  actor(7,145-(1-step)*95,219-abs(sin(step*PI*4))*6,135,film.line===1?nod:0);
+  actor(5,332,209,138,film.line===1?0:nod);
+  for(let i=0;i<=100;i++)box(g,'#eb274c',190+i,148+floor(sin(PI*i/100)*26),2,5);
+  for(const x of [190,290]){
+   box(g,'#b67335',x-3,142,7,69);box(g,'#ffec9d',x-2,142,2,69);
+   box(g,'#ffc554',x-6,139,13,11);box(g,'#ffeb99',x-10,209,21,4)
+  }
+  if(t>5.2){
+   const y=floor(102+sin(t*5)*3);
+   box(g,'#ffeece',215,y,42,26);
+   for(let i=0;i<20;i++)for(const x of [215+i,254-i])box(g,'#be874f',x,y+floor(i*.66),3,3);
+   box(g,'#ec2456',247,y-9,19,19);filmText('1',256,y+5,13,'#fff')
+  }
+ }
+ garland(t);
+ g.restore()
+}
+function invitationScene(t){
+ const g=screen,midnight=t>=6.2;
+ g.save();
+ const sky=g.createLinearGradient(0,0,0,187);
+ sky.addColorStop(0,'#091036');sky.addColorStop(1,midnight?'#bd4976':'#346296');
+ box(g,sky,0,0,480,270);
+ if(midnight){
+  for(let i=0;i<5;i++){
+   const age=(t-6.2+i*.43)%1.65,x=47+i*93,y=65+i%2*34;
+   const color=palette[(i+floor(t/1.65))%5];
+   if(age>1.3)continue;
+   g.globalAlpha=1-age/1.3;
+   halo(x,y,45,color);
+   for(let j=0;j<28;j++){
+    const a=PI*j/14,r=(1-Math.exp(-age*3))*(43+j%3*9);
+    box(g,color,floor(x+cos(a)*r),floor(y+sin(a)*r+age*age*25),3,4)
+   }
+  }
+  g.globalAlpha=1
+ }
+ for(let i=0;i<20;i++){
+  const y=116+i*37%55,x=24*i;
+  box(g,'#101733',x,y,25,100);
+  for(let j=0;j<18;j++)if((i*3+j*5)%7<3)box(g,'#fab16d',x+3+j%3*7,y+6+floor(j/3)*8,3,4)
+ }
+ for(let i=0;i<126;i++)box(g,'#d7f4ff',floor((i*173+sin(t+i)*12+480)%480),floor((i*41+t*(12+i%14))%193),2,2);
+ for(const x of [48,174,302,428])box(g,'#070d26',x,0,6,192);
+ box(g,'#12122c',0,192,480,80);box(g,'#faaf82',0,191,480,2);
+ garland(t);
+ const bounce=midnight?abs(sin(t*6))*10:0;
+ actor(7,121,215-bounce,145,.05*sin(t*6));
+ actor(5,359,213-bounce*.4,144,-.04*sin(t*6));
+ if(midnight){
+  filmText('00:00',240,99,36,'#fffacd');filmText('С НОВЫМ ГОДОМ!',240,125,14,'#fff');
+  imageAt(propSheet,240,217,89,68,0,[0,700,630,480])
+ }else{
+  const open=min(1,max(0,(t-1.6)*2.5));
+  g.translate(240,35+floor(240*(1-open)));
+  box(g,'#070820',-92,0,184,179);box(g,'#9ccfff',-89,3,178,173);
+  box(g,'#182949',-86,6,172,167);box(g,'#070820',-16,9,32,5);
+  filmText('АРХИВ',0,39,16,'#a4d5ff');
+  box(g,'#305480',-80,48,160,63);
+  g.drawImage(heroSheet,384,512,384,286,-78,54,60,45);
+  filmText('Игорь',21,74,16,'#fff');filmText('15 дек.',21,95,13,'#b1daff');
+  if(t<3){
+   box(g,'#ef2862',51,67,22,22);filmText('1',62,83,15,'#fff')
+  }else{
+   filmText('Миш, жду тебя 31-го.',0,134,14,'#fff');
+   filmText('Колонку бери!',0,154,14,'#fff')
+  }
+ }
+ g.restore()
+}
+function midnightScene(t){
+ const g=screen;
+ g.save();
+ stageLights(t,false);
+ // The second hand tries to cross midnight and springs back each second.
+ const tick=t%1,kick=sin(PI*tick)**8;
+ g.translate(266,110);
+ halo(0,0,163,'#22648f');
+ for(const [r,color] of [[85,'#110e2a'],[81,'#e99842'],[77,'#ffda78'],[73,'#141632']]){
+  g.fillStyle=color;g.beginPath();g.arc(0,0,r,0,2*PI);g.fill()
+ }
+ for(let i=0;i<60;i++){
+  box(g,i%5?'#7594af':'#ffdf84',-1,-69,i%5?2:4,i%5?4:9);
+  g.rotate(PI/30)
+ }
+ g.save();g.rotate(-.08);box(g,'#ffe497',-3,-47,6,50);g.restore();
+ g.save();g.rotate(.01);box(g,'#fffaca',-2,-58,4,62);g.restore();
+ g.save();g.rotate((kick*.9-1)*PI/30);box(g,'#ff4070',-1,-70,2,85);g.restore();
+ box(g,'#ffba51',-5,-5,10,10);
+ box(g,'#090d22',-67,14,134,36);filmText('23:59:59',0,41,27,'#88ffff');
+ g.translate(-266,-110);
+ actor(7,77,215,119,film.line===1||film.line===4?.06*sin(t*7):0);
+ actor(5,388,218,122,.16+.03*sin(t*4));
+ const x=148+min(1,t/2)*9;
+ actor(0,x,237,136,.045*sin(t*9));
+ if(film.line===0||film.line===2)speechWaves(t,x+16,112);
+ if(t>7.6)filmText('31 ДЕКАБРЯ',264,204,15);
+ garland(t);g.restore()
+}
 function renderClip(dt){
  const f=film;f.time+=dt;
  const t=f.time,[,length,lines]=clips[f.id];
@@ -266,6 +453,10 @@ function renderClip(dt){
  if(f.id==='win'&&line===2)tone(1000,64,.55,.18,'sawtooth');else tone(490,730,.1,.05)
  }
  $('elapsed').style.width=100*t/length+'%';
+ if(f.id==='igorSolo'||f.id==='igorDuo')return banquetScene(t,f.id==='igorDuo');
+ if(f.id==='archiveInvite')return invitationScene(t);
+ if(f.id==='eternalEve')return midnightScene(t);
+ if(f.id==='blackout')return blackoutScene(t);
  if(f.id==='summit')return summitScene(t);
  if(f.id==='relax')return relaxScene(t);
  if(f.id==='svdWin')return svdWinScene(t);

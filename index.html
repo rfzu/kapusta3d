@@ -61,6 +61,10 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
  .titleScreen~#audioButtons{top:10px;right:50%;transform:translateX(50%);white-space:nowrap}
 }
 @media(pointer:coarse){.titleScreen #controls{font-size:0}}
+#invite{position:absolute;z-index:3;top:66%;left:50%;transform:translateX(-50%);background:#071831ed;border:2px solid #65f8ff;color:#abfbff;white-space:nowrap;min-height:44px;font:bold clamp(12px,2.4vmin,18px) monospace}
+#invite:not([hidden])~#message{top:85%;transform:translate(-50%,-100%)}
+.touchUI #invite span{display:none}
+.touchUI #invite{top:60%}
 #grinchButton{color:#ff9797;border-color:#e35a6c;font-size:clamp(12px,1.3vw,24px)}
 #cityButton{color:#81efff;border-color:#45b1d3;font-size:clamp(12px,1.3vw,24px)}
 #treeButton{color:#ffdc91;border-color:#c8a05a;font-size:clamp(12px,1.3vw,24px)}
@@ -68,6 +72,7 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 <link rel="stylesheet" href="tree.css">
 <link rel="stylesheet" href="touch.css">
 <main><canvas id="scene"></canvas><canvas id="hud"></canvas>
+<button id="invite" hidden><span>[E] </span>Позвать Воеслава</button>
 <div id="boss" hidden><span id="bossName">Кожин</span><progress id="life" max="36" value="36"></progress><span id="warning"></span></div>
 <div id="objective" hidden></div><div id="message" hidden></div>
 <section id="menu" class="titleScreen"><div id="episode">Капустайн 3Д • Выбор эпизода</div>

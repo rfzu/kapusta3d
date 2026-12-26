@@ -427,6 +427,7 @@ function update(dt){
  if(p.key)return nextFloor()
  say('Нужен золотой ключ')
  }
+ if(city?.grinch&&enterBanquet())return;
  fireInput();
  if(city&&city.king?.hp<=0)return cityEncore(0);
  if(keeper&&keeper.hp<=0){
@@ -480,11 +481,15 @@ function update(dt){
  }
  if(o.type==='fire'&&clock-o.fell>2.6)o.type='spent';
  if(o.sabotage){
-  if(o.type==='bottle'&&d<.58&&visible(o))sabotage(o,true);
+  if(o.type==='bottle'&&d<.58&&visible(o)){
+   sabotage(o,true);
+   if(mode!=='playing')return
+  }
   continue
  }
  if(o.hp>0){
  o.cool-=dt;o.flash-=dt;
+ if(o.distractedUntil>clock)continue;
  if(o.type==='host'){holidayAttack(o,dt,dx,dy,d);continue}
  if(o.type==='svdBoss'){svdBossTurn(o,dt,dx,dy,d);continue}
  if(o.type==='vladislav'){vladislavTurn(o,dt,dx,dy,d);continue}
@@ -528,7 +533,7 @@ function update(dt){
  }else if(d<.58){
  if(o.type==='bottle'){takeCityItem(o);continue}
  if(o.type==='leaf'&&(city.drunk||p.hp<p.maxHp)){
-  city.drunk=false;p.hp=min(p.maxHp,p.hp+25);say('Капуста • Голова ясная')
+  city.streak=0;city.drunk=false;p.hp=min(p.maxHp,p.hp+25);say('Капуста • Голова ясная')
  }
  else if(o.type==='weapon')takeWeapon(o.id);
  else if(o.type==='power'&&!solid(o.x,o.y)){p.power=20;say('Двойной урон • 20 секунд')}
@@ -554,7 +559,7 @@ function update(dt){
  const unsafe=hypot(p.x-pulse.aimX,p.y-pulse.aimY)<1.15;
  say((unsafe?'Удар! Уходи с места • ':'Вне удара • ')+pulse.pulse.toFixed(1));notice=.08
  }
- if(city){cityGuide();return}
+ if(city){if(city.grinch)updateVoeslav(dt);cityGuide();return}
  if(branch){guide();return}
  const target=objects.find(o=>{
  if(o.role===undefined||!o.hp)return false;
@@ -622,9 +627,15 @@ function world(){
  const rect=(...args)=>box(ctx,...args);
  if(o.type!=='lamp'){ctx.fillStyle='#02041480';ctx.beginPath();ctx.ellipse(0,0,o.type==='street'?min(60,o.width*32):o.type==='ball'?9:20,o.type==='street'?6:o.type==='ball'?2:4,0,0,PI*2);ctx.fill()}
  switch(o.type){
- case 'fire':case 'gift':case 'fir':case 'leaf':case 'host':drawHolidayItem(o);break;
+ case 'voeslav':drawVoeslav(o,z);break;
+ case 'bonfire':case 'fire':case 'gift':case 'fir':case 'leaf':case 'host':drawHolidayItem(o);break;
  case 'bottle':case 'cityMob':case 'svdBoss':case 'vladislav':case 'kolos':case 'king':case 'street':drawCityObject(o);break;
- case 'orb':case 'keeper':case 'cabbage':drawTreeActor(o);break;
+ case 'orb':case 'keeper':case 'cabbage':
+ drawTreeActor(o);
+ if(o.distractedUntil>clock){
+  for(let n=0;n<3;n++)rect('#fff374',sin(n*2.1+clock*5)*15,-95+cos(n*2.1+clock*5)*3,4,4)
+ }
+ break;
  case 'kozhin':
  ctx.filter=o.flash>0?'brightness(2.4)':o.cool<.55?'brightness(1.45) saturate(1.6)':'none';
  ctx.drawImage(kozhinArt,-45,-102,90,103);break;
@@ -657,7 +668,7 @@ function world(){
  }
  if(!intro){
  if(city?.encore){cityConfetti();return}
- if(city?.drunk)drunkOverlay();
+ if(city?.drunk&&!city.blackout)drunkOverlay();
  drawWeapon();
  if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
  box(ctx,branch||city?.strong?'#ffe89a':'#c2ff48',floor(w/2)+x*n-1,mid+y*n-1,2,2);
@@ -740,6 +751,7 @@ start.onclick=play;
 $('cityButton').onclick=()=>launchCity(mode==='lost');
 $('grinchButton').onclick=()=>launchCity(mode==='lost',true);
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Эффекты '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};
+$('invite').onclick=inviteVoeslav;
 $('pauseBtn').onclick=()=>finish('paused');
 $('mapBtn').onclick=()=>showMap=!showMap;
 window.onkeydown=e=>{
@@ -772,6 +784,7 @@ window.onkeydown=e=>{
  if(mode!=='playing'){if(e.code==='Enter'&&document.activeElement===document.body)(mode==='lost'&&branch?$('retryTree'):mode==='lost'&&city?$(city.grinch?'grinchButton':'cityButton'):start).click();return}
  e.preventDefault();
  if(e.code==='Escape'||e.code==='KeyP')return finish('paused');
+ if(e.code==='KeyE'&&canInvite())return inviteVoeslav();
  if(e.code==='KeyM'||e.code==='Tab')showMap=!showMap;
  if(e.key==='Shift')rush();
  keys.add(e.code)
@@ -794,6 +807,7 @@ let last=0;
 function frame(t){
  const dt=min(.05,(t-last)/1000);last=t;
  if(mode==='playing')update(dt);
+ $('invite').hidden=!canInvite();
  if(mode==='playing'||mode==='lost'||mode==='win')updatePortrait(dt);
  soundtrack();
  if(mode==='crossing'){advanceCrossing(dt);requestAnimationFrame(frame);return}
@@ -804,7 +818,7 @@ function frame(t){
  if(cityBoss){
  $('boss').hidden=false;
  $('bossName').textContent=cityBoss.name;$('life').max=cityBoss.maxHp;$('life').value=cityBoss.hp;
- $('warning').textContent=city.grinch?(cityBoss.cool<.55?'Уклоняйся!':cityBoss===city.king?'Хозяин «Узкого круга»':'Капустный залп'):
+ $('warning').textContent=cityBoss.distractedUntil>clock?'Воеслав отвлекает • '+Math.ceil(cityBoss.distractedUntil-clock)+' с':city.grinch?(cityBoss.cool<.55?'Уклоняйся!':cityBoss===city.king?'Хозяин «Узкого круга»':'Капустный залп'):
  cityBoss.type==='vladislav'?(cityBoss.drink>0?'Пьёт из бутылки':cityBoss.cool<.5?'Летит бутылка!':'Магазин «КБ»'):
  cityBoss.type==='kolos'?(cityBoss.cool<.5?'Берегись блина!':cityBoss.second?'На пампе!':'Качалка • Колос'):
  cityBoss.type==='svdBoss'?(cityBoss.burst||cityBoss.cool<.42?'Пулемётная очередь!':cityBoss.second?'BLACK METAL НА ПОЛНУЮ!':'Козлобар • Black Metal'):

@@ -234,6 +234,7 @@ function cityDistrict(){
  return y>19&&y<27?'Проспект Мира':'Улица Радио'
 }
 function cityTrack(){
+ if(city.grinch&&player.x<12&&player.y<15)return 'metal';
  if(city.grinch)return city.encore?'disco':city.fighting?'battle':player.x>37?'club':player.x<14&&player.y>16&&player.y<29?'home':'night';
  if(city.encore)return 'disco';
  const {x,y}=player;
@@ -262,20 +263,21 @@ function cityActiveBoss(){
  }
  return null
 }
+function cityDistances(dest,tiles='.D'){
+ const field=new Int16Array(townW*townH).fill(-1),q=[dest];
+ field[dest]=0;
+ for(let n=0;n<q.length;n++){
+  const k=q[n];
+  for(const a of [k+1,k-1,k+townW,k-townW]){
+   if(field[a]!==-1||!tiles.includes(level[floor(a/townW)][a%townW]))continue;
+   field[a]=field[k]+1;q.push(a)
+  }
+ }
+ return {dest,field}
+}
 function cityRoute(goal){
  const dest=floor(goal.y)*townW+floor(goal.x);
- if(city.cache?.dest!==dest){
-  const field=new Int16Array(townW*townH).fill(-1),q=[dest];
-  field[dest]=0;
-  for(let n=0;n<q.length;n++){
-   const k=q[n];
-   for(const a of [k+1,k-1,k+townW,k-townW]){
-    if(field[a]!==-1||!'.D'.includes(level[floor(a/townW)][a%townW]))continue;
-    field[a]=field[k]+1;q.push(a)
-   }
-  }
-  city.cache={dest,field}
- }
+ if(city.cache?.dest!==dest)city.cache=cityDistances(dest);
  const field=city.cache.field,path=[];
  const southFirst=goal.south;
  let k=floor(player.y)*townW+floor(player.x);
@@ -426,10 +428,10 @@ function cityEncore(dt){
  if(!city.encore){
   city.encore=true;clearTouch();keys.clear();showMap=false;
   $('boss').hidden=$('objective').hidden=$('compass').hidden=true;
-  $('message').hidden=false;say(city.grinch?'Игорь повержен • Новый год отменён!':'Король повержен • Relax наш!');
+  $('message').hidden=false;say(city.grinch?'Игорь повержен!':'Король повержен • Relax наш!');
   tone(415,830,.42)
  }
- if(city.grinch){if(t>=2.4)finish('win')}
+ if(city.grinch){if(t>=.85)showClip(city.entrance==='duo'?'eternalEve':'archiveInvite')}
  else if(t>=1.2)showClip('relax')
 }
 function cityResult(state){
@@ -454,7 +456,13 @@ function cityMap(){
  ctx.fillStyle='#ffdc55';
  for(const p of path)ctx.fillRect(p.x*scale-1,p.y*scale-1,2,2);
  for(const o of objects){
-  if(o.sabotage&&o.hp>0)box(ctx,o.type==='bottle'?'#65ff99':'#ffd350',o.x*scale-2,o.y*scale-2,4,4);
+  if(o.type==='voeslav'){
+   box(ctx,'#051827',o.x*scale-4,o.y*scale-4,8,8);
+   box(ctx,'#5ffbff',o.x*scale-3,o.y*scale-3,6,6)
+  }
+  else if(o.type==='leaf')box(ctx,'#baff52',o.x*scale-1,o.y*scale-1,2.5,2.5);
+  else if(city.grinch&&o.boss&&o.hp>0)box(ctx,'#ff4962',o.x*scale-2,o.y*scale-2,5,5);
+  else if(o.sabotage&&o.hp>0)box(ctx,o.type==='bottle'?'#65ff99':'#ffd350',o.x*scale-2,o.y*scale-2,4,4);
   else if(o.type==='weapon'||o.type==='m'||o.type==='power'||o.type==='bottle')
    box(ctx,o.type==='bottle'?'#57ff89':o.type==='m'?'#ff5369':o.id?'#71eaff':'#ff922f',o.x*scale-1.6,o.y*scale-1.6,3,3)
  }

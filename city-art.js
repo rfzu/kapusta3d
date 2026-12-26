@@ -848,11 +848,12 @@ function drunkOverlay(){
  bg.drawImage(scene,0,0);
  ctx.save();
  ctx.translate(w/2,h/2);
- ctx.rotate(sin(clock*1.85)*.036);
+ const sway=city.grinch&&city.streak===1 ? .45 : 1;
+ ctx.rotate(sin(clock*1.85)*.036*sway);
  const sx=1.08+sin(clock*2.5)*.016,sy=1.08+cos(clock*2.1)*.016;
  ctx.scale(sx,sy);
  ctx.drawImage(buf,-w/2,-h/2);
- ctx.globalAlpha=.19;
+ ctx.globalAlpha=.19*sway;
  ctx.drawImage(buf,-w/2+sin(clock*3.1)*5.5,-h/2+cos(clock*2.4)*2);
  ctx.restore();
  const glow=ctx.createRadialGradient(w/2,h/2,h*.28,w/2,h/2,w*.68);
@@ -876,7 +877,7 @@ function cityConfetti(){
   box(ctx,['#ffe55a','#ff56a7','#44f5ec','#ff9368'][i%4],(i*131+sin(i+clock*4)*13)%w,y,3,5)
  }
  ctx.font='900 '+floor(min(24,w/16))+'px Arial';ctx.textAlign='center';
- const caption=city.grinch?'23:59:59':'RELAX НАШ • ГОРОД ТАНЦУЕТ';
+ const caption=city.grinch?(city.entrance==='solo'&&mode==='win'?'00:00:00':'23:59:59'):'RELAX НАШ • ГОРОД ТАНЦУЕТ';
  ctx.fillStyle='#160622';ctx.fillText(caption,w/2+2,74);
  ctx.fillStyle='#fffab5';ctx.fillText(caption,w/2,72)
 }
