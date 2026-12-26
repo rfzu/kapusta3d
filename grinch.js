@@ -258,11 +258,11 @@ function guideGrinch(){
  $('waypoint').textContent=goal.name+' · '+path.length+' м';
  city.fighting=!!cityActiveBoss()&&!showMap;
  $('compass').hidden=city.fighting;
- const counts='Подарки '+city.gifts+'/'+city.giftCount+'\nБутылки '+city.bottles+'/'+city.bottleCount;
+ const counts='Праздник • '+holidayMood();
  const buzz=city.streak===2?'\nХмель 2/3 • Закуси!':city.streak?'\nХмель 1/3':'';
  const v=city.voeslav;
  const ally=v.joined?'\nВоеслав с тобой':showMap&&!city.entrance?'\nНапарник • Гаражи':'';
- $('objective').textContent=goal.task+'\n'+counts+ally+buzz;
+ $('objective').textContent='Эпизод IV • Гринч\n'+goal.task+'\n'+counts+ally+buzz;
  $('message').hidden=notice<=0||showMap;
  if(tile(47,22)==='S'&&hypot(player.x-47.5,player.y-22.5)<2){
   const left=[];
@@ -291,9 +291,7 @@ function drawHolidayItem(o){
   ctx.translate(-240,-208);campFire(clock,ctx);return
  }
  if(o.type==='host'){
-  ctx.filter=o.flash>0?'brightness(2.5)':'none';
-  const igor=o===city.king;
-  ctx.drawImage(...sprite(igor?10:6),-55,-105+sin(clock*6)*2,110,106);
+  winterCharacter(o);
   return
  }
  if(o.type==='fire'){
@@ -340,7 +338,7 @@ function blackoutScene(t){
   g.fillText('3 ЯНВАРЯ',x,71);
   g.font='900 36px monospace';g.fillStyle='white';g.fillText('14:37',x,110);
   box(g,'#161932',x-93,125,186,63);
-  g.drawImage(face,x-86,131,52,49);
+  winterSprite(g,'gear',3,x-60,180,49);
   g.fillStyle='#ff8699';g.font='bold 14px Arial';g.fillText('Пропущенные',x+27,148);
   g.font='bold 23px monospace';g.fillText('147',x+27,175)
  }
@@ -469,8 +467,8 @@ function drawVoeslav(v,z){
  const talking=v.talkingUntil>clock,hit=v.punch>clock;
  const bob=v.walking?abs(sin(clock*12))*3:0;
  ctx.translate(hit?6:0,-bob);
- ctx.drawImage(...sprite(7),-33,-89,66,89);
- const tag=z<2.55?-53:-106;
+ winterSprite(ctx,'cast',3,0,0,89);
+ const tag=z<2.55?-23:-106;
  box(ctx,'#051729',-38,tag,76,15);
  box(ctx,'#57fbf9',-38,tag+14,76,1);
  ctx.fillStyle='#82fff7';ctx.font='bold 11px Arial';ctx.textAlign='center';

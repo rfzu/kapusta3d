@@ -231,6 +231,11 @@ function imageAt(img,x,y,width,height,angle=0,source=[0,0,img.width,img.height])
  screen.drawImage(img,...source,-width/2,-height,width,height);screen.restore()
 }
 function actor(n,x,y,height,angle=0){
+ if(city?.grinch){
+  screen.save();screen.translate(x,y);screen.rotate(angle);
+  winterSprite(screen,'cast',n===7?0:n===5?2:3,0,0,height);
+  screen.restore();return
+ }
  if(n===2)return imageAt(pictures.svd,x,y,height*.73,height,angle);
  if(n===1)return imageAt(aliceFrame(floor(clock*12)%8),x,y,height*.75,height,angle);
  imageAt(heroSheet,x,y,height*.75,height,angle,[384*(n%4),512*floor(n/4),384,512])
@@ -402,7 +407,7 @@ function invitationScene(t){
   box(g,'#182949',-86,6,172,167);box(g,'#070820',-16,9,32,5);
   filmText('АРХИВ',0,39,16,'#a4d5ff');
   box(g,'#305480',-80,48,160,63);
-  g.drawImage(heroSheet,384,512,384,286,-78,54,60,45);
+  g.drawImage(winterImages.cast,924,1,345,240,-79,54,61,45);
   filmText('Игорь',21,74,16,'#fff');filmText('15 дек.',21,95,13,'#b1daff');
   if(t<3){
    box(g,'#ef2862',51,67,22,22);filmText('1',62,83,15,'#fff')

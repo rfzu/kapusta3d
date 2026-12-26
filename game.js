@@ -631,6 +631,7 @@ function world(){
  case 'bonfire':case 'fire':case 'gift':case 'fir':case 'leaf':case 'host':drawHolidayItem(o);break;
  case 'bottle':case 'cityMob':case 'svdBoss':case 'vladislav':case 'kolos':case 'king':case 'street':drawCityObject(o);break;
  case 'orb':case 'keeper':case 'cabbage':
+ if(city?.grinch){winterCharacter(o,z);break}
  drawTreeActor(o);
  if(o.distractedUntil>clock){
   for(let n=0;n<3;n++)rect('#fff374',sin(n*2.1+clock*5)*15,-95+cos(n*2.1+clock*5)*3,4,4)
@@ -669,7 +670,7 @@ function world(){
  if(!intro){
  if(city?.encore){cityConfetti();return}
  if(city?.drunk&&!city.blackout)drunkOverlay();
- drawWeapon();
+ if(city?.grinch)winterWeapon();else drawWeapon();
  if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
  box(ctx,branch||city?.strong?'#ffe89a':'#c2ff48',floor(w/2)+x*n-1,mid+y*n-1,2,2);
  box(ctx,'#070d1d',floor(w/2)-39,h-12,78,6);
@@ -694,6 +695,7 @@ function map(){
  ctx.translate(player.x*size,player.y*size);ctx.rotate(player.a);ctx.fillStyle='white';ctx.fill(new Path2D('M9 0L-5 -5L-3 0L-5 5Z'));ctx.restore()
 }
 function panel(){
+ if(city?.grinch)return winterPanel();
  const g=bar,W=hud.width,p=player;
  if(touchUI&&W<1050)return phonePanel(g,W,p);
  box(g,'#181e2a',0,0,W,100);
@@ -701,7 +703,7 @@ function panel(){
  g.fillStyle=color;g.font='900 '+size+'px Arial';g.textAlign='center';g.fillText(text,x,y)
  }
  let x=0;
- for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?.grinch?'4':city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?.grinch?'ПРАЗДНИК':city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?.grinch?holidayMood():city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
+ for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
  const width=Math.round(portion*W),cx=x+width/2;
  box(g,'#767f93',x+1,1,width-2,96);box(g,'#333b4e',x+4,5,width-8,90);box(g,'#252b39',x+7,8,width-14,84);
  for(const xx of [x+11,x+width-16])for(const yy of [12,83])box(g,'#687081',xx,yy,5,5);
@@ -847,6 +849,6 @@ function ready(){
 };
 let loaded=0;
 art.onload=kozhinArt.onload=()=>{if(++loaded===3)ready()};
-Promise.all([loadArt(),loadTree()]).then(()=>{if(++loaded===3)ready()}).catch(err=>{$('story').textContent='Ошибка загрузки • '+err.message});
+Promise.all([loadArt(),loadTree(),loadWinterArt()]).then(()=>{if(++loaded===3)ready()}).catch(err=>{$('story').textContent='Ошибка загрузки • '+err.message});
 art.src='cast.png';
 kozhinArt.src='kozhin.png';

@@ -149,10 +149,10 @@ function fireInput(){
 
 function phonePanel(g,W,p){
  const id=activeWeapon(),cells=[
- [city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?.grinch?'4':city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],
+ [city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],
  ['ЗДОРОВЬЕ',p.hp+'%'],null,
  [weapons[id].name.toUpperCase(),id?p.ammo:'∞'],
- [city?.grinch?'ПРАЗДНИК':city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?.grinch?holidayMood():city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
+ [city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
  ];
  box(g,'#161e2d',0,0,W,100);
  const portions=[.21,.22,.14,.21,.22];
