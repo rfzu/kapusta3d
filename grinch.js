@@ -2,6 +2,8 @@
 // Episode IV. The prototype uses the existing district tiles and character sheets.
 const grinchTitle='Эпизод 4 • Гринч';
 function resetEpisodeButtons(){
+ document.querySelector('main').classList.toggle('winter',!!city?.grinch);
+ $('eveClock').hidden=true;
  $('cityButton').textContent=cityTitle;
  $('grinchButton').textContent=grinchTitle
 }
@@ -104,8 +106,8 @@ function buildGrinch(){
  objects.push(lina);
  // Nonblocking details stay out of navigation and the target list.
  for(const [kind,x,y,width] of [
-  ['rope',35.9,21.5,1.05],['rope',35.9,23.5,1.05],['table',36.2,24.3,1.26],
-  ['snowman',36.4,20.35,.96],['snowman',14.25,24.35,1],['snowman',30.7,23.4,1.1],
+  ['rope',35.9,21.36,.86],['rope',35.9,23.4,.86],['table',36.35,24.04,1.28],
+  ['snowman',36.4,20.55,.93],['snowman',14.25,24.35,1],['snowman',30.7,23.4,1.1],
   ['shrub',36.5,19,1.48],['shrub',35.8,25.7,1.35],['shrub',21.4,19.5,1.5],
   ['shrub',20.5,29.4,1.2],['shrub',18.5,14.6,1.3],['shrub',13.9,20.6,1.2],
   ['dessert',12.15,21.35,.82],['palm',12,25.9,.8],['dessert',40,23.8,.94],
@@ -270,6 +272,9 @@ function guideGrinch(){
  $('waypoint').textContent=goal.name+' · '+path.length+' м';
  city.fighting=!!cityActiveBoss()&&!showMap;
  $('compass').hidden=city.fighting;
+ // Narrative clock, never a real-time deadline.
+ $('eveClock').textContent='23:'+(47+city.gifts+city.bottles);
+ $('eveClock').hidden=showMap;
  const counts='Праздник • '+holidayMood();
  const buzz=city.streak===2?'\nХмель 2/3 • Закуси!':city.streak?'\nХмель 1/3':'';
  const v=city.voeslav;
@@ -286,6 +291,7 @@ function guideGrinch(){
  if(!path.length&&city.out&&!city.fighting&&!showMap)say('Нажми «Огонь»')
 }
 function grinchResult(state){
+ $('eveClock').hidden=true;
  const win=state==='win',paused=state==='paused';
  const duo=city.entrance==='duo',helped=city.voeslav.gifts+city.voeslav.bottles;
  const title=duo?'23:59:59 • Вечное 31-е':'00:00 • Одно непрочитанное';
@@ -311,9 +317,9 @@ function blackoutScene(t){
  }else{
   const reveal=min(1,(t-2.4)*3);
   g.globalAlpha=reveal;
-  stageLights(t,false);
+  winterBackdrop(g,2);
   const x=240+sin(t*12)*max(0,4-t)*2;
-  box(g,'#060714',x-104,32,208,174);box(g,'#273158',x-100,36,200,166);
+  box(g,'#dfa04a',x-104,32,208,174);box(g,'#4e1525',x-100,36,200,166);
   g.fillStyle='#ffdc78';g.textAlign='center';g.font='900 26px Arial';
   g.fillText('3 ЯНВАРЯ',x,71);
   g.font='900 36px monospace';g.fillStyle='white';g.fillText('14:37',x,110);
@@ -448,6 +454,7 @@ function drawVoeslav(v,z){
  const bob=v.walking?abs(sin(clock*12))*3:0;
  ctx.translate(hit?6:0,-bob);
  winterSprite(ctx,'cast',3,0,0,89);
+ if(!v.joined&&z<2.6)return;
  const tag=z<2.55?-23:-106;
  box(ctx,'#051729',-38,tag,76,15);
  box(ctx,'#57fbf9',-38,tag+14,76,1);

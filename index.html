@@ -61,6 +61,27 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
  .titleScreen~#audioButtons{top:10px;right:50%;transform:translateX(50%);white-space:nowrap}
 }
 @media(pointer:coarse){.titleScreen #controls{font-size:0}}
+#eveClock{position:absolute;right:2%;top:2.5%;pointer-events:none;color:#ffd65a;font:900 clamp(18px,2.1cqw,38px)/1 monospace;padding:.24em .44em;letter-spacing:.04em}
+main.winter :is(#eveClock,#objective,#boss,#message,#compass){background:#0b0c21ed;border:2px solid #9396a8;box-shadow:0 2px #100816; text-shadow:1px 2px #090915}
+main.winter #objective{font-size:clamp(12px,1.35cqw,23px);line-height:1.26;letter-spacing:.035em}
+main.winter #objective::first-line{color:#d0ff72}
+main.winter :is(#compass,#boss,#message){border-color:#cf9951}
+main.winter #life{border-color:#f8bf5d}
+main.winter #eveClock:not([hidden])~#audioButtons{top:calc(3.2% + clamp(33px,3.8cqw,65px))}
+main.winter.touchUI #eveClock{right:var(--right);top:calc(var(--top) + 52px);font-size:15px}
+main.winter.touchUI #objective{font-size:clamp(10px,2.5vmin,15px);padding:.5em;max-width:29%}
+main.winter #touch button,main.winter #stick{border-color:#ffdfa8bc;background:#241125ad}
+main.winter #touch button.pressed{background:#b33432ba}
+main.winter :is(#speech,#skip,#chapter){background:#160c20f5;border:2px solid #ce9045}
+main.winter #elapsed{background:#ffcf53}
+main.winter #menu{background:linear-gradient(90deg,#0e091ce8,#170b1ec7 50%,#19071d38)}
+main.winter #episode{color:#ffda8b;text-shadow:1px 2px #1f0a14}
+main.winter #grinchButton{background:#761c28;color:#fff4cd;border-color:#ffc469}
+@media(orientation:portrait){
+ main.winter.touchUI #eveClock{top:var(--top);right:calc(var(--right) + 106px)}
+ main.winter.touchUI #objective{max-width:44%}
+ main.winter #menu{background:#0b091dc9}
+}
 #invite{position:absolute;z-index:3;top:66%;left:50%;transform:translateX(-50%);background:#071831ed;border:2px solid #65f8ff;color:#abfbff;white-space:nowrap;min-height:44px;font:bold clamp(12px,2.4vmin,18px) monospace}
 #invite:not([hidden])~#message{top:85%;transform:translate(-50%,-100%)}
 .touchUI #invite span{display:none}
@@ -72,6 +93,7 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 <link rel="stylesheet" href="tree.css">
 <link rel="stylesheet" href="touch.css">
 <main><canvas id="scene"></canvas><canvas id="hud"></canvas>
+<div id="eveClock" hidden></div>
 <button id="invite" hidden><span>[E] </span>Позвать Воеслава</button>
 <div id="boss" hidden><span id="bossName">Кожин</span><progress id="life" max="36" value="36"></progress><span id="warning"></span></div>
 <div id="objective" hidden></div><div id="message" hidden></div>

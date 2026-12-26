@@ -573,6 +573,9 @@ function box(g,color,...r){g.fillStyle=color;g.fillRect(...r)}
 function world(){
  const focal=F*(1-.14*boost);
  const p=player,intro=mode==='intro',px=intro?5.5-F/296:p.x,py=intro?4.5-w*.235/296:p.y,a=p.a,c=cos(a),s=sin(a),mid=h/2;
+ if(city?.grinch&&(mode==='win'||city.blackout&&mode==='lost')){
+  winterBackdrop(ctx,city.blackout?2:city.entrance==='duo'?3:1);return
+ }
  if(city)cityWorld(focal,px,py,c,s);
  else{
  for(let y=0;y<mid;y++){
