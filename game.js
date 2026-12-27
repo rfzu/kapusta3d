@@ -405,7 +405,7 @@ function update(dt){
  const dir=dash||direction();
  boost+=((dash?1:0)-boost)*(1-Math.exp(-dt*17));
  if(dir){
- const distance=dash?min(dt,dash.left)*12:dt*4.65*dir.speed*(p.webUntil>clock?.48:1);
+ const distance=dash?min(dt,dash.left)*12:dt*4.65*dir.speed*(p.webUntil>clock ? .48 : 1);
  const steps=Math.ceil(distance/.12);
  for(let i=0;i<steps;i++){
  move(p,dir.x*distance/steps,dir.y*distance/steps);

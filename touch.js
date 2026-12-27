@@ -123,7 +123,8 @@ function aimTarget(range,auto=false){
  if(!(o.hp>0)||(o===keeper&&!player.key)||(auto&&o.sabotage))continue;
  const dx=o.x-player.x,dy=o.y-player.y,z=dx*c+dy*s;
  if(z<=0||z>=best)continue;
- const offset=abs(dy*c-dx*s),width=(o.type==='gift'?.62:o.type==='host'||o===dictator||o===keeper||o.type==='king'||o.type==='kolos'||o.type==='vladislav'||o.type==='svdBoss' ? .43 : .24)+z*.022;
+ const large=o.type==='host'||o===dictator||o===keeper||o.type==='king'||o.type==='kolos'||o.type==='vladislav'||o.type==='svdBoss';
+ const offset=abs(dy*c-dx*s),width=(o.type==='gift' ? .62 : large ? .43 : .24)+z*.022;
  if(offset<width&&visible(o)){target=o;best=z}
  else if(!target&&touchUI&&prefs.assist&&offset/z<error&&visible(o)){
  error=offset/z;near=o

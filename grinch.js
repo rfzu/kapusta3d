@@ -60,7 +60,9 @@ function buildGrinch(){
  for(const x of [21,26,29]){
   block(x,33,x,34,'kbShelf');block(x,37,x,39,'kbShelf')
  }
- for(const [x,y] of [[19,6],[24,4],[28,12],[30,4]])prop('kbPallet',x,y,.95);
+ // Only the central stack should read as breakable gifts.
+ prop('dessert',19,6,.87);prop('palm',24,4,.85);
+ prop('stack',27,12,.76);prop('dessert',30,4,.83);
  at(32,38).inside='kbFridge';at(17,33).inside='kbCounter';
  function target(type,x,y){
   objects.push({type,sabotage:true,hp:type==='fir'?0:1,x:x+.5,y:y+.5,width:type==='fir'||type==='gift'?1.5:1})
@@ -217,8 +219,8 @@ function checkBanquet(message){
 function summonIkonostas(pile){
  // A melee strike needs room for the first volley. Spawn beyond the pile.
  const angle=Math.atan2(pile.y-player.y,pile.x-player.x);
- const step=hypot(player.x-pile.x,player.y-pile.y)<2.4?2.4:0;
- const boss=holidayBoss('Иконостас',pile.x-.5+cos(angle)*step,pile.y-.5+sin(angle)*step,36);
+ const offset=hypot(player.x-pile.x,player.y-pile.y)<2.4?2.4:0;
+ const boss=holidayBoss('Иконостас',pile.x-.5+cos(angle)*offset,pile.y-.5+sin(angle)*offset,36);
  boss.active=true;boss.width=1.36;boss.cool=1.35;
  objects.push(boss);city.ikonostas=boss;
  say('Все подарки разбиты! Иконостас • «Лови свой!»');notice=2.2;
@@ -251,8 +253,9 @@ function ikonostasAttack(o,dt,dx,dy,d){
  o.cool=fast?1.2:1.65;o.aim=undefined;tone(960,115,.17,.1,'triangle')
 }
 function webWarning(o){
+ if(player.webUntil>clock&&charge>0)return 'В паутине • Движение замедлено';
  if(player.webUntil>clock)return touchUI?'Паутина! Жми рывок':'Паутина! Рывок • Shift';
- if(o.aim)return 'Паутина • Уйди в сторону!';
+ if(o.aim||objects.some(web=>web.type==='bullet'&&web.web))return 'Паутина • Уйди в сторону!';
  return 'Магазин подарков'
 }
 function holidayAttack(o,dt,dx,dy,d){
