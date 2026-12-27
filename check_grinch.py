@@ -13,6 +13,7 @@ walk = """([route,stop])=>{
    if(mode==='movie'&&film.id!=='blackout'){
      seen.push(film.id);
      if(seen.length>2)throw Error('repeated scene');
+     if(film.id==='igorSolo'&&(city.king||!objects.some(o=>o.type==='fir'&&o.hp===1)))throw Error('wrong solo encounter');
      if(route==='door'||film.id==='newYear')break;
      while(film)renderClip(.25);
      continue
@@ -32,7 +33,7 @@ walk = """([route,stop])=>{
     .sort((a,b)=>dist(a)-dist(b));
    const enemy=nearby.find(o=>!o.sabotage);
    if(!city.entrance&&p.weapon===3)throw Error('machine gun before Igor’s hall');
-   // In the hall, step off the center line to collect the gun before igniting the tree.
+   // Step off the center line to collect the gun in either version of the hall.
    const pickup=objects.find(o=>o.type==='weapon'&&o.id>p.weapon&&
       (dist(o)<1.6||city.entrance&&o.id===3)&&visible(o));
    const drink=route==='drink';
@@ -139,7 +140,7 @@ with sync_playwright() as pw:
         assert result[0]=='win' and result[6]==['igorSolo','archiveInvite'],result
         assert page.evaluate("""city.burned && city.gosha.hp===0 && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='0%' &&
               $('replayNewYear').hidden && city.gifts===4 && city.bottles===8 && player.weapon===3 && !city.voeslav.arrived &&
-              !city.king.distractedUntil && !city.voeslav.joined && city.entrance==='solo' &&
+              city.king.name==='Игорь' && !city.king.distractedUntil && !city.voeslav.joined && city.entrance==='solo' &&
               $('episode').textContent.includes('Одно непрочитанное')""")
         page.click('#cityButton')
         assert page.evaluate("mode==='playing' && city && !city.grinch && city.kolos.hp>0")
@@ -155,7 +156,7 @@ with sync_playwright() as pw:
             page.tap('#invite')
         else:
             page.keyboard.press('e')
-        assert page.evaluate("city.voeslav.joined && !city.voeslav.arrived && !canInvite()"),recruited
+        assert page.evaluate("city.voeslav.joined && !city.voeslav.arrived && !canInvite() && !objects.some(o=>o.type==='fir')"),recruited
         page.evaluate("()=>finish('lost')")
         page.click('#grinchButton')
         assert page.evaluate("""city.voeslav.joined && city.voeslav===objects.find(o=>o.type==='voeslav') &&
@@ -186,16 +187,36 @@ with sync_playwright() as pw:
         page.evaluate("()=>finish('lost')")
         page.click('#grinchButton')
         entry=page.evaluate(walk,['door',False])
-        assert entry[0]=='movie' and entry[6]==['igorDuo'],entry
-        assert page.evaluate("player.weapon<3 && $('chapter').textContent.startsWith('ЛОФТ')")
+        assert entry[0]=='movie' and entry[6]==['kozhinDuo'],entry
+        assert page.evaluate("""player.weapon<3 && $('chapter').textContent.startsWith('ЛОФТ') &&
+            $('speaker').textContent==='Кожин' && $('caption').textContent.includes('не позволю звать Воеслава') &&
+            city.king.kozhin && city.king.name==='Кожин' && !city.burned &&
+            !objects.some(o=>o.type==='fir'||o.type==='fire'||o.name==='Игорь')""")
+        page.evaluate("()=>{renderClip(3);renderClip(2);renderClip(2)}")
         if mobile:
             page.tap('#skip')
         else:
             page.keyboard.press('Enter')
-        assert page.evaluate("mode==='playing' && city.entrance==='duo' && city.voeslav.arrived")
+        assert page.evaluate("""()=>{
+          if(mode!=='playing'||city.entrance!=='duo'||!city.voeslav.arrived)return false;
+          const k=city.king;
+          if(grinchGoal().name!=='Кожин'||cityActiveBoss()!==k)return false;
+          k.cool=.3;update(1/60);world();map();
+          if(k.aim===undefined)return false;
+          k.cool=.01;update(1/60);world();
+          const volley=round=>objects.filter(o=>o.type==='bullet'&&o.cabbage&&o.round===round);
+          if(volley(0).length!==3)return false;
+          k.hp=k.maxHp/2;update(1/60);
+          if(!k.second||k.distractedUntil<=clock||k.distractedUntil!==city.voeslav.talkingUntil)return false;
+          clock=k.distractedUntil+.01;
+          k.cool=.01;update(1/60);
+          return volley(1).length===5
+        }""")
         page.evaluate("()=>finish('lost')")
         page.click('#grinchButton')
-        assert page.evaluate("city.entrance==='duo' && city.voeslav.arrived && !canInvite()")
+        assert page.evaluate("""mode==='playing' && city.entrance==='duo' && city.voeslav.arrived && !canInvite() &&
+           city.king===objects.find(o=>o.kozhin) && city.king.hp===city.king.maxHp && grinchGoal().name==='Кожин' &&
+           !objects.some(o=>o.type==='fir'||o.name==='Игорь'||o.type==='bullet')""")
         duo=page.evaluate(walk,['duo',False])
         print(file,'duo',duo[0],duo[1][-1])
         assert duo[0]=='movie' and duo[6]==['newYear'],duo
@@ -209,7 +230,7 @@ with sync_playwright() as pw:
           while(film)renderClip(.125);
           return mode==='win'&&!$('replayNewYear').hidden
         }""")
-        assert page.evaluate("""city.burned && city.gosha.hp===0 && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='100%' &&
+        assert page.evaluate("""!city.burned && city.king.kozhin && city.gosha.hp===0 && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='100%' &&
               city.gifts===4 && city.bottles===8 && player.weapon===3 && city.voeslav.arrived && city.king.distractedUntil>0 &&
               city.voeslav.joined && city.checkpoint.objects.some(o=>o.arrived) &&
               $('episode').textContent.includes('Новый год состоялся') && $('story').textContent.includes('Все помирились')""")

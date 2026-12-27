@@ -165,11 +165,11 @@ const clips={
  [2.4,'Миша Дискотека','Когда ты просил?! Ты меня даже не позвал!'],
  [5.2,'Игорь','Ты сообщения хоть иногда читаешь?']
  ]],
- igorDuo:[loftName+' • Плюс один',8.4,[
- [0,'Игорь','Миш, ты зачем притащил вторую колонку?!'],
- [2.7,'Миша Дискотека','Это Воеслав. Он и без розетки работает.'],
- [5,'Воеслав','Игорь, есть минутка?'],
- [6.7,'Игорь','Только не про капусту!']
+ kozhinDuo:[loftName+' • Капустный диктатор',9,[
+ [0,'Кожин','Я не позволю звать Воеслава на этот праздник!'],
+ [3,'Миша Дискотека','Поздно. Он уже здесь.'],
+ [5,'Воеслав','Кожин, есть минутка?'],
+ [7,'Кожин','Только не про капусту!']
  ]],
  archiveInvite:['Финал • Одно непрочитанное',11.4,[
  [0,'Игорь','Я тебя ещё пятнадцатого позвал. Проверь архив.'],
@@ -358,16 +358,22 @@ function speechWaves(t,x,y){
 }
 function banquetScene(t,duo){
  const g=screen,step=min(1,t/1.25),nod=.04*sin(t*9);
- g.save();winterBackdrop(g,duo?1:0);
+ g.save();
  if(duo){
-  for(const x of [51,429])winterSprite(g,'props',9,x,208,99);
+  // The wide window keeps this version of the hall free of the solo route's tree.
+  windowStage(g);
+  box(g,'#24032958',0,0,480,270);
   const reveal=min(1,max(0,(t-3.5)*1.3));
-  actor(7,112-75*(1-step),213-abs(sin(step*PI*3))*6,132,film.line===1?nod:0);
-  actor(0,218,218+195*(1-reveal)-13*sin(PI*reveal),161,film.line===2?nod:-.1*(1-reveal));
-  if(t>5)speechWaves(t,239,87);
-  actor(5,350+10*reveal,212,143,film.line===3?nod+.13:reveal*.11);
-  if(reveal)filmText('+1',274,67,24,'#7affef')
+  const shout=film.line===0||film.line===3;
+  const height=162+step*13+(film.line===3?10:0);
+  const shake=shout?sin(t*38)*max(0,1-(t<3?t:t-7)*2)*3:0;
+  halo(345,124,111,shout?'#e83317':'#d18a28');
+  actor(7,83-54*(1-step),211-abs(sin(step*PI*3))*6,130,film.line===1?nod:0);
+  actor(0,178,215+210*(1-reveal)-12*sin(PI*reveal),145,film.line===2?nod:0);
+  if(film.line===2)speechWaves(t,199,99);
+  winterSprite(g,'kozhin',shout?1:0,349+shake,216,height)
  }else{
+  winterBackdrop(g,0);
   actor(7,141-(1-step)*95,219-abs(sin(step*PI*4))*6,143,film.line===1?nod:0);
   actor(5,332,209,146,film.line===1?0:nod);
   winterSprite(g,'extras',11,240,221,63,128);
@@ -431,10 +437,13 @@ function holidayCast(id,x,y,height,pose,flip=false){
  winterSprite(g,'dance',id+pose*6,0,0,height);
  g.restore()
 }
+function windowStage(g){
+ winterBackdrop(g,2);
+ g.drawImage(winterImages.scenes,928,327,651,142,0,183,480,87)
+}
 function makePeace(t){
  const g=screen;
- winterBackdrop(g,2);
- g.drawImage(winterImages.scenes,928,327,651,142,0,183,480,87);
+ windowStage(g);
  if(t<5.5){
   const step=min(1,t/1.1),nod=3*sin(t*8);
   actor(7,93+58*step,213-abs(sin(step*3*PI))*6,155,t<2.8?.08+.035*sin(t*7):0);
@@ -494,8 +503,13 @@ function squareDance(t){
   winterSprite(g,'cast',6,0,-pulse*6,94);
   g.restore()
  }
+ // The dictator drops the cabbage and dances with the guests.
+ g.save();g.translate(240,219);
+ g.fillStyle='#160c2a99';g.beginPath();g.ellipse(0,0,34,5,0,0,PI*2);g.fill();
+ g.translate(0,-pulse*9);g.scale(floor(beats/2)%2?-1:1,1);
+ winterSprite(g,'kozhin',2,0,0,96);g.restore();
  // Alternate a staggered bar with a bar in unison.
- for(const [id,x,y,h] of [[4,39,224,101],[5,441,224,101],[3,112,231,107],[2,366,231,110],[0,195,246,122],[1,280,246,123]]){
+ for(const [id,x,y,h] of [[4,33,224,93],[5,446,224,92],[3,97,231,99],[2,382,231,101],[0,166,246,116],[1,312,246,115]]){
   const step=beats+(floor(beats/4)%2?0:id%3*.12);
   const move=floor(step)%4,leg=move%2;
   const lift=sin(PI*(step%1))**2*(leg?4:9);
@@ -551,7 +565,7 @@ function renderClip(dt){
  else if(f.id==='win'&&line===2)tone(1000,64,.55,.18,'sawtooth');else tone(490,730,.1,.05)
  }
  $('elapsed').style.width=100*t/length+'%';
- if(f.id==='igorSolo'||f.id==='igorDuo')return banquetScene(t,f.id==='igorDuo');
+ if(f.id==='igorSolo'||f.id==='kozhinDuo')return banquetScene(t,f.id==='kozhinDuo');
  if(f.id==='archiveInvite')return invitationScene(t);
  if(f.id==='newYear')return midnightScene(t);
  if(f.id==='blackout')return blackoutScene(t);

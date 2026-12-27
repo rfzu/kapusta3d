@@ -428,7 +428,7 @@ function cityEncore(dt){
  if(!city.encore){
   city.encore=true;clearTouch();keys.clear();showMap=false;
   $('boss').hidden=$('objective').hidden=$('compass').hidden=true;
-  $('message').hidden=false;say(!city.grinch?'Король повержен • Relax наш!':city.entrance==='duo'?'Воеслав • «Ребят, давайте мириться!»':'Игорь повержен!');
+  $('message').hidden=false;say(!city.grinch?'Король повержен • Relax наш!':city.entrance==='duo'?'Кожин • «Ладно, пусть заходит!»':'Игорь повержен!');
   tone(415,830,.42)
  }
  if(city.grinch){if(t>=.85)showClip(city.entrance==='duo'?'newYear':'archiveInvite')}

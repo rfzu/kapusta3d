@@ -1,5 +1,5 @@
 'use strict';
-// Episode IV. Four bosses, a single district and an optional companion.
+// Episode IV. Three district bosses and a final opponent chosen by the companion route.
 const grinchTitle='Эпизод 4 • Гринч',loftName='ЛОФТ';
 function resetEpisodeButtons(){
  document.querySelector('main').classList.toggle('winter',!!city?.grinch);
@@ -143,7 +143,7 @@ function startGrinch(saved){
  const boss=name=>objects.find(o=>o.name===name);
  Object.assign(city,snapshot.progress,{
   checkpoint:saved,voeslav:objects.find(o=>o.type==='voeslav'),
-  lina:boss('Лина'),ikonostas:boss('Иконостас'),gosha:boss('Гоша'),king:boss('Игорь')
+  lina:boss('Лина'),ikonostas:boss('Иконостас'),gosha:boss('Гоша'),king:boss(snapshot.progress.entrance==='duo'?'Кожин':'Игорь')
  });
  player.hp=player.maxHp;player.webUntil=0;
  if(player.weapon)player.ammo=max(player.ammo,48);
@@ -157,11 +157,11 @@ function saveGrinch(){
 function holidayMood(){
  if(city.entrance==='duo'&&(mode==='win'||film?.id==='newYear'&&film.time>=midnight))return '100%';
  const left=100-20*city.gifts/city.giftCount-15*city.bottles/city.bottleCount-(city.gosha.hp<=0?5:0)
-  -(city.voeslav.arrived?25:0)-(city.lina.hp<=0?10:0)-(city.burned?15:0)-(city.king?.hp<=0?(city.voeslav.arrived?10:35):0);
+  -(city.voeslav.arrived?25:0)-(city.lina.hp<=0?10:0)-(city.burned?15:0)-(city.king?.hp<=0?(city.entrance==='duo'?25:35):0);
  return Math.ceil(left)+'%'
 }
 function sabotage(o,drink=false,helper=null){
- if(!o.sabotage||(o.type==='fir'&&!city.entrance)||(helper&&o.type==='gift'))return;
+ if(!o.sabotage||(o.type==='fir'&&city.entrance!=='solo')||(helper&&o.type==='gift'))return;
  const type=o.type;
  o.sabotage=false;o.type='taken';o.hp=0;hit=.12;
  if(type==='fir'){
@@ -216,11 +216,15 @@ function enterBanquet(){
  // The companion may be a few steps behind after a dash.
  const v=city.voeslav;
  city.entrance=v.joined?'duo':'solo';
- if(v.joined)v.arrived=true;
- objects.find(o=>o.type==='fir').hp=1;
+ if(v.joined){
+  v.arrived=true;
+  city.king=holidayBoss('Кожин',54,22,108);
+  Object.assign(city.king,{kozhin:true,width:1.55,cool:2.1,active:true});
+  objects.push(city.king)
+ }else objects.find(o=>o.type==='fir').hp=1;
  showMap=false;dash=null;notice=0;
  saveGrinch();
- showClip(v.joined?'igorDuo':'igorSolo');
+ showClip(v.joined?'kozhinDuo':'igorSolo');
  return true
 }
 function checkBanquet(message){
@@ -330,41 +334,42 @@ function holidayWarning(o){
   return 'Пробки отскакивают от стен'
  }
  if(o.distractedUntil>clock)return 'Воеслав отвлекает • '+Math.ceil(o.distractedUntil-clock)+' с';
+ if(o.kozhin)return o.aim!==undefined?'Кочаны • Уйди в сторону!':o.second?'Капустный апокалипсис!':'Капустный диктатор';
  return o.cool<.55?'Уклоняйся!':o===city.king?loftName+' • Хозяин вечеринки':'Капустный залп'
 }
 function holidayAttack(o,dt,dx,dy,d){
  if(o===city.gosha)return goshaAttack(o,dt,dx,dy,d);
  if(o===city.ikonostas)return ikonostasAttack(o,dt,dx,dy,d);
- const igor=o===city.king;
+ const final=o===city.king;
  if(!visible(o)||d>14){o.cool=1.05;o.aim=undefined;return}
  o.active=true;
  const phase=o.hp<=o.maxHp/2;
  if(phase&&!o.second){
   o.second=true;
-  say(igor?'Игорь вызывает охрану!':'Лина • «Вы мне весь праздник испортили!»');
-  if(igor){
+  if(final){
    for(const y of [18.5,26.5])objects.push(cabbageGuard(51.5,y,'runner'));
-   if(city.entrance==='duo'){
+   if(o.kozhin){
     o.distractedUntil=clock+10;o.aim=undefined;o.cool=11.2;
     city.voeslav.talkingUntil=o.distractedUntil;
-    say('Воеслав • Игорь, слушай, я тут подумал…');notice=3;
+    say('Воеслав • Кожин, насчёт капусты…');notice=3;
     tone(370,950,.32,.11,'triangle');return
    }
-  }
+   say('Игорь вызывает охрану!')
+  }else say('Лина • «Вы мне весь праздник испортили!»')
  }
  if(o.cool>.55){
-  const speed=d>4?1.65:d<2?-1:0,side=sin(clock*2)*(igor?1.15:2.35);
+  const speed=d>4?1.65:d<2?-1:0,side=sin(clock*2)*(final?1.15:2.35);
   move(o,(dx*speed-dy*side)*dt/max(.1,d),(dy*speed+dx*side)*dt/max(.1,d));
  }else if(o.aim===undefined){
   o.aim=Math.atan2(dy,dx);tone(250,780,.42)
  }
  if(o.cool>0)return;
- const spread=igor?(phase?[-2,-1,0,1,2]:[-1,0,1]):(phase?[-1,0,1]:[0]);
+ const spread=final?(phase?[-2,-1,0,1,2]:[-1,0,1]):(phase?[-1,0,1]:[0]);
  for(const k of spread){
-  const a=o.aim+k*.18,speed=igor?5.8:4.7;
-  objects.push({type:'bullet',royal:igor,leaf:!igor,x:o.x,y:o.y,round:o.round,vx:cos(a)*speed,vy:sin(a)*speed})
+  const a=o.aim+k*(o.kozhin ? .26 : .18),speed=o.kozhin?5.2:final?5.8:4.7;
+  objects.push({type:'bullet',royal:final,leaf:!final,cabbage:o.kozhin,x:o.x,y:o.y,round:o.round,vx:cos(a)*speed,vy:sin(a)*speed})
  }
- o.round++;o.cool=igor?(phase?1.15:1.65):(phase?.92:1.3);o.aim=undefined;tone(140,32,.16)
+ o.round++;o.cool=final?(phase?1.15:1.65):(phase?.92:1.3);o.aim=undefined;tone(140,32,.16)
 }
 
 function grinchGoal(){
@@ -389,9 +394,10 @@ function grinchGoal(){
   if(type==='bottle')return {x,y,name:x>37?'Бар':'КБ',task:'Выпей или разбей'};
   return {x,y,name:'Лина',task:'Победи Лину'}
  }
- if(!city.entrance)return {x:48.5,y:22.5,name:'Зал',task:'Войди к Игорю'};
- if(!city.burned)return {x:54.5,y:19.5,name:'Ёлка',task:'Подожги ёлку • Огонь'};
- return {x:city.king.x,y:city.king.y,name:'Игорь',task:'Победи Игоря'}
+ if(!city.entrance)return {x:48.5,y:22.5,name:'Зал',task:city.voeslav.joined?'Войди в зал с Воеславом':'Войди к Игорю'};
+ if(!city.king)return {x:54.5,y:19.5,name:'Ёлка',task:'Подожги ёлку • Огонь'};
+ const boss=city.king;
+ return {x:boss.x,y:boss.y,name:boss.name,task:boss.kozhin?'Победи Кожина':'Победи Игоря'}
 }
 function guideGrinch(){
  if(!city.out&&player.x>=14){
@@ -430,7 +436,7 @@ function grinchResult(state){
  const duo=city.entrance==='duo',helped=city.voeslav.bottles;
  const title=duo?'00:00 • Новый год состоялся!':'00:00 • Одно непрочитанное';
  const epilogue=duo?'Все помирились. Миша включил музыку, и до утра на площади танцевали даже капустноголовые!':'Приглашение всё это время лежало в архиве. Новый год Миша встретил у Игоря.';
- $('episode').textContent=city.blackout?'Концовка • Опьянение':win?title:paused?'Гринч • Пауза':'Игорь спас Новый год';
+ $('episode').textContent=city.blackout?'Концовка • Опьянение':win?title:paused?'Гринч • Пауза':duo?'Кожин не пустил Воеслава':'Игорь спас Новый год';
  const stats=win&&duo?'\n\nПраздник • '+holidayMood()+'   ♥   Все свои':
   '\nПодарки '+city.gifts+'/'+city.giftCount+' • Выпито '+city.drinks+' • Разбито '+(city.bottles-city.drinks)+
   (helped?'\nВоеслав разбил бутылок • '+helped:'')+
@@ -541,6 +547,8 @@ function canInvite(){
 function inviteVoeslav(){
  if(!canInvite())return;
  const v=city.voeslav;
+ // Remove the tree now, even if the hall is already visible through the open door.
+ objects=objects.filter(o=>o.type!=='fir');
  v.joined=true;v.met=clock;v.line=0;v.speech=clock+5;
  $('invite').hidden=true;
  tone(370,880,.22,.11,'triangle');saveGrinch()

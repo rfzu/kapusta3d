@@ -4,7 +4,7 @@
 const winterImages={};
 function loadWinterArt(){
  const files={
-  dance:'art/grinch/dance.png',gosha:'art/grinch/gosha.png',ikonostas:'art/grinch/ikonostas.png',cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
+  kozhin:'art/grinch/kozhin.png',dance:'art/grinch/dance.png',gosha:'art/grinch/gosha.png',ikonostas:'art/grinch/ikonostas.png',cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
   extras:'art/grinch/extras.png',walls:'art/grinch/walls.png',scenes:'art/grinch/scenes.png'
  };
  return Promise.all(Object.entries(files).map(([name,src])=>new Promise((resolve,reject)=>{
@@ -13,6 +13,7 @@ function loadWinterArt(){
  })))
 }
 const winterFrames={
+ kozhin:[[0,0,724,712],[724,0,724,712],[1448,0,724,712]],
  // Misha, Igor, Voeslav, Lina, Gosha, Ikonostas. Point up, then clap or step.
  dance:[
   [14,0,269,437],[284,0,322,437],[607,0,262,437],[870,0,322,437],[1193,0,272,437],[1479,0,287,437],
@@ -100,16 +101,19 @@ function giftPile(){
 function winterCharacter(o,z){
  if(o===city.gosha)return drawGosha(o);
  if(o===city.ikonostas)return drawIkonostas(o);
- const boss=o.type==='host',igor=o===city.king,runner=o.kind==='runner',shooter=o.kind==='gunner';
+ const boss=o.type==='host',final=o===city.king,runner=o.kind==='runner',shooter=o.kind==='gunner';
  const talking=o.distractedUntil>clock;
  const striking=!talking&&o.cool>.6&&z<1.2;
- const frame=boss?(igor?2:1):runner?5:shooter?6:striking?7:4;
+ const frame=boss?(final?2:1):runner?5:shooter?6:striking?7:4;
  const bounce=talking?0:abs(sin(clock*(runner?13:7)+o.x))*(runner?5:2);
- const size=boss?104:runner?78:89;
- if(boss&&o.aim!==undefined||o.flare>clock)halo(0,-54,53,igor?'#ff602a':'#76cdff',ctx);
+ // Keep the crown and face clear of the health bar on wide phone screens.
+ const size=o.kozhin?(touchUI?101:114):boss?104:runner?78:89;
+ if(o.kozhin&&o.aim!==undefined)halo(-size*.24,-size*.7,46,'#b7ff3a',ctx);
+ else if(boss&&o.aim!==undefined||o.flare>clock)halo(0,-54,53,final?'#ff602a':'#76cdff',ctx);
  if(o.flash>0)ctx.filter='brightness(2.6)';
  else if(boss&&o.second)ctx.filter='saturate(1.38) brightness(1.12)';
- winterSprite(ctx,'cast',frame,0,-bounce,size);
+ if(o.kozhin)winterSprite(ctx,'kozhin',o.aim!==undefined?1:0,0,-bounce,size);
+ else winterSprite(ctx,'cast',frame,0,-bounce,size);
  ctx.filter='none';
  if(!boss&&o.hp<o.maxHp){
   box(ctx,'#250614',-15,-size-8,30,3);box(ctx,'#ff5770',-15,-size-8,30*o.hp/o.maxHp,3)
@@ -226,7 +230,17 @@ function winterObject(o,z){
    const progress=min(1,(clock-o.fired)/o.flight);
    openWeb(ctx,0,-84+36*progress,23);return
   }
-  ctx.translate(0,-48);ctx.rotate(clock*5);
+  ctx.translate(0,-48);
+  if(o.cabbage){
+   ctx.rotate(.26*sin(clock*9));
+   halo(0,0,23,'#c7ff35',ctx);
+   winterSprite(ctx,'props',4,0,11,22);
+   box(ctx,'#7c0717',-2,-9,4,20);box(ctx,'#f53124',-1,-9,2,19);
+   // Use the bow from the cabbage in the king's hand.
+   ctx.drawImage(winterImages.kozhin,839,127,162,72,-9,-13,18,8);
+   return
+  }
+  ctx.rotate(clock*5);
   halo(0,0,21,o.leaf?'#5adfff':'#ffb43f',ctx);
   const size=o.royal?20:o.leaf?18:13;
   winterSprite(ctx,'extras',o.leaf?9:o.royal?8:10,0,size/2,size);
