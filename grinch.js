@@ -4,6 +4,7 @@ const grinchTitle='Эпизод 4 • Гринч';
 function resetEpisodeButtons(){
  document.querySelector('main').classList.toggle('winter',!!city?.grinch);
  $('eveClock').hidden=true;
+ $('replayNewYear').hidden=true;
  $('cityButton').textContent=cityTitle;
  $('grinchButton').textContent=grinchTitle
 }
@@ -151,6 +152,7 @@ function saveGrinch(){
  city.checkpoint=structuredClone({level,player,clock,progress,objects:objects.filter(o=>o.type!=='bullet')})
 }
 function holidayMood(){
+ if(city.entrance==='duo'&&(mode==='win'||film?.id==='newYear'&&film.time>=midnight))return '100%';
  const left=100-20*city.gifts/city.giftCount-15*city.bottles/city.bottleCount-(city.gosha.hp<=0?5:0)
   -(city.voeslav.arrived?25:0)-(city.lina.hp<=0?10:0)-(city.burned?15:0)-(city.king?.hp<=0?(city.voeslav.arrived?10:35):0);
  return Math.ceil(left)+'%'
@@ -423,15 +425,23 @@ function grinchResult(state){
  $('eveClock').hidden=true;
  const win=state==='win',paused=state==='paused';
  const duo=city.entrance==='duo',helped=city.voeslav.bottles;
- const title=duo?'23:59:59 • Вечное 31-е':'00:00 • Одно непрочитанное';
- const epilogue=duo?'Пока Воеслав объясняет, куранты ждут. Завтра снова 31 декабря.':'Приглашение всё это время лежало в архиве. Новый год Миша встретил у Игоря.';
+ const title=duo?'00:00 • Новый год состоялся!':'00:00 • Одно непрочитанное';
+ const epilogue=duo?'Все помирились. Миша включил музыку, и до утра на площади танцевали даже капустноголовые!':'Приглашение всё это время лежало в архиве. Новый год Миша встретил у Игоря.';
  $('episode').textContent=city.blackout?'Концовка • Опьянение':win?title:paused?'Гринч • Пауза':'Игорь спас Новый год';
- $('story').textContent=(city.blackout?'3 января. Миша проспал Новый год. Три бутылки подряд и ни листа капусты.':win?epilogue:paused?grinchGoal().task:'Ещё одна попытка?')+
+ const stats=win&&duo?'\n\nПраздник • '+holidayMood()+'   ♥   Все свои':
   '\nПодарки '+city.gifts+'/'+city.giftCount+' • Выпито '+city.drinks+' • Разбито '+(city.bottles-city.drinks)+
   (helped?'\nВоеслав разбил бутылок • '+helped:'')+
   '\nВрагов побеждено '+player.kills+' • Время '+floor(clock/60)+':'+String(floor(clock%60)).padStart(2,'0');
+ $('story').textContent=(city.blackout?'3 января. Миша проспал Новый год. Три бутылки подряд и ни листа капусты.':win?epilogue:paused?grinchGoal().task:'Ещё одна попытка?')+stats;
  $('grinchButton').textContent=state==='lost'&&city.checkpoint?'С контрольной точки':paused?'Заново • Эпизод 4':grinchTitle;
- if(!paused)$('grinchButton').focus()
+ const replay=$('replayNewYear');
+ replay.hidden=!(win&&duo);
+ if(!replay.hidden){
+  // A full group shot even when the player skipped the countdown.
+  midnightScene(midnight+2.25);
+  replay.querySelector('canvas').getContext('2d').drawImage(screen.canvas,0,0);
+  replay.focus()
+ }else if(!paused)$('grinchButton').focus()
 }
 function blackoutScene(t){
  const g=screen;

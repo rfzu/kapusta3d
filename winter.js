@@ -4,7 +4,7 @@
 const winterImages={};
 function loadWinterArt(){
  const files={
-  gosha:'art/grinch/gosha.png',ikonostas:'art/grinch/ikonostas.png',cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
+  dance:'art/grinch/dance.png',gosha:'art/grinch/gosha.png',ikonostas:'art/grinch/ikonostas.png',cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
   extras:'art/grinch/extras.png',walls:'art/grinch/walls.png',scenes:'art/grinch/scenes.png'
  };
  return Promise.all(Object.entries(files).map(([name,src])=>new Promise((resolve,reject)=>{
@@ -13,6 +13,11 @@ function loadWinterArt(){
  })))
 }
 const winterFrames={
+ // Misha, Igor, Voeslav, Lina, Gosha, Ikonostas. Point up, then clap or step.
+ dance:[
+  [14,0,269,437],[284,0,322,437],[607,0,262,437],[870,0,322,437],[1193,0,272,437],[1479,0,287,437],
+  [14,454,255,427],[271,454,332,427],[605,454,265,427],[871,454,326,427],[1198,454,280,427],[1479,454,284,427]
+ ],
  decor:[[30,5,450,460],[516,144,504,209],[1050,49,460,380],[52,470,423,544],[540,468,440,543],[1080,465,390,525]],
  cast:[
   [98,0,298,442],[500,0,325,444],[888,0,412,444],[1390,0,320,445],

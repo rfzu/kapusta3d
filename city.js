@@ -428,10 +428,10 @@ function cityEncore(dt){
  if(!city.encore){
   city.encore=true;clearTouch();keys.clear();showMap=false;
   $('boss').hidden=$('objective').hidden=$('compass').hidden=true;
-  $('message').hidden=false;say(city.grinch?'Игорь повержен!':'Король повержен • Relax наш!');
+  $('message').hidden=false;say(!city.grinch?'Король повержен • Relax наш!':city.entrance==='duo'?'Воеслав • «Ребят, давайте мириться!»':'Игорь повержен!');
   tone(415,830,.42)
  }
- if(city.grinch){if(t>=.85)showClip(city.entrance==='duo'?'eternalEve':'archiveInvite')}
+ if(city.grinch){if(t>=.85)showClip(city.entrance==='duo'?'newYear':'archiveInvite')}
  else if(t>=1.2)showClip('relax')
 }
 function cityResult(state){

@@ -22,6 +22,9 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 #audioButtons button{padding:.45em .7em}
 #cinema{position:absolute;inset:0;background:#040519;z-index:3;display:grid;place-items:center;overflow:hidden}
 #film{width:min(100vw,177.78dvh);height:auto;transform:translateY(-4%)}
+#cinema.newYear #film{width:min(100vw,177.78dvh);transform:none}
+#cinema.newYear #speech{min-height:0}
+#cinema.newYear.dancing #speech{display:none}
 #speech{position:absolute;bottom:3%;width:min(93%,900px);padding:1.6vmin 2vmin;min-height:16%;background:#050819f5;border:2px solid #7985ae;box-shadow:0 4px #010416;text-align:center;font-size:clamp(16px,3.3vmin,32px);line-height:1.25}
 #speaker,#chapter{font:bold clamp(12px,2.4vmin,22px) Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:#bbff53}
 #speaker{display:block;color:#ffcf53;margin-bottom:.3em}
@@ -74,6 +77,18 @@ main.winter #touch button,main.winter #stick{border-color:#ffdfa8bc;background:#
 main.winter #touch button.pressed{background:#b33432ba}
 main.winter :is(#speech,#skip,#chapter){background:#160c20f5;border:2px solid #ce9045}
 main.winter #elapsed{background:#ffcf53}
+#replayNewYear{padding:7px;background:#ffe8b6;color:#571424;border:2px solid #fff4d2;box-shadow:0 6px 12px #08051db0;transform:rotate(2deg);width:min(38vw,60vh);font-size:clamp(12px,1.3vw,20px)}
+#replayNewYear canvas{width:100%;height:auto;margin-bottom:.5em}
+#menu:has(#replayNewYear:not([hidden])) :is(h1,#controls){display:none}
+#menu:has(#replayNewYear:not([hidden])) #episode{font-size:clamp(16px,2.1cqw,42px)}
+@media(min-aspect-ratio:5/4){
+ main.winter #menu:has(#replayNewYear:not([hidden])){align-items:flex-start;text-align:left;padding-left:5%;padding-top:2vh}
+ #replayNewYear{position:absolute;right:5%;top:20%}
+ #menu:has(#replayNewYear:not([hidden])) :is(#story,#modes){max-width:48vw}
+}
+@media(max-aspect-ratio:5/4){
+ #replayNewYear{width:min(84vw,48vh);margin-bottom:3vh}
+}
 main.winter #menu{background:linear-gradient(90deg,#0e091ce8,#170b1ec7 50%,#19071d38)}
 main.winter #episode{color:#ffda8b;text-shadow:1px 2px #1f0a14}
 main.winter #grinchButton{background:#761c28;color:#fff4cd;border-color:#ffc469}
@@ -100,6 +115,7 @@ main.winter #grinchButton{background:#761c28;color:#fff4cd;border-color:#ffc469}
 <section id="menu" class="titleScreen"><div id="episode">Капустайн 3Д • Выбор эпизода</div>
 <h1><span>КАПУСТАЙН</span> <i>3Д</i></h1>
 <p id="story">Выбери приключение Миши. В «Гринче» сорви вечеринку, на которую Игорь тебя не позвал.</p>
+<button id="replayNewYear" hidden><canvas width="480" height="270" aria-hidden="true"></canvas>▶ Ещё разок!</button>
 <div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Древо Сфирот</button><button id="cityButton" disabled>Эпизод 3 • Ночной город</button><button id="grinchButton" disabled>Эпизод 4 • Гринч</button><button id="retryTree" hidden>Повторить сферу</button></div>
 <div id="touchOptions" hidden>
 <label for="turnSpeed">Чувствительность <output id="turnValue" for="turnSpeed"></output></label>

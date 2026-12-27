@@ -13,7 +13,7 @@ walk = """([route,stop])=>{
    if(mode==='movie'&&film.id!=='blackout'){
      seen.push(film.id);
      if(seen.length>2)throw Error('repeated scene');
-     if(route==='door')break;
+     if(route==='door'||film.id==='newYear')break;
      while(film)renderClip(.25);
      continue
    }
@@ -121,7 +121,7 @@ with sync_playwright() as pw:
         print(file,result[0],result[1][-1])
         assert result[0]=='win' and result[6]==['igorSolo','archiveInvite'],result
         assert page.evaluate("""city.burned && city.gosha.hp===0 && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='0%' &&
-              city.gifts===4 && city.bottles===8 && player.weapon===3 && !city.voeslav.arrived &&
+              $('replayNewYear').hidden && city.gifts===4 && city.bottles===8 && player.weapon===3 && !city.voeslav.arrived &&
               !city.king.distractedUntil && !city.voeslav.joined && city.entrance==='solo' &&
               $('episode').textContent.includes('Одно непрочитанное')""")
         page.click('#cityButton')
@@ -180,12 +180,30 @@ with sync_playwright() as pw:
         assert page.evaluate("city.entrance==='duo' && city.voeslav.arrived && !canInvite()")
         duo=page.evaluate(walk,['duo',False])
         print(file,'duo',duo[0],duo[1][-1])
-        assert duo[0]=='win' and duo[6]==['eternalEve'],duo
-        assert page.evaluate("""city.burned && city.gosha.hp===0 && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='0%' &&
+        assert duo[0]=='movie' and duo[6]==['newYear'],duo
+        assert page.evaluate("""()=>{
+          renderClip(5.9-film.time);
+          if($('caption').textContent!=='Мир!'||holidayMood()!=='0%')return false;
+          renderClip(midnight-.5-film.time);
+          if($('caption').textContent!=='Один!')return false;
+          renderClip(.6);
+          if(holidayMood()!=='100%'||!$('cinema').classList.contains('dancing'))return false;
+          while(film)renderClip(.125);
+          return mode==='win'&&!$('replayNewYear').hidden
+        }""")
+        assert page.evaluate("""city.burned && city.gosha.hp===0 && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='100%' &&
               city.gifts===4 && city.bottles===8 && city.voeslav.arrived && city.king.distractedUntil>0 &&
               city.voeslav.joined && city.checkpoint.objects.some(o=>o.arrived) &&
-              $('episode').textContent.includes('Вечное 31-е')""")
+              $('episode').textContent.includes('Новый год состоялся') && $('story').textContent.includes('Все помирились')""")
+        page.click('#replayNewYear')
+        assert page.evaluate("mode==='movie' && film.id==='newYear' && !$('cinema').classList.contains('dancing')")
+        if mobile:
+            page.tap('#skip')
+        else:
+            page.keyboard.press('Enter')
+        assert page.evaluate("mode==='win' && holidayMood()==='100%' && !$('menu').hidden")
         page.click('#grinchButton')
+        assert page.evaluate("$('replayNewYear').hidden && !$('cinema').classList.contains('newYear')")
         # A retry starts at the shop encounter, with the live boss linked to the saved actor.
         assert page.evaluate("""()=>{
           objects=objects.filter(o=>o.type!=='cabbage');

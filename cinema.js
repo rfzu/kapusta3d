@@ -32,7 +32,7 @@ function soundtrack(){
  if(!audio)return;
  const name=!musicOn||document.hidden?'':mode==='movie'?(
   film.id==='summit'?(film.time<9.5?'summit':'disco'):
-  film.id==='eternalEve'?'disco':
+  film.id==='newYear'?(film.time<midnight-3?'home':film.time<midnight?'':'disco'):
   film.id==='archiveInvite'?(film.time<6.2?'home':'disco'):
   film.id==='relax'?(film.time<2.6?'skit':'disco'):
   film.id==='svdWin'?'metal':film.id==='kbWin'?'kb':film.id==='gymWin'?'gym':
@@ -129,6 +129,7 @@ function toggleMusic(){
 $('music').onclick=toggleMusic;
 musicButton();
 
+const midnight=12;
 const clips={
  igorSolo:['Узкий круг • Список гостей',7.9,[
  [0,'Игорь','Миш, я же просил без громкой музыки!'],
@@ -147,12 +148,15 @@ const clips={
  [6.2,'Миша Дискотека','С Новым годом, Игорь! А у тебя клей есть?'],
  [9,'Игорь','Миш, ёлку уже не склеишь.']
  ]],
- eternalEve:['Финал • Вечное 31-е',11.4,[
- [0,'Воеслав','Так вот, первый кочан…'],
- [2.4,'Миша Дискотека','Воеслав, ты что, время остановил?!'],
- [5.2,'Воеслав','Я же попросил минутку.'],
- [7.6,'Игорь','Это было три дня назад.'],
- [9.5,'Миша Дискотека','С наступающим!']
+ newYear:['Финал • Все свои',midnight+16*60/scores.disco[0],[
+ [0,'Миша Дискотека','Простите, ребят. Я думал, меня не позвали.'],
+ [2.8,'Игорь','Миш, я тебя с пятнадцатого жду! Мир?'],
+ [5.5,'Все хором','Мир!'],
+ [6.8,'Воеслав','Все на площадь! Капуста, вы тоже!'],
+ [midnight-3,'Все хором','Три!'],
+ [midnight-2,'Все хором','Два!'],
+ [midnight-1,'Все хором','Один!'],
+ [midnight,'Все хором','С Новым годом!']
  ]],
  blackout:['Концовка • Опьянение',8,[
  [0,'Миша Дискотека','Третья. А капуста где?'],
@@ -207,9 +211,10 @@ function showClip(id){
  mode='movie';keys.clear();drag=null;
  film={id,time:0,line:-1};
  $('cinema').hidden=false;$('eveClock').hidden=true;
+ $('cinema').classList.toggle('newYear',id==='newYear');
  $('chapter').textContent=clips[id][0];
  $('skip').textContent=matchMedia('(pointer:coarse)').matches?'Пропустить ▶':'Enter • Пропустить ▶';
- if(['win','summit','relax','blackout','archiveInvite','eternalEve'].includes(id)){
+ if(['win','summit','relax','blackout','archiveInvite','newYear'].includes(id)){
   document.exitPointerLock?.();
   for(const el of ['boss','objective','compass','message','touch'])$(el).hidden=true
  }
@@ -220,12 +225,17 @@ function endClip(){
  clearTouch();
  const ending=film.id;
  film=null;$('cinema').hidden=true;keys.clear();
+ $('cinema').classList.remove('newYear','dancing');
  if(ending==='blackout')finish('lost');
  else if(ending==='summit')finishAscent();
- else if(['win','relax','archiveInvite','eternalEve'].includes(ending))finish('win');
+ else if(['win','relax','archiveInvite','newYear'].includes(ending))finish('win');
  else{mode='playing';if(!document.hasFocus())finish('paused')}
 }
 $('skip').onclick=endClip;
+$('replayNewYear').onclick=()=>{
+ $('menu').hidden=true;
+ showClip('newYear')
+};
 function imageAt(img,x,y,width,height,angle=0,source=[0,0,img.width,img.height]){
  screen.save();screen.translate(Math.round(x),Math.round(y));screen.rotate(angle);
  screen.drawImage(img,...source,-width/2,-height,width,height);screen.restore()
@@ -383,22 +393,118 @@ function invitationScene(t){
  }
  g.restore()
 }
-function midnightScene(t){
+// The last three seconds share the tower clock with the fireworks shot.
+function holidayCast(id,x,y,height,pose,flip=false){
  const g=screen;
- g.save();winterBackdrop(g,3);
- // The second hand tries to cross midnight and springs back each second.
- const kick=sin(PI*(t%1))**8;
- g.save();g.translate(240,91);g.rotate((kick*.9-1)*PI/30);
- box(g,'#a0172c',-1,-23,2,28);g.restore();
- box(g,'#eeb64e',190,125,135,39);box(g,'#350e1b',192,127,131,35);
- filmText('23:59:59',257,153,25,'#ffec9e');
- actor(7,83,216,119,film.line===1||film.line===4?.06*sin(t*7):0);
- actor(5,371,218,122,.16+.03*sin(t*4));
- const x=142+min(1,t/2)*7;
- actor(0,x,230,123,.045*sin(t*9));
- if(film.line===0||film.line===2)speechWaves(t,x+16,107);
- if(t>7.6)filmText('31 ДЕКАБРЯ',252,190,16);
- filmSnow(t);g.restore()
+ g.save();g.translate(Math.round(x),Math.round(y));
+ if(flip)g.scale(-1,1);
+ winterSprite(g,'dance',id+pose*6,0,0,height);
+ g.restore()
+}
+function makePeace(t){
+ const g=screen;
+ winterBackdrop(g,2);
+ g.drawImage(winterImages.scenes,928,327,651,142,0,183,480,87);
+ if(t<5.5){
+  const step=min(1,t/1.1),nod=3*sin(t*8);
+  actor(7,93+58*step,213-abs(sin(step*3*PI))*6,155,t<2.8?.08+.035*sin(t*7):0);
+  holidayCast(1,326,213+(t>=2.8?nod:0),156,1,true);
+  winterSprite(g,'props',9,239,213,65);
+  return
+ }
+ const cheer=t-5.5;
+ for(const [id,x,h] of [[4,38,98],[5,421,101],[3,108,114],[0,185,120],[1,308,122],[2,244,106]]){
+  const speaking=id===2&&t>=6.8;
+  const jump=max(0,sin(min(1,cheer*1.6)*PI))*13;
+  const y=(id===2?214:203)-jump-(speaking?3*sin(10*t):0);
+  holidayCast(id,x,y,h,speaking?0:1,x>240)
+ }
+ if(t<6.8){
+  const r=min(1,cheer*3);
+  halo(240,67,25*r,'#ff8366');
+  filmText('♥',240,78,Math.round(30*r)+1,'#ff455c')
+ }else speechWaves(t,263,130)
+}
+function partySky(t){
+ const g=screen;
+ for(let i=0;i<4;i++){
+  const age=t-[0,.18,.84,1.22][i];
+  if(age<0)continue;
+  const cycle=floor(age/2),u=age%2;
+  if(u>1.55)continue;
+  const x=[102,387,40,444][i]+sin(7*cycle+i)*18,y=66+sin(5*cycle+i)*20;
+  const color=palette[(cycle+i*2)%palette.length];
+  g.globalAlpha=1-u/1.55;
+  halo(x,y,48*(1-u/1.55),color);
+  for(let n=0;n<32;n++){
+   const a=n*PI/16,r=(1-Math.exp(-3.3*u))*(n%2?34:53);
+   for(let j=0;j<4;j++){
+    const trail=r*(1-j*.07);
+    box(g,j?color:'#fffbe5',floor(x+cos(a)*trail),floor(y+sin(a)*trail+22*u*u-j),2,2)
+   }
+  }
+ }
+ g.globalAlpha=1
+}
+function squareDance(t){
+ const g=screen,beats=t*scores.disco[0]/60,pulse=sin(PI*(beats%1));
+ // A lit dance floor laid over the snowy paving.
+ for(let row=0;row<5;row++){
+  const y=188+row*(row+7),dy=8+2*row,w=36+row*5;
+  for(let i=-6;i<6;i++){
+   const x=240+i*w;
+   g.fillStyle=palette[(abs(i)+row+floor(beats/2))%5]+'74';
+   g.beginPath();g.moveTo(x,y);g.lineTo(x+w-1,y);
+   g.lineTo(x+w+5*(i+1)-1,y+dy-1);g.lineTo(x+5*i,y+dy-1);g.closePath();g.fill()
+  }
+ }
+ for(const x of [78,402]){
+  g.save();g.translate(x,198);g.rotate(sin(beats*PI)*.12);
+  if(x>240)g.scale(-1,1);
+  winterSprite(g,'cast',6,0,-pulse*6,94);
+  g.restore()
+ }
+ // Alternate a staggered bar with a bar in unison.
+ for(const [id,x,y,h] of [[4,39,224,101],[5,441,224,101],[3,112,231,107],[2,366,231,110],[0,195,246,122],[1,280,246,123]]){
+  const step=beats+(floor(beats/4)%2?0:id%3*.12);
+  const move=floor(step)%4,leg=move%2;
+  const lift=sin(PI*(step%1))**2*(leg?4:9);
+  const side=x+sin(step*PI/2)*4;
+  g.fillStyle='#160c2a99';g.beginPath();g.ellipse(side,y,30,5,0,0,PI*2);g.fill();
+  holidayCast(id,side,y-lift,h,leg,(x>240)!==(move>=2))
+ }
+ for(let i=0;i<100;i++){
+  const y=(i*67+t*(66+i%11*4))%320-36;
+  if(y>t*115)continue;
+  const x=(i*163+sin(t*3+i)*16+480)%480;
+  box(g,palette[i%5],floor(x),floor(y),sin(t*10+i)>0?3:1,3)
+ }
+}
+function midnightScene(t){
+ const g=screen,party=t-midnight;
+ g.save();
+ if(party< -3){makePeace(t);g.restore();return}
+ const zoom=1+1.5*(1-min(1,max(0,party-.6)/.7))**3;
+ g.translate(240,90+(zoom-1)*11);g.scale(zoom,zoom);g.translate(-240,-90);
+ winterBackdrop(g,3);
+ if(party<0){
+  g.save();g.translate(241,91);g.rotate(party*PI/30);
+  box(g,'#99142b',-.5,-22,1,25);g.restore();
+ }else{
+  partySky(party);
+  if(party>=.75)squareDance(party)
+ }
+ g.restore();
+ filmSnow(t);
+ if(party<.75){
+  box(g,'#ffcd76',163,171,154,36);box(g,'#350e1b',165,173,150,32);
+  filmText(party<0?'23:59:'+floor(60+party):'00:00:00',240,198,25,'#ffec9e')
+ }else{
+  g.save();g.font='900 21px Arial';g.textAlign='center';
+  g.strokeStyle='#490b22';g.lineJoin='round';g.lineWidth=4;
+  g.strokeText('С НОВЫМ ГОДОМ!',240,53);
+  filmText('С НОВЫМ ГОДОМ!',240,53,21,'#ffe175');g.restore()
+ }
 }
 function renderClip(dt){
  const f=film;f.time+=dt;
@@ -408,12 +514,16 @@ function renderClip(dt){
  if(f.line!==line){
  f.line=line;
  $('speaker').textContent=lines[line][1];$('caption').textContent=lines[line][2];
- if(f.id==='win'&&line===2)tone(1000,64,.55,.18,'sawtooth');else tone(490,730,.1,.05)
+ if(f.id==='newYear'&&t>=midnight){
+  $('cinema').classList.add('dancing');
+  tone(523,520,2,.16,'sine');tone(1060,1051,1.3,.08,'sine')
+ }else if(f.id==='newYear'&&t>=midnight-3)tone(950,760,.17,.1,'triangle');
+ else if(f.id==='win'&&line===2)tone(1000,64,.55,.18,'sawtooth');else tone(490,730,.1,.05)
  }
  $('elapsed').style.width=100*t/length+'%';
  if(f.id==='igorSolo'||f.id==='igorDuo')return banquetScene(t,f.id==='igorDuo');
  if(f.id==='archiveInvite')return invitationScene(t);
- if(f.id==='eternalEve')return midnightScene(t);
+ if(f.id==='newYear')return midnightScene(t);
  if(f.id==='blackout')return blackoutScene(t);
  if(f.id==='summit')return summitScene(t);
  if(f.id==='relax')return relaxScene(t);
