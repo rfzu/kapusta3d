@@ -1,6 +1,6 @@
 'use strict';
 // Episode IV. Four bosses, a single district and an optional companion.
-const grinchTitle='Эпизод 4 • Гринч';
+const grinchTitle='Эпизод 4 • Гринч',loftName='ЛОФТ';
 function resetEpisodeButtons(){
  document.querySelector('main').classList.toggle('winter',!!city?.grinch);
  $('eveClock').hidden=true;
@@ -10,7 +10,7 @@ function resetEpisodeButtons(){
 }
 function buildGrinch(){
  const {rows,cells,at,block,room,door,floorArea,prop,put}=cityGrid();
- const labels=[[7,5,'ГАРАЖИ'],[7,20,'ДОМ'],[24,4,'ПОДАРКИ'],[24,37,'КБ'],[49,13,'УЗКИЙ КРУГ'],[43,34,'БАР'],[25,21,'ЯРМАРКА']];
+ const labels=[[7,5,'ГАРАЖИ'],[7,20,'ДОМ'],[24,4,'ПОДАРКИ'],[24,37,'КБ'],[49,13,loftName],[43,34,'БАР'],[25,21,'ЯРМАРКА']];
  block(0,0,59,0,'panel',4);block(0,45,59,45,'panel',4);
  block(0,1,1,44,'brick',3);block(59,1,59,44,'fence');
  block(2,1,11,13,'panel',5);block(2,31,11,44,'brick',3);
@@ -100,7 +100,8 @@ function buildGrinch(){
   at(37,y).inside='window'
  }
  at(58,22).inside='clock';
- put('weapon',38,22,3);put('m',45,18);put('m',55,24);put('weapon',48,22,3);
+ put('m',45,18);put('m',55,24);
+ put('weapon',51,21,3);
  // Keep the tree out of the firing line until the entrance scene.
  target('fir',54,19);
  for(const [kind,points] of [
@@ -329,7 +330,7 @@ function holidayWarning(o){
   return 'Пробки отскакивают от стен'
  }
  if(o.distractedUntil>clock)return 'Воеслав отвлекает • '+Math.ceil(o.distractedUntil-clock)+' с';
- return o.cool<.55?'Уклоняйся!':o===city.king?'Хозяин «Узкого круга»':'Капустный залп'
+ return o.cool<.55?'Уклоняйся!':o===city.king?loftName+' • Хозяин вечеринки':'Капустный залп'
 }
 function holidayAttack(o,dt,dx,dy,d){
  if(o===city.gosha)return goshaAttack(o,dt,dx,dy,d);

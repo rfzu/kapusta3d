@@ -3420,8 +3420,11 @@ function mansionSign(){
  for(let i=0;i<3;i++)g.drawImage(winterWall(i===1?0:1),i*128,0);
  for(let i=0;i<4;i++)winterSprite(g,'decor',1,46+98*i,126,56,141);
  r('#2d0b17',78,71,228,48);r('#ecaa49',81,74,222,42);r('#56101c',84,77,216,36);
- g.font='900 27px Georgia';g.textAlign='center';g.fillStyle='#ffde94';
- g.fillText('УЗКИЙ КРУГ',192,105,203);
+ g.font='900 30px Georgia';g.textAlign='center';g.fillStyle='#ffde94';
+ g.fillText(loftName,192,106,140);
+ for(const x of [112,272]){
+  r('#ecaa49',x-8,94,17,3);r('#ecaa49',x-1,87,3,17);r('#ffedac',x-3,92,7,7)
+ }
  return [0,1,2].map(i=>{
   const tile=cityPainter();
   tile.g.drawImage(image,-128*i,0);
@@ -3438,7 +3441,7 @@ function winterFacades(cell,x,y){
   if(x===47)plaque='БАНКЕТНЫЙ ЗАЛ';
   else if(home)plaque='ВО ДВОР';
   else if(shop)plaque='КБ';
-  else if(x===42)plaque=y===34?'БАР':'УЗКИЙ КРУГ';
+  else if(x===42)plaque=y===34?'БАР':loftName;
   else if(gifts)plaque='ПОДАРКИ';
   else if(!mansion)plaque='ГАРАЖИ';
   inside=outside=3
@@ -3649,7 +3652,7 @@ function winterMapMarker(o,scale){
 
 </script><script>'use strict';
 // Episode IV. Four bosses, a single district and an optional companion.
-const grinchTitle='Эпизод 4 • Гринч';
+const grinchTitle='Эпизод 4 • Гринч',loftName='ЛОФТ';
 function resetEpisodeButtons(){
  document.querySelector('main').classList.toggle('winter',!!city?.grinch);
  $('eveClock').hidden=true;
@@ -3659,7 +3662,7 @@ function resetEpisodeButtons(){
 }
 function buildGrinch(){
  const {rows,cells,at,block,room,door,floorArea,prop,put}=cityGrid();
- const labels=[[7,5,'ГАРАЖИ'],[7,20,'ДОМ'],[24,4,'ПОДАРКИ'],[24,37,'КБ'],[49,13,'УЗКИЙ КРУГ'],[43,34,'БАР'],[25,21,'ЯРМАРКА']];
+ const labels=[[7,5,'ГАРАЖИ'],[7,20,'ДОМ'],[24,4,'ПОДАРКИ'],[24,37,'КБ'],[49,13,loftName],[43,34,'БАР'],[25,21,'ЯРМАРКА']];
  block(0,0,59,0,'panel',4);block(0,45,59,45,'panel',4);
  block(0,1,1,44,'brick',3);block(59,1,59,44,'fence');
  block(2,1,11,13,'panel',5);block(2,31,11,44,'brick',3);
@@ -3749,7 +3752,8 @@ function buildGrinch(){
   at(37,y).inside='window'
  }
  at(58,22).inside='clock';
- put('weapon',38,22,3);put('m',45,18);put('m',55,24);put('weapon',48,22,3);
+ put('m',45,18);put('m',55,24);
+ put('weapon',51,21,3);
  // Keep the tree out of the firing line until the entrance scene.
  target('fir',54,19);
  for(const [kind,points] of [
@@ -3978,7 +3982,7 @@ function holidayWarning(o){
   return 'Пробки отскакивают от стен'
  }
  if(o.distractedUntil>clock)return 'Воеслав отвлекает • '+Math.ceil(o.distractedUntil-clock)+' с';
- return o.cool<.55?'Уклоняйся!':o===city.king?'Хозяин «Узкого круга»':'Капустный залп'
+ return o.cool<.55?'Уклоняйся!':o===city.king?loftName+' • Хозяин вечеринки':'Капустный залп'
 }
 function holidayAttack(o,dt,dx,dy,d){
  if(o===city.gosha)return goshaAttack(o,dt,dx,dy,d);
@@ -5460,12 +5464,12 @@ $('music').onclick=toggleMusic;
 musicButton();
 
 const clips={
- igorSolo:['Узкий круг • Список гостей',7.9,[
+ igorSolo:[loftName+' • Список гостей',7.9,[
  [0,'Игорь','Миш, я же просил без громкой музыки!'],
  [2.4,'Миша Дискотека','Когда ты просил?! Ты меня даже не позвал!'],
  [5.2,'Игорь','Ты сообщения хоть иногда читаешь?']
  ]],
- igorDuo:['Узкий круг • Плюс один',8.4,[
+ igorDuo:[loftName+' • Плюс один',8.4,[
  [0,'Игорь','Миш, ты зачем притащил вторую колонку?!'],
  [2.7,'Миша Дискотека','Это Воеслав. Он и без розетки работает.'],
  [5,'Воеслав','Игорь, есть минутка?'],

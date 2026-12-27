@@ -31,7 +31,10 @@ walk = """([route,stop])=>{
    const nearby=objects.filter(o=>o.hp>0&&dist(o)<(activeWeapon()?10:1.15)&&visible(o))
     .sort((a,b)=>dist(a)-dist(b));
    const enemy=nearby.find(o=>!o.sabotage);
-   const pickup=objects.find(o=>o.type==='weapon'&&o.id>p.weapon&&dist(o)<1.6&&visible(o));
+   if(!city.entrance&&p.weapon===3)throw Error('machine gun before Igor’s hall');
+   // In the hall, step off the center line to collect the gun before igniting the tree.
+   const pickup=objects.find(o=>o.type==='weapon'&&o.id>p.weapon&&
+      (dist(o)<1.6||city.entrance&&o.id===3)&&visible(o));
    const drink=route==='drink';
    const item=nearby.find(o=>o.sabotage&&!(o.type==='bottle'&&drink));
    if(!city.encore){
@@ -75,6 +78,9 @@ with sync_playwright() as pw:
             page.click('#grinchButton')
         assert page.evaluate("""city.grinch && mode==='playing' && !activeWeapon() &&
             tile(37,22)==='D' && tile(47,22)==='S' && holidayMood()==='100%' &&
+            city.labels.some(label=>label[2]==='ЛОФТ') &&
+            objects.filter(o=>o.type==='weapon'&&o.id===3).length===1 &&
+            objects.some(o=>o.type==='weapon'&&o.id===3&&o.x>=50&&o.x<58&&o.y>=15&&o.y<30) &&
             city.gosha.hp>0 && !city.ikonostas && city.giftCount===4 && objects.filter(o=>o.type==='gift').length===1 &&
             winterImages.ikonostas.naturalWidth===1792 && objects.every(o=>o.type==='street'||clear(o.x,o.y))""")
         page.wait_for_function("!winterSong.paused && winterSong.currentTime>.1 && winterSong.readyState>=2")
@@ -181,6 +187,7 @@ with sync_playwright() as pw:
         page.click('#grinchButton')
         entry=page.evaluate(walk,['door',False])
         assert entry[0]=='movie' and entry[6]==['igorDuo'],entry
+        assert page.evaluate("player.weapon<3 && $('chapter').textContent.startsWith('ЛОФТ')")
         if mobile:
             page.tap('#skip')
         else:
@@ -203,7 +210,7 @@ with sync_playwright() as pw:
           return mode==='win'&&!$('replayNewYear').hidden
         }""")
         assert page.evaluate("""city.burned && city.gosha.hp===0 && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='100%' &&
-              city.gifts===4 && city.bottles===8 && city.voeslav.arrived && city.king.distractedUntil>0 &&
+              city.gifts===4 && city.bottles===8 && player.weapon===3 && city.voeslav.arrived && city.king.distractedUntil>0 &&
               city.voeslav.joined && city.checkpoint.objects.some(o=>o.arrived) &&
               $('episode').textContent.includes('Новый год состоялся') && $('story').textContent.includes('Все помирились')""")
         page.click('#replayNewYear')

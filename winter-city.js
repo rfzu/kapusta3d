@@ -23,8 +23,11 @@ function mansionSign(){
  for(let i=0;i<3;i++)g.drawImage(winterWall(i===1?0:1),i*128,0);
  for(let i=0;i<4;i++)winterSprite(g,'decor',1,46+98*i,126,56,141);
  r('#2d0b17',78,71,228,48);r('#ecaa49',81,74,222,42);r('#56101c',84,77,216,36);
- g.font='900 27px Georgia';g.textAlign='center';g.fillStyle='#ffde94';
- g.fillText('УЗКИЙ КРУГ',192,105,203);
+ g.font='900 30px Georgia';g.textAlign='center';g.fillStyle='#ffde94';
+ g.fillText(loftName,192,106,140);
+ for(const x of [112,272]){
+  r('#ecaa49',x-8,94,17,3);r('#ecaa49',x-1,87,3,17);r('#ffedac',x-3,92,7,7)
+ }
  return [0,1,2].map(i=>{
   const tile=cityPainter();
   tile.g.drawImage(image,-128*i,0);
@@ -41,7 +44,7 @@ function winterFacades(cell,x,y){
   if(x===47)plaque='БАНКЕТНЫЙ ЗАЛ';
   else if(home)plaque='ВО ДВОР';
   else if(shop)plaque='КБ';
-  else if(x===42)plaque=y===34?'БАР':'УЗКИЙ КРУГ';
+  else if(x===42)plaque=y===34?'БАР':loftName;
   else if(gifts)plaque='ПОДАРКИ';
   else if(!mansion)plaque='ГАРАЖИ';
   inside=outside=3
