@@ -130,7 +130,9 @@ function holidayBoss(name,x,y,hp){
  return {type:'host',boss:true,name,x:x+.5,y:y+.5,hp,maxHp:hp,cool:1.55,flash:0,width:1.18,round:0}
 }
 function startGrinch(saved){
+ winterSongFailed=false;
  if(!saved){
+  winterSong.currentTime=0;
   Object.assign(player,{x:5.5,y:22.5});
   say('Игорь не позвал Мишу. Отмени Новый год!');notice=3.6;
   return

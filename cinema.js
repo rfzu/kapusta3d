@@ -28,9 +28,39 @@ function musicNote(time,note,duration,volume,wave='triangle',slide=0){
  g.gain.exponentialRampToValueAtTime(.0001,time+duration);
  o.connect(g).connect(bus);o.start(time);o.stop(time+duration+.01);
 }
+// New Year's Eve Shooter. Keep one player across rooms, fights and cutscenes.
+// A media element also works from file:// without fetching or decoding a local file.
+const winterSong=new Audio(),winterBpm=150,midnight=12,midnightCue=38.50;
+winterSong.preload='none';
+winterSong.loop=true;
+winterSong.src='art/grinch/newyear.mp3';
+let winterSongFailed=false;
+function syncWinterSong(enabled){
+ if(!enabled||winterSongFailed||!city?.grinch||(mode!=='playing'&&mode!=='movie')){
+  if(!winterSong.paused)winterSong.pause();
+  return false
+ }
+ let volume=mode==='movie'?.16:.36;
+ if(film?.id==='newYear'){
+  const t=film.time-midnight;
+  // Seek at the cut, or after a pause or dropped frames. Never seek on each beat.
+  const cue=midnightCue+t;
+  if(!winterSong.seeking&&abs(winterSong.currentTime-cue)>.18)winterSong.currentTime=cue;
+  volume=t>=0?.55:t>=-3?.045:.2
+ }
+ if(winterSong.volume!==volume)winterSong.volume=volume;
+ if(winterSong.paused)winterSong.play().catch(error=>{
+  // A pause during loading is normal. If MP3 playback is unavailable, use the synth.
+  if(error.name!=='AbortError')winterSongFailed=true
+ });
+ return true
+}
+document.addEventListener('visibilitychange',soundtrack);
 function soundtrack(){
+ const enabled=musicOn&&!document.hidden;
+ const recorded=syncWinterSong(enabled);
  if(!audio)return;
- const name=!musicOn||document.hidden?'':mode==='movie'?(
+ const name=!enabled||recorded?'':mode==='movie'?(
   film.id==='summit'?(film.time<9.5?'summit':'disco'):
   film.id==='newYear'?(film.time<midnight-3?'home':film.time<midnight?'':'disco'):
   film.id==='archiveInvite'?(film.time<6.2?'home':'disco'):
@@ -129,7 +159,6 @@ function toggleMusic(){
 $('music').onclick=toggleMusic;
 musicButton();
 
-const midnight=12;
 const clips={
  igorSolo:['Узкий круг • Список гостей',7.9,[
  [0,'Игорь','Миш, я же просил без громкой музыки!'],
@@ -148,7 +177,7 @@ const clips={
  [6.2,'Миша Дискотека','С Новым годом, Игорь! А у тебя клей есть?'],
  [9,'Игорь','Миш, ёлку уже не склеишь.']
  ]],
- newYear:['Финал • Все свои',midnight+16*60/scores.disco[0],[
+ newYear:['Финал • Все свои',midnight+20*60/winterBpm,[
  [0,'Миша Дискотека','Простите, ребят. Я думал, меня не позвали.'],
  [2.8,'Игорь','Миш, я тебя с пятнадцатого жду! Мир?'],
  [5.5,'Все хором','Мир!'],
@@ -218,7 +247,8 @@ function showClip(id){
   document.exitPointerLock?.();
   for(const el of ['boss','objective','compass','message','touch'])$(el).hidden=true
  }
- renderClip(0)
+ renderClip(0);
+ if(id==='newYear')soundtrack()
 }
 function endClip(){
  if(!film)return;
@@ -447,7 +477,7 @@ function partySky(t){
  g.globalAlpha=1
 }
 function squareDance(t){
- const g=screen,beats=t*scores.disco[0]/60,pulse=sin(PI*(beats%1));
+ const g=screen,beats=t*winterBpm/60,pulse=sin(PI*(beats%1));
  // A lit dance floor laid over the snowy paving.
  for(let row=0;row<5;row++){
   const y=188+row*(row+7),dy=8+2*row,w=36+row*5;

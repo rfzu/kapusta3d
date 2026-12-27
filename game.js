@@ -757,6 +757,7 @@ function resume(){
  $('menu').classList.remove('titleScreen');
  mode='playing';$('menu').hidden=true;$('objective').hidden=$('touch').hidden=false;
  if(window.AudioContext){audio??=new AudioContext();audio.resume();tone(240,480,.15)}
+ if(city?.grinch)soundtrack();
  if(!touchUI&&!document.pointerLockElement&&matchMedia('(pointer:fine)').matches)scene.requestPointerLock?.()?.catch(()=>{});
 }
 start.onclick=play;

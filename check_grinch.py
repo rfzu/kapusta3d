@@ -77,6 +77,17 @@ with sync_playwright() as pw:
             tile(37,22)==='D' && tile(47,22)==='S' && holidayMood()==='100%' &&
             city.gosha.hp>0 && !city.ikonostas && city.giftCount===4 && objects.filter(o=>o.type==='gift').length===1 &&
             winterImages.ikonostas.naturalWidth===1792 && objects.every(o=>o.type==='street'||clear(o.x,o.y))""")
+        page.wait_for_function("!winterSong.paused && winterSong.currentTime>.1 && winterSong.readyState>=2")
+        assert page.evaluate("winterSong.loop && Math.abs(winterSong.duration-60)<.1 && !track")
+        assert page.evaluate("winterSong.src.startsWith('data:audio/mpeg;base64,')")==mobile
+        page.keyboard.press('n')
+        assert page.evaluate("winterSong.paused && !musicOn")
+        page.keyboard.press('n')
+        page.wait_for_function("!winterSong.paused && musicOn")
+        page.evaluate("()=>finish('paused')")
+        page.wait_for_function("winterSong.paused")
+        page.click('#start')
+        page.wait_for_function("!winterSong.paused")
         # Walk into bottles, allow the clip to play, and retry from the pre-blackout save.
         blackout=page.evaluate(walk,['drink',False])
         # The route can take Misha past cabbage. Count consecutive drinks, not the lifetime total.
@@ -197,10 +208,15 @@ with sync_playwright() as pw:
               $('episode').textContent.includes('Новый год состоялся') && $('story').textContent.includes('Все помирились')""")
         page.click('#replayNewYear')
         assert page.evaluate("mode==='movie' && film.id==='newYear' && !$('cinema').classList.contains('dancing')")
+        page.evaluate("()=>renderClip(midnight-.7-film.time)")
+        page.wait_for_function("!winterSong.seeking && winterSong.volume<.1 && !winterSong.paused")
+        page.wait_for_function("film && film.time>=midnight && winterSong.volume>.4")
+        assert page.evaluate("Math.abs(winterSong.currentTime-(midnightCue+film.time-midnight))<.25 && !track")
         if mobile:
             page.tap('#skip')
         else:
             page.keyboard.press('Enter')
+        page.wait_for_function("winterSong.paused")
         assert page.evaluate("mode==='win' && holidayMood()==='100%' && !$('menu').hidden")
         page.click('#grinchButton')
         assert page.evaluate("$('replayNewYear').hidden && !$('cinema').classList.contains('newYear')")
@@ -294,6 +310,7 @@ with sync_playwright() as pw:
         page.click('#treeButton')
         page.click('#backTree')
         page.click('#start')
+        page.wait_for_function("winterSong.paused && !!track")
         assert page.evaluate("mode==='playing' && !city && !branch && player.stage===1")
         assert not errors,errors
         page.close()
