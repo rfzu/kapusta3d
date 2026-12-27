@@ -4,7 +4,7 @@
 const winterImages={};
 function loadWinterArt(){
  const files={
-  ikonostas:'art/grinch/ikonostas.png',cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
+  gosha:'art/grinch/gosha.png',ikonostas:'art/grinch/ikonostas.png',cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
   extras:'art/grinch/extras.png',walls:'art/grinch/walls.png',scenes:'art/grinch/scenes.png'
  };
  return Promise.all(Object.entries(files).map(([name,src])=>new Promise((resolve,reject)=>{
@@ -37,6 +37,27 @@ function winterSprite(g,sheet,id,x,y,height,width){
  const crop=winterFrames[sheet][id];
  width??=height*crop[2]/crop[3];
  g.drawImage(winterImages[sheet],...crop,Math.round(x-width/2),Math.round(y-height),Math.round(width),Math.round(height))
+}
+function drawGosha(o){
+ const ready=!!o.aim||o.flare>clock;
+ const x=ready?961:112;
+ if(o.aim)halo(-24,-72,23,'#ffb632',ctx);
+ if(o.flash>0)ctx.filter='brightness(2.4)';
+ // Same feet and belt anchor in the two poses.
+ ctx.drawImage(winterImages.gosha,x,0,710,883,-40,-100+(o.flare>clock?2:0),80,100)
+}
+function drawCork(o){
+ const age=clock-o.fired;
+ ctx.translate(0,-48-max(0,24-age*72));
+ ctx.rotate(age*11);
+ halo(0,0,19,o.bounced?'#ff6735':'#ffd66c',ctx);
+ box(ctx,'#401325',-6,-7,12,16);
+ box(ctx,'#401325',-8,-10,16,8);
+ box(ctx,'#bb5d25',-4,-3,8,10);
+ box(ctx,'#ffeaa1',-6,-8,12,5);
+ box(ctx,'#ffbd50',-3,-2,3,8);
+ box(ctx,'#fff7dd',-5,-8,8,2);
+ for(let i=0;i<4;i++)box(ctx,'#fff6b8',sin(i*1.57)*12,cos(i*1.57)*12,2,2)
 }
 function drawIkonostas(o){
  // Both 896px poses share a foot anchor (560,864); the raised hand already carries the web.
@@ -72,6 +93,7 @@ function giftPile(){
  }
 }
 function winterCharacter(o,z){
+ if(o===city.gosha)return drawGosha(o);
  if(o===city.ikonostas)return drawIkonostas(o);
  const boss=o.type==='host',igor=o===city.king,runner=o.kind==='runner',shooter=o.kind==='gunner';
  const talking=o.distractedUntil>clock;
@@ -194,6 +216,7 @@ function winterObject(o,z){
  if(type==='host'||type==='cabbage')return winterCharacter(o,z);
  if(type==='leaves'||type==='burst')return winterBurst(o);
  if(type==='bullet'){
+  if(o.cork)return drawCork(o);
   if(o.web){
    const progress=min(1,(clock-o.fired)/o.flight);
    openWeb(ctx,0,-84+36*progress,23);return

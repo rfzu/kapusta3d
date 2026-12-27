@@ -1,5 +1,5 @@
 'use strict';
-// Episode IV. Three bosses, a single district and an optional companion.
+// Episode IV. Four bosses, a single district and an optional companion.
 const grinchTitle='Эпизод 4 • Гринч';
 function resetEpisodeButtons(){
  document.querySelector('main').classList.toggle('winter',!!city?.grinch);
@@ -107,8 +107,8 @@ function buildGrinch(){
   ['runner',[[27,23],[16,8],[23,4],[20,37],[34,36],[42,25]]],
   ['gunner',[[30,19],[27,6],[24,40],[35,11],[35,32],[40,12],[46,31]]]
  ])for(const [x,y] of points)objects.push(cabbageGuard(x+.5,y+.5,kind));
- const lina=holidayBoss('Лина',44,25,54);
- objects.push(lina);
+ const lina=holidayBoss('Лина',44,25,54),gosha=holidayBoss('Гоша',24,35,34);
+ objects.push(lina,gosha);
  // Nonblocking details stay out of navigation and the target list.
  for(const [kind,x,y,width] of [
   ['rope',35.9,21.36,.86],['rope',35.9,23.4,.86],['table',36.35,24.04,1.28],
@@ -121,7 +121,7 @@ function buildGrinch(){
  for(const [x,y] of [[10,22.5],[24.5,6.5],[39.5,22.5],[44,22.5],[50,22.5],[55.5,22.5],[43,32],[25,36]])
   objects.push({type:'street',kind:'chandelier',x,y,width:.6,ceiling:true});
  level=rows.map(row=>row.join(''));
- return {grinch:true,cells,labels,voeslav,lina,ikonostas:null,king:null,entrance:null,out:false,drunk:false,streak:0,
+ return {grinch:true,cells,labels,voeslav,lina,gosha,ikonostas:null,king:null,entrance:null,out:false,drunk:false,streak:0,
   gifts:0,bottles:0,drinks:0,burned:false,checkpoint:null,
   giftCount:4,bottleCount:objects.filter(o=>o.type==='bottle').length}
 }
@@ -136,7 +136,11 @@ function startGrinch(saved){
  }
  const snapshot=structuredClone(saved);
  ({level,player,objects,clock}=snapshot);
- Object.assign(city,snapshot.progress,{checkpoint:saved,voeslav:objects.find(o=>o.type==='voeslav'),lina:objects.find(o=>o.name==='Лина'),ikonostas:objects.find(o=>o.name==='Иконостас'),king:objects.find(o=>o.name==='Игорь')});
+ const boss=name=>objects.find(o=>o.name===name);
+ Object.assign(city,snapshot.progress,{
+  checkpoint:saved,voeslav:objects.find(o=>o.type==='voeslav'),
+  lina:boss('Лина'),ikonostas:boss('Иконостас'),gosha:boss('Гоша'),king:boss('Игорь')
+ });
  player.hp=player.maxHp;player.webUntil=0;
  if(player.weapon)player.ammo=max(player.ammo,48);
  say('Контрольная точка')
@@ -147,7 +151,7 @@ function saveGrinch(){
  city.checkpoint=structuredClone({level,player,clock,progress,objects:objects.filter(o=>o.type!=='bullet')})
 }
 function holidayMood(){
- const left=100-20*city.gifts/city.giftCount-20*city.bottles/city.bottleCount
+ const left=100-20*city.gifts/city.giftCount-15*city.bottles/city.bottleCount-(city.gosha.hp<=0?5:0)
   -(city.voeslav.arrived?25:0)-(city.lina.hp<=0?10:0)-(city.burned?15:0)-(city.king?.hp<=0?(city.voeslav.arrived?10:35):0);
  return Math.ceil(left)+'%'
 }
@@ -182,6 +186,11 @@ function sabotage(o,drink=false,helper=null){
  if(complete)checkBanquet('Бутылок больше нет')
 }
 function grinchBossDown(o){
+ if(o===city.gosha){
+  for(const cork of objects)if(cork.type==='bullet'&&cork.cork)cork.type='spent';
+  player.hp=min(player.maxHp,player.hp+20);
+  checkBanquet('Гоша побеждён');return
+ }
  if(o===city.ikonostas){
   player.webUntil=0;
   for(const web of objects)if(web.type==='bullet'&&web.web)web.type='spent';
@@ -193,7 +202,7 @@ function grinchBossDown(o){
  checkBanquet('Лина побеждена')
 }
 function banquetReady(){
- return city.ikonostas?.hp<=0&&city.lina.hp<=0&&city.gifts===city.giftCount&&city.bottles===city.bottleCount
+ return city.ikonostas?.hp<=0&&city.gosha.hp<=0&&city.lina.hp<=0&&city.gifts===city.giftCount&&city.bottles===city.bottleCount
 }
 function enterBanquet(){
  // The front doors open as the player reaches the red carpet. The banquet gate stays locked.
@@ -258,7 +267,68 @@ function webWarning(o){
  if(o.aim||objects.some(web=>web.type==='bullet'&&web.web))return 'Паутина • Уйди в сторону!';
  return 'Магазин подарков'
 }
+function inWineShop(){
+ return player.x>=18&&player.x<32&&player.y>=31&&player.y<42
+}
+function goshaAttack(o,dt,dx,dy,d){
+ if(!o.active){
+  if(!inWineShop()&&o.hp===o.maxHp){o.cool=1.3;return}
+  o.active=true;
+  say('Гоша • «Чек нужен?»');notice=1.8;
+  saveGrinch()
+ }
+ if(!visible(o)||d>12){o.aim=undefined;o.cool=1;return}
+ if(o.hp<=o.maxHp/2&&!o.second){
+  o.second=true;say('Гоша • «Три по цене одной!»')
+ }
+ if(o.cool>.55){
+  // Strafe in the central aisle. Keep the entrances open and stay inside KB.
+  const approach=d>4.5?1.35:d<2?-1.25:0,side=sin(clock*2.7)*1.6;
+  const x=o.x,y=o.y;
+  move(o,(dx*approach-dy*side)*dt/max(.1,d),(dy*approach+dx*side)*dt/max(.1,d));
+  if(o.x<22.35||o.x>25.65||o.y<33.4||o.y>38.7){o.x=x;o.y=y}
+  return
+ }
+ if(!o.aim){
+  const side=.24/max(.01,d),x=o.x-dy*side,y=o.y+dx*side;
+  o.aim={x,y,angle:Math.atan2(player.y-y,player.x-x)};
+  tone(180,820,.48,.06,'triangle')
+ }
+ if(o.cool>0)return;
+ const {x,y,angle}=o.aim,speed=o.second?6:5.2;
+ for(const offset of o.second?[-.32,0,.32]:[0]){
+  const a=angle+offset;
+  objects.push({type:'bullet',cork:true,x,y,vx:cos(a)*speed,vy:sin(a)*speed,
+   round:o.round,fired:clock,bounced:false})
+ }
+ o.round++;o.aim=undefined;o.flare=clock+.17;o.cool=o.second?1.65:1.9;
+ tone(820,65,.14,.18,'triangle')
+}
+function moveCork(o,dt){
+ // With velocity as ray direction z is time. Reflect at the actual shelf face.
+ const hit=cast(o.x,o.y,o.vx,o.vy);
+ if(hit.z<=dt){
+  if(o.bounced){o.type='spent';return}
+  const travel=max(0,hit.z-.0001);
+  o.x+=o.vx*travel;o.y+=o.vy*travel;dt-=travel;
+  if(hit.side)o.vy=-o.vy;else o.vx=-o.vx;
+  o.bounced=true;
+  tone(650,1100,.065,.044,'triangle')
+ }
+ o.x+=o.vx*dt;o.y+=o.vy*dt;
+ if(solid(o.x,o.y)||clock-o.fired>3.5)o.type='spent'
+}
+function holidayWarning(o){
+ if(o===city.ikonostas)return webWarning(o);
+ if(o===city.gosha){
+  if(o.aim)return o.second?'Три пробки • Уклоняйся!':'Выстрел • Уйди в сторону!';
+  return 'Пробки отскакивают от стен'
+ }
+ if(o.distractedUntil>clock)return 'Воеслав отвлекает • '+Math.ceil(o.distractedUntil-clock)+' с';
+ return o.cool<.55?'Уклоняйся!':o===city.king?'Хозяин «Узкого круга»':'Капустный залп'
+}
 function holidayAttack(o,dt,dx,dy,d){
+ if(o===city.gosha)return goshaAttack(o,dt,dx,dy,d);
  if(o===city.ikonostas)return ikonostasAttack(o,dt,dx,dy,d);
  const igor=o===city.king;
  if(!visible(o)||d>14){o.cool=1.05;o.aim=undefined;return}
@@ -294,6 +364,9 @@ function holidayAttack(o,dt,dx,dy,d){
 
 function grinchGoal(){
  if(!city.out)return {x:14.5,y:22.5,name:'Двор',task:'Выйди из дома'};
+ const gosha=city.gosha;
+ const shopGoal={x:gosha.x,y:gosha.y,name:'Гоша',task:'Победи Гошу в КБ'};
+ if(gosha.hp>0&&inWineShop())return shopGoal;
  if(city.ikonostas?.hp>0)return {x:city.ikonostas.x,y:city.ikonostas.y,name:'Иконостас',task:'Победи Иконостаса'};
  // Select the nearest unfinished objective by walking distance, not through walls.
  if(!banquetReady()){
@@ -301,10 +374,11 @@ function grinchGoal(){
   if(city.walkField?.dest!==origin)city.walkField=cityDistances(origin);
   let best=Infinity,nearest;
   for(const o of objects){
-   if(o.type!=='gift'&&o.type!=='bottle'&&!(o===city.lina&&o.hp>0))continue;
+   if(o.type!=='gift'&&o.type!=='bottle'&&!((o===city.lina||o===gosha)&&o.hp>0))continue;
    const d=city.walkField.field[floor(o.y)*townW+floor(o.x)];
    if(d>=0&&d<best){best=d;nearest=o}
   }
+  if(nearest===gosha)return shopGoal;
   const {type,x,y}=nearest;
   if(type==='gift')return {x,y,name:'Подарки',task:'Разбей гору подарков'};
   if(type==='bottle')return {x,y,name:x>37?'Бар':'КБ',task:'Выпей или разбей'};
@@ -337,6 +411,7 @@ function guideGrinch(){
  if(tile(47,22)==='S'&&hypot(player.x-47.5,player.y-22.5)<2){
   const left=[];
   if(city.lina.hp>0)left.push('Лина');
+  if(city.gosha.hp>0)left.push('Гоша');
   if(city.gifts<city.giftCount)left.push('подарки');
   else if(city.ikonostas?.hp>0)left.push('Иконостас');
   if(city.bottles<city.bottleCount)left.push('бутылки');

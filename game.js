@@ -453,18 +453,21 @@ function update(dt){
  continue
  }
  if(o.type==='bullet'){
- o.x+=dt*o.vx;o.y+=dt*o.vy;
- if(solid(o.x,o.y))o.type='spent';
- else if(hypot(p.x-o.x,p.y-o.y)<.27){
+ if(o.cork)moveCork(o,dt);
+ else{
+  o.x+=dt*o.vx;o.y+=dt*o.vy;
+  if(solid(o.x,o.y))o.type='spent'
+ }
+ if(o.type!=='spent'&&hypot(p.x-o.x,p.y-o.y)<.27){
  o.type='spent';
- const bossSrc=o.royal?city?.king:o.weight?city?.kolos:o.bottle?city?.vladislav:o.metal?city?.svdBoss:null;
+ const bossSrc=o.cork?city.gosha:o.royal?city?.king:o.weight?city?.kolos:o.bottle?city?.vladislav:o.metal?city?.svdBoss:null;
  if(!dash&&(!bossSrc||bossSrc.lastHit!==o.round)){
  if(bossSrc)bossSrc.lastHit=o.round;
  if(o.web){
   p.webUntil=clock+1.15;
   tone(750,140,.19,.09,'triangle')
  }
- const dmg=o.web?9:o.royal?16:o.weight?15:o.bottle?11:o.metal?8:7;
+ const dmg=o.cork?11:o.web?9:o.royal?16:o.weight?15:o.bottle?11:o.metal?8:7;
  p.hp=max(0,p.hp-dmg);hurt=.24;
  if(o.bottle)tone(920,240,.14,.1,'triangle');
  if(!p.hp)return finish('lost')}
@@ -827,7 +830,7 @@ function frame(t){
  if(cityBoss){
  $('boss').hidden=false;
  $('bossName').textContent=cityBoss.name;$('life').max=cityBoss.maxHp;$('life').value=cityBoss.hp;
- $('warning').textContent=cityBoss===city.ikonostas?webWarning(cityBoss):cityBoss.distractedUntil>clock?'Воеслав отвлекает • '+Math.ceil(cityBoss.distractedUntil-clock)+' с':city.grinch?(cityBoss.cool<.55?'Уклоняйся!':cityBoss===city.king?'Хозяин «Узкого круга»':'Капустный залп'):
+ $('warning').textContent=city.grinch?holidayWarning(cityBoss):
  cityBoss.type==='vladislav'?(cityBoss.drink>0?'Пьёт из бутылки':cityBoss.cool<.5?'Летит бутылка!':'Магазин «КБ»'):
  cityBoss.type==='kolos'?(cityBoss.cool<.5?'Берегись блина!':cityBoss.second?'На пампе!':'Качалка • Колос'):
  cityBoss.type==='svdBoss'?(cityBoss.burst||cityBoss.cool<.42?'Пулемётная очередь!':cityBoss.second?'BLACK METAL НА ПОЛНУЮ!':'Козлобар • Black Metal'):

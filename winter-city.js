@@ -235,7 +235,8 @@ function winterMapMarker(o,scale){
   box(ctx,friend?'#70ffff':'#ff5161',x-s,y-s,2*s,2*s);
   box(ctx,'#12162e',x-s+1,y-s+1,2*s-2,2*s-2);
   const [u,v,width]=winterFrames.cast[frame];
-  if(o===city.ikonostas)ctx.drawImage(winterImages.ikonostas,435,14,207,207,x-s+1,y-s+1,2*s-2,2*s-2);
+  if(o===city.gosha)ctx.drawImage(winterImages.gosha,369,8,225,225,x-s+1,y-s+1,2*s-2,2*s-2);
+  else if(o===city.ikonostas)ctx.drawImage(winterImages.ikonostas,435,14,207,207,x-s+1,y-s+1,2*s-2,2*s-2);
   else ctx.drawImage(winterImages.cast,u+(width-202)/2,v,202,202,x-s+1,y-s+1,2*s-2,2*s-2)
  }else if(o.type==='leaf')box(ctx,'#bdff76',x-1,y-1,3,3);
  else if(o.sabotage){
