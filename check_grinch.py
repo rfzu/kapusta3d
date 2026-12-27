@@ -17,7 +17,9 @@ walk = """([route,stop])=>{
      while(film)renderClip(.25);
      continue
    }
-   const now=[city.gifts,city.bottles,city.lina.hp<=0,v.joined,v.arrived,city.burned,city.encore].join('/');
+   if(city.gifts!==0&&city.gifts!==4)throw Error('partly destroyed gift pile');
+   if(city.gifts&&(!city.ikonostas||city.ikonostas.hp>0&&tile(47,22)!=='S'))throw Error('missing gift boss or early gate');
+   const now=[city.gifts,city.bottles,city.lina.hp<=0,city.ikonostas?.hp<=0,v.joined,v.arrived,city.burned,city.encore].join('/');
    if(now!==phase){
      phase=now;
      history.push([now,p.hp,p.weapon,p.ammo,holidayMood()]);
@@ -73,7 +75,8 @@ with sync_playwright() as pw:
             page.click('#grinchButton')
         assert page.evaluate("""city.grinch && mode==='playing' && !activeWeapon() &&
             tile(37,22)==='D' && tile(47,22)==='S' && holidayMood()==='100%' &&
-            objects.every(o=>o.type==='street'||clear(o.x,o.y))""")
+            !city.ikonostas && city.giftCount===4 && objects.filter(o=>o.type==='gift').length===1 &&
+            winterImages.ikonostas.naturalWidth===1792 && objects.every(o=>o.type==='street'||clear(o.x,o.y))""")
         # Walk into bottles, allow the clip to play, and retry from the pre-blackout save.
         blackout=page.evaluate(walk,['drink',False])
         assert blackout[0]=='movie' and blackout[5]==3,blackout
@@ -99,14 +102,20 @@ with sync_playwright() as pw:
         assert before[0]=='playing' and page.evaluate("city.out && city.checkpoint"), before
         assert page.evaluate("tile(47,22)==='S'")
         assert page.evaluate("city.lina.hp===0 && city.gifts<4" if mobile else "city.gifts===4 && city.lina.hp>0")
+        if not mobile:
+            assert page.evaluate("""city.ikonostas.hp===city.ikonostas.maxHp && cityActiveBoss()===city.ikonostas &&
+                grinchGoal().name==='Иконостас' && !objects.some(o=>o.type==='gift')""")
         mood=page.evaluate("holidayMood()")
         page.evaluate("()=>finish('lost')")
         page.click('#grinchButton')
         assert page.evaluate("player.hp===100 && holidayMood()") == mood
+        if not mobile:
+            assert page.evaluate("""city.ikonostas===objects.find(o=>o.name==='Иконостас') &&
+                city.ikonostas.hp===36 && city.gifts===4 && !banquetReady()""")
         result=page.evaluate(walk,[route,False])
         print(file,result[0],result[1][-1])
         assert result[0]=='win' and result[6]==['igorSolo','archiveInvite'],result
-        assert page.evaluate("""city.burned && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='0%' &&
+        assert page.evaluate("""city.burned && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='0%' &&
               city.gifts===4 && city.bottles===8 && player.weapon===3 && !city.voeslav.arrived &&
               !city.king.distractedUntil && !city.voeslav.joined && city.entrance==='solo' &&
               $('episode').textContent.includes('Одно непрочитанное')""")
@@ -137,8 +146,9 @@ with sync_playwright() as pw:
           objects.push(gift,bottle);
           const giftStart=city.gifts,bottleStart=city.bottles;
           for(let i=0;i<140;i++){clock+=1/60;updateVoeslav(1/60)}
-          sabotage(gift);sabotage(bottle,true);
-          if(city.gifts!==giftStart+1||city.bottles!==bottleStart+1||city.streak||city.drinks)return false;
+          if(!gift.sabotage||bottle.sabotage||city.ikonostas)return false;
+          sabotage(bottle,true);
+          if(city.gifts!==giftStart||city.bottles!==bottleStart+1||city.streak||city.drinks)return false;
           const mobs=[cabbageGuard(v.x+.4,v.y),cabbageGuard(v.x,v.y+.5)];
           objects.push(...mobs);
           clock+=6;updateVoeslav(1/60);
@@ -166,10 +176,42 @@ with sync_playwright() as pw:
         duo=page.evaluate(walk,['duo',False])
         print(file,'duo',duo[0],duo[1][-1])
         assert duo[0]=='win' and duo[6]==['eternalEve'],duo
-        assert page.evaluate("""city.burned && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='0%' &&
+        assert page.evaluate("""city.burned && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='0%' &&
               city.gifts===4 && city.bottles===8 && city.voeslav.arrived && city.king.distractedUntil>0 &&
               city.voeslav.joined && city.checkpoint.objects.some(o=>o.arrived) &&
               $('episode').textContent.includes('Вечное 31-е')""")
+        page.click('#grinchButton')
+        # A knife breaks the whole pile. Check both character poses, the open web and a dash escape.
+        assert page.evaluate("""()=>{
+          const pile=objects.find(o=>o.type==='gift');
+          const p=player;
+          objects=objects.filter(o=>o.type!=='cabbage');
+          Object.assign(p,{x:pile.x,y:pile.y+1,a:-PI/2});
+          city.out=true;
+          if(activeWeapon()||aimTarget(weapons[0].range)!==pile)return false;
+          fire();sabotage(pile);
+          const boss=city.ikonostas;
+          if(!boss||city.gifts!==4||!clear(boss.x,boss.y)||!visible(boss)||
+            objects.filter(o=>o.name==='Иконостас').length!==1)return false;
+          const tickUntil=fn=>{
+            for(let i=0;i<130&&!fn();i++)update(1/60);
+            world();return !!fn()
+          };
+          if(!tickUntil(()=>boss.aim)||!tickUntil(()=>objects.some(o=>o.web))||
+             !tickUntil(()=>p.webUntil>clock)||p.hp!==91)return false;
+          const x=p.x,y=p.y;
+          keys.add('KeyD');update(1/60);keys.clear();
+          const speed=hypot(p.x-x,p.y-y)*60;
+          if(speed<2||speed>2.5)return false;
+          rush();
+          if(!dash||p.webUntil>clock)return false;
+          // Even if gifts are the last errand, the boss must fall too.
+          city.lina.hp=0;city.bottles=city.bottleCount;
+          if(banquetReady())return false;
+          knockOut(boss);
+          return banquetReady()&&tile(47,22)==='.'&&!objects.some(o=>o.type==='bullet'&&o.web)
+        }""")
+        page.evaluate("()=>finish('paused')")
         page.click('#grinchButton')
         # Isolate the snack rule, including drinking again after the old timeout.
         assert page.evaluate("""()=>{

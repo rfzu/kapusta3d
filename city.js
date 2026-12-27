@@ -258,7 +258,7 @@ function cityGoal(){
 }
 function cityActiveBoss(){
  if(!city||city.encore)return null;
- for(const o of city.grinch?[city.king,city.lina]:[city.king,city.kolos,city.vladislav,city.svdBoss]){
+ for(const o of city.grinch?[city.king,city.ikonostas,city.lina]:[city.king,city.kolos,city.vladislav,city.svdBoss]){
   if(o&&o.hp>0&&o.active&&visible(o))return o
  }
  return null

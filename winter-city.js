@@ -33,6 +33,7 @@ function mansionSign(){
 }
 function winterFacades(cell,x,y){
  const wall=cell.wall,home=x<=13&&y>=16&&y<=28,shop=x>=17&&x<=32&&y>=30&&y<=42;
+ const gifts=x>=17&&x<=32&&y>=2&&y<=14;
  const mansion=x>=37&&x<=58&&y>=10&&y<=34;
  const n=(x+y)%6,door=wall==='flat'||wall==='exit'||wall==='kbDoor';
  let outside=0,inside=0,above=1,plaque='';
@@ -41,8 +42,12 @@ function winterFacades(cell,x,y){
   else if(home)plaque='ВО ДВОР';
   else if(shop)plaque='КБ';
   else if(x===42)plaque=y===34?'БАР':'УЗКИЙ КРУГ';
-  else if(!mansion)plaque=x<13?'ГАРАЖИ':'СКЛАД';
+  else if(gifts)plaque='ПОДАРКИ';
+  else if(!mansion)plaque='ГАРАЖИ';
   inside=outside=3
+ }else if(gifts){
+  inside=wall==='giftShelf'?13:[8,13,11,13,8,10][n];
+  outside=[0,1,2,0,1,0][n]
  }else if(mansion){
   outside=x===37&&abs(y-22)<3?[3,2,1][abs(y-22)]:[0,1,0,2,0,1][n];
   inside=wall==='kbCounter'||y>=31?15:wall==='neon'?11:[8,8,11,8,10,8][n]
@@ -58,7 +63,7 @@ function winterFacades(cell,x,y){
   outside=n%3?5:0;above=4;inside=n%3?14:0
  }else outside=n%2?1:0;
  if(cell.inside)inside=({window:10,poster:13,clock:9,kbFridge:6,kbCounter:15})[cell.inside]??inside;
- cell.outsideTile=winterWall(outside,plaque,!door&&(wall==='kiosk'||mansion&&outside===0));
+ cell.outsideTile=winterWall(outside,plaque,!door&&(wall==='kiosk'||(mansion||gifts)&&outside===0));
  cell.insideTile=winterWall(inside,plaque,!door&&inside===8&&n%2===1);
  cell.upperTile=x===37&&abs(y-22)<=1?winterTown.sign[y-21]:winterWall(door&&home?4:above)
 }
@@ -169,7 +174,7 @@ function prepareWinterTown(){
   const ceiling=cell.roof;
   const carpet=y===22&&(x>=32&&x<=57||x>=4&&x<=12);
   const stone=cell.floor==='stone',bar=cell.floor==='kbTile';
-  if(carpet)cell.ground=winterSurface('runner');
+  if(carpet||cell.floor==='giftRug')cell.ground=winterSurface('runner');
   else if(ceiling)cell.ground=winterSurface(stone?'stone':bar?'marble':'oak');
   else{
    const kind=cell.floor==='asphalt'?'road':cell.floor==='path'||cell.floor==='zebraY'?'walk':'snow';
@@ -217,6 +222,7 @@ function winterMapColor(t,cell,x,y){
  if(t==='S')return '#f44b57';
  if(t==='D')return '#93f4fc';
  if(y===22&&(x>=32&&x<=57||x>=4&&x<=12))return '#b03741';
+ if(cell.floor==='giftRug')return '#b03741';
  if(!cell.roof)return cell.floor==='asphalt'?'#536997':'#7989b0';
  return cell.floor==='stone'?'#49415b':cell.floor==='kbTile'?'#64354c':'#714539'
 }
@@ -229,7 +235,8 @@ function winterMapMarker(o,scale){
   box(ctx,friend?'#70ffff':'#ff5161',x-s,y-s,2*s,2*s);
   box(ctx,'#12162e',x-s+1,y-s+1,2*s-2,2*s-2);
   const [u,v,width]=winterFrames.cast[frame];
-  ctx.drawImage(winterImages.cast,u+(width-202)/2,v,202,202,x-s+1,y-s+1,2*s-2,2*s-2)
+  if(o===city.ikonostas)ctx.drawImage(winterImages.ikonostas,435,14,207,207,x-s+1,y-s+1,2*s-2,2*s-2);
+  else ctx.drawImage(winterImages.cast,u+(width-202)/2,v,202,202,x-s+1,y-s+1,2*s-2,2*s-2)
  }else if(o.type==='leaf')box(ctx,'#bdff76',x-1,y-1,3,3);
  else if(o.sabotage){
   if(o.type==='bottle'){

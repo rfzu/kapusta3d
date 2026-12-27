@@ -1,5 +1,5 @@
 'use strict';
-// Episode IV. The prototype uses the existing district tiles and character sheets.
+// Episode IV. Three bosses, a single district and an optional companion.
 const grinchTitle='Эпизод 4 • Гринч';
 function resetEpisodeButtons(){
  document.querySelector('main').classList.toggle('winter',!!city?.grinch);
@@ -9,7 +9,7 @@ function resetEpisodeButtons(){
 }
 function buildGrinch(){
  const {rows,cells,at,block,room,door,floorArea,prop,put}=cityGrid();
- const labels=[[7,5,'ГАРАЖИ'],[7,20,'ДОМ'],[24,7,'СКЛАД'],[24,37,'КБ'],[49,13,'УЗКИЙ КРУГ'],[43,34,'БАР'],[25,21,'ЯРМАРКА']];
+ const labels=[[7,5,'ГАРАЖИ'],[7,20,'ДОМ'],[24,4,'ПОДАРКИ'],[24,37,'КБ'],[49,13,'УЗКИЙ КРУГ'],[43,34,'БАР'],[25,21,'ЯРМАРКА']];
  block(0,0,59,0,'panel',4);block(0,45,59,45,'panel',4);
  block(0,1,1,44,'brick',3);block(59,1,59,44,'fence');
  block(2,1,11,13,'panel',5);block(2,31,11,44,'brick',3);
@@ -22,7 +22,7 @@ function buildGrinch(){
  prop('bench',5,11,1.35);prop('table',9,7,1.2);
  put('weapon',8,12,2);put('a',9,4);put('m',3,10);
  const voeslav={type:'voeslav',x:7.5,y:9.5,width:1.04,joined:false,arrived:false,
-  ready:0,speech:0,talkingUntil:0,stuck:0,gifts:0,bottles:0};
+  ready:0,speech:0,talkingUntil:0,stuck:0,bottles:0};
  objects.push(voeslav);
  block(37,1,58,6,'brick',3);block(37,39,58,44,'panel',4);
  floorArea(12,19,36,25,'asphalt');floorArea(14,19,16,25,'zebraY');
@@ -45,28 +45,31 @@ function buildGrinch(){
  floorArea(21,21,30,23,'path');
  prop('table',28,21,1.3);prop('table',23,24,1.3);
  put('m',29,22);
- // A side alley is the shortest way between the loading bays.
- room(17,2,32,14,'brick','stone','landing',2);
- door(22,14,'exit','stone','landing');door(32,9,'exit','stone','landing');
+ // A central display with open sight lines and cover on both flanks.
+ room(17,2,32,14,'brick','wood','plaster',2);
+ door(22,14,'exit','wood');door(32,9,'exit','wood');door(17,9,'exit','wood');
+ for(const x of [20,28]){
+  block(x,5,x,6,'giftShelf');block(x,11,x,12,'giftShelf')
+ }
+ floorArea(22,7,26,10,'giftRug');
+ at(24,2).inside='clock';
+ prop('palm',18,3,.84);prop('palm',31,3,.84);
  room(17,30,32,42,'kb','kbTile','kbRoof',2);
  door(22,30,'kbDoor','kbTile','kbRoof');door(32,35,'kbDoor','kbTile','kbRoof');
- door(17,9,'exit','stone','landing');door(17,35,'kbDoor','kbTile','kbRoof');
- block(21,5,21,7,'shutter');block(21,7,24,7,'shutter');
- block(26,3,26,6,'shutter');block(26,10,26,13,'shutter');
- block(29,6,29,7,'shutter');block(29,10,29,11,'shutter');
+ door(17,35,'kbDoor','kbTile','kbRoof');
  for(const x of [21,26,29]){
   block(x,33,x,34,'kbShelf');block(x,37,x,39,'kbShelf')
  }
  for(const [x,y] of [[19,6],[24,4],[28,12],[30,4]])prop('kbPallet',x,y,.95);
  at(32,38).inside='kbFridge';at(17,33).inside='kbCounter';
  function target(type,x,y){
-  objects.push({type,sabotage:true,hp:type==='fir'?0:1,x:x+.5,y:y+.5,width:type==='fir'?1.5:1})
+  objects.push({type,sabotage:true,hp:type==='fir'?0:1,x:x+.5,y:y+.5,width:type==='fir'||type==='gift'?1.5:1})
  }
- for(const [x,y] of [[25,22],[19,4],[24,11],[30,6]])target('gift',x,y);
+ target('gift',24,8);
  for(const [x,y] of [[19,32],[19,39],[23,34],[28,35],[30,40],[39,32],[43,31],[45,33]])target('bottle',x,y);
  for(const y of [13,31])put('weapon',22,y,2);
  for(const [x,y] of [[30,9],[30,35],[33.64,21.64],[43,27],[53,25]])put('a',x,y);
- for(const [x,y] of [[24,9],[19,37],[25,32],[28,38],[35.64,22.34],[45,22],[41,33],[50,22]])put('leaf',x,y);
+ for(const [x,y] of [[27,9],[19,37],[25,32],[28,38],[35.64,22.34],[45,22],[41,33],[50,22]])put('leaf',x,y);
  put('m',19,8);put('m',19,36);
 
  // Three approaches to Lina. North armory, central carpet, and south bar.
@@ -113,12 +116,12 @@ function buildGrinch(){
   ['dessert',12.15,21.35,.82],['palm',12,25.9,.8],['dessert',40,23.8,.94],
   ['dessert',49,24.4,.95],['dessert',57.2,22.6,.96]
  ])objects.push({type:'street',kind,x,y,width});
- for(const [x,y] of [[10,22.5],[39.5,22.5],[44,22.5],[50,22.5],[55.5,22.5],[43,32],[25,36]])
+ for(const [x,y] of [[10,22.5],[24.5,6.5],[39.5,22.5],[44,22.5],[50,22.5],[55.5,22.5],[43,32],[25,36]])
   objects.push({type:'street',kind:'chandelier',x,y,width:.6,ceiling:true});
  level=rows.map(row=>row.join(''));
- return {grinch:true,cells,labels,voeslav,lina,king:null,entrance:null,out:false,drunk:false,streak:0,
+ return {grinch:true,cells,labels,voeslav,lina,ikonostas:null,king:null,entrance:null,out:false,drunk:false,streak:0,
   gifts:0,bottles:0,drinks:0,burned:false,checkpoint:null,
-  giftCount:objects.filter(o=>o.type==='gift').length,bottleCount:objects.filter(o=>o.type==='bottle').length}
+  giftCount:4,bottleCount:objects.filter(o=>o.type==='bottle').length}
 }
 function holidayBoss(name,x,y,hp){
  return {type:'host',boss:true,name,x:x+.5,y:y+.5,hp,maxHp:hp,cool:1.55,flash:0,width:1.18,round:0}
@@ -131,8 +134,8 @@ function startGrinch(saved){
  }
  const snapshot=structuredClone(saved);
  ({level,player,objects,clock}=snapshot);
- Object.assign(city,snapshot.progress,{checkpoint:saved,voeslav:objects.find(o=>o.type==='voeslav'),lina:objects.find(o=>o.name==='Лина'),king:objects.find(o=>o.name==='Игорь')});
- player.hp=player.maxHp;
+ Object.assign(city,snapshot.progress,{checkpoint:saved,voeslav:objects.find(o=>o.type==='voeslav'),lina:objects.find(o=>o.name==='Лина'),ikonostas:objects.find(o=>o.name==='Иконостас'),king:objects.find(o=>o.name==='Игорь')});
+ player.hp=player.maxHp;player.webUntil=0;
  if(player.weapon)player.ammo=max(player.ammo,48);
  say('Контрольная точка')
 }
@@ -147,7 +150,7 @@ function holidayMood(){
  return Math.ceil(left)+'%'
 }
 function sabotage(o,drink=false,helper=null){
- if(!o.sabotage||(o.type==='fir'&&!city.entrance))return;
+ if(!o.sabotage||(o.type==='fir'&&!city.entrance)||(helper&&o.type==='gift'))return;
  const type=o.type;
  o.sabotage=false;o.type='taken';o.hp=0;hit=.12;
  if(type==='fir'){
@@ -157,36 +160,38 @@ function sabotage(o,drink=false,helper=null){
   saveGrinch();return
  }
  if(!drink)objects.push({type:'burst',x:o.x,y:o.y,broken:type,width:1.2,fell:clock});
- let complete=false;
  if(type==='gift'){
-  complete=++city.gifts===city.giftCount;
-  if(helper)helper.gifts++;
-  say((helper?'Воеслав разбил подарок':'Подарки разбиты')+' • '+city.gifts+'/'+city.giftCount);
-  tone(155,35,.18)
- }else{
-  complete=++city.bottles===city.bottleCount;
-  if(drink){
-   city.drinks++;city.drunk=true;city.streak++;
-   if(city.streak===3){
-    city.blackout=true;showMap=false;showClip('blackout');return
-   }
-   say(city.streak===2?'Ещё бутылка — и отбой! Найди капусту':'Хмель 1/3 • Закуси капустой')
-  }else{
-   if(helper)helper.bottles++;
-   say((helper?'Воеслав разбил бутылку':'Бутылки убраны')+' • '+city.bottles+'/'+city.bottleCount)
-  }
-  tone(1030,210,.17,.08,'triangle')
+  city.gifts=city.giftCount;
+  summonIkonostas(o);
+  saveGrinch();return
  }
- if(!complete)return;
- checkBanquet((type==='gift'?'Подарков':'Бутылок')+' больше нет')
+ const complete=++city.bottles===city.bottleCount;
+ if(drink){
+  city.drinks++;city.drunk=true;city.streak++;
+  if(city.streak===3){
+   city.blackout=true;showMap=false;showClip('blackout');return
+  }
+  say(city.streak===2?'Ещё бутылка — и отбой! Найди капусту':'Хмель 1/3 • Закуси капустой')
+ }else{
+  if(helper)helper.bottles++;
+  say((helper?'Воеслав разбил бутылку':'Бутылки убраны')+' • '+city.bottles+'/'+city.bottleCount)
+ }
+ tone(1030,210,.17,.08,'triangle');
+ if(complete)checkBanquet('Бутылок больше нет')
 }
 function grinchBossDown(o){
+ if(o===city.ikonostas){
+  player.webUntil=0;
+  for(const web of objects)if(web.type==='bullet'&&web.web)web.type='spent';
+  player.hp=min(player.maxHp,player.hp+20);
+  checkBanquet('Иконостас побеждён');return
+ }
  if(o!==city.lina)return;
  player.hp=min(100,player.hp+30);
  checkBanquet('Лина побеждена')
 }
 function banquetReady(){
- return city.lina.hp<=0&&city.gifts===city.giftCount&&city.bottles===city.bottleCount
+ return city.ikonostas?.hp<=0&&city.lina.hp<=0&&city.gifts===city.giftCount&&city.bottles===city.bottleCount
 }
 function enterBanquet(){
  // The front doors open as the player reaches the red carpet. The banquet gate stays locked.
@@ -209,7 +214,49 @@ function checkBanquet(message){
  }else say(message+' • Контрольная точка');
  saveGrinch()
 }
+function summonIkonostas(pile){
+ // A melee strike needs room for the first volley. Spawn beyond the pile.
+ const angle=Math.atan2(pile.y-player.y,pile.x-player.x);
+ const step=hypot(player.x-pile.x,player.y-pile.y)<2.4?2.4:0;
+ const boss=holidayBoss('Иконостас',pile.x-.5+cos(angle)*step,pile.y-.5+sin(angle)*step,36);
+ boss.active=true;boss.width=1.36;boss.cool=1.35;
+ objects.push(boss);city.ikonostas=boss;
+ say('Все подарки разбиты! Иконостас • «Лови свой!»');notice=2.2;
+ tone(170,55,.24,.14,'sawtooth')
+}
+function ikonostasAttack(o,dt,dx,dy,d){
+ if(d>14||!visible(o)){
+  o.aim=undefined;o.cool=1.05;return
+ }
+ const fast=o.hp<=o.maxHp/2;
+ if(o.cool>.55){
+  const approach=d>4.5?1.5:d<2.8?-1.35:0;
+  const strafe=sin(clock*2.35)*(fast?1.9:1.3);
+  const x=o.x,y=o.y;
+  move(o,(dx*approach-dy*strafe)*dt/max(.1,d),(dy*approach+dx*strafe)*dt/max(.1,d));
+  if(o.x<18.4||o.x>31.6||o.y<3.4||o.y>13.6){o.x=x;o.y=y}
+  return
+ }
+ if(!o.aim){
+  // The hand is on screen left. Lock the target now so a sidestep will dodge.
+  const side=.5/max(.01,d),x=o.x-dy*side,y=o.y+dx*side;
+  const room=clear(x,y);
+  o.aim={x:room?x:o.x,y:room?y:o.y,tx:player.x,ty:player.y};
+  tone(450,965,.4,.06,'triangle')
+ }
+ if(o.cool>0)return;
+ const {x,y,tx,ty}=o.aim,a=Math.atan2(ty-y,tx-x),speed=fast?6.2:5.4;
+ objects.push({type:'bullet',web:true,x,y,vx:cos(a)*speed,vy:sin(a)*speed,
+  fired:clock,flight:max(.1,hypot(tx-x,ty-y)/speed)});
+ o.cool=fast?1.2:1.65;o.aim=undefined;tone(960,115,.17,.1,'triangle')
+}
+function webWarning(o){
+ if(player.webUntil>clock)return touchUI?'Паутина! Жми рывок':'Паутина! Рывок • Shift';
+ if(o.aim)return 'Паутина • Уйди в сторону!';
+ return 'Магазин подарков'
+}
 function holidayAttack(o,dt,dx,dy,d){
+ if(o===city.ikonostas)return ikonostasAttack(o,dt,dx,dy,d);
  const igor=o===city.king;
  if(!visible(o)||d>14){o.cool=1.05;o.aim=undefined;return}
  o.active=true;
@@ -244,6 +291,7 @@ function holidayAttack(o,dt,dx,dy,d){
 
 function grinchGoal(){
  if(!city.out)return {x:14.5,y:22.5,name:'Двор',task:'Выйди из дома'};
+ if(city.ikonostas?.hp>0)return {x:city.ikonostas.x,y:city.ikonostas.y,name:'Иконостас',task:'Победи Иконостаса'};
  // Select the nearest unfinished objective by walking distance, not through walls.
  if(!banquetReady()){
   const origin=floor(player.y)*townW+floor(player.x);
@@ -255,7 +303,7 @@ function grinchGoal(){
    if(d>=0&&d<best){best=d;nearest=o}
   }
   const {type,x,y}=nearest;
-  if(type==='gift')return {x,y,name:y>15?'Ярмарка':'Склад',task:'Разбей подарок'};
+  if(type==='gift')return {x,y,name:'Подарки',task:'Разбей гору подарков'};
   if(type==='bottle')return {x,y,name:x>37?'Бар':'КБ',task:'Выпей или разбей'};
   return {x,y,name:'Лина',task:'Победи Лину'}
  }
@@ -287,6 +335,7 @@ function guideGrinch(){
   const left=[];
   if(city.lina.hp>0)left.push('Лина');
   if(city.gifts<city.giftCount)left.push('подарки');
+  else if(city.ikonostas?.hp>0)left.push('Иконостас');
   if(city.bottles<city.bottleCount)left.push('бутылки');
   say('Зал закрыт • Остались '+left.join(', '))
  }
@@ -295,13 +344,13 @@ function guideGrinch(){
 function grinchResult(state){
  $('eveClock').hidden=true;
  const win=state==='win',paused=state==='paused';
- const duo=city.entrance==='duo',helped=city.voeslav.gifts+city.voeslav.bottles;
+ const duo=city.entrance==='duo',helped=city.voeslav.bottles;
  const title=duo?'23:59:59 • Вечное 31-е':'00:00 • Одно непрочитанное';
  const epilogue=duo?'Пока Воеслав объясняет, куранты ждут. Завтра снова 31 декабря.':'Приглашение всё это время лежало в архиве. Новый год Миша встретил у Игоря.';
  $('episode').textContent=city.blackout?'Концовка • Опьянение':win?title:paused?'Гринч • Пауза':'Игорь спас Новый год';
  $('story').textContent=(city.blackout?'3 января. Миша проспал Новый год. Три бутылки подряд и ни листа капусты.':win?epilogue:paused?grinchGoal().task:'Ещё одна попытка?')+
   '\nПодарки '+city.gifts+'/'+city.giftCount+' • Выпито '+city.drinks+' • Разбито '+(city.bottles-city.drinks)+
-  (helped?'\nВоеслав разбил предметов • '+helped:'')+
+  (helped?'\nВоеслав разбил бутылок • '+helped:'')+
   '\nВрагов побеждено '+player.kills+' • Время '+floor(clock/60)+':'+String(floor(clock%60)).padStart(2,'0');
  $('grinchButton').textContent=state==='lost'&&city.checkpoint?'С контрольной точки':paused?'Заново • Эпизод 4':grinchTitle;
  if(!paused)$('grinchButton').focus()
@@ -419,7 +468,7 @@ function updateVoeslav(dt){
  let enemy,work,crowd=0;
  if(distance(player)<5&&visible(v)){
   for(const o of objects){
-   if(o.type!=='cabbage'&&o.type!=='gift'&&o.type!=='bottle')continue;
+   if(o.type!=='cabbage'&&o.type!=='bottle')continue;
    const d=distance(o);
    if(d>4||!allyLine(v,o))continue;
    if(o.type==='cabbage'){

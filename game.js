@@ -353,6 +353,7 @@ function direction(){
 }
 function rush(){
  if(mode!=='playing'||charge>0)return;
+ if(city?.grinch)player.webUntil=0;
  dash={...(direction()||{x:cos(player.a),y:sin(player.a)}),left:dashTime};
  if(branch)raid.lastDash=clock;
  charge=dashCooldown*(city?.strong?.65:1);tone(480,55,.21,.08,'sawtooth')
@@ -404,7 +405,7 @@ function update(dt){
  const dir=dash||direction();
  boost+=((dash?1:0)-boost)*(1-Math.exp(-dt*17));
  if(dir){
- const distance=dash?min(dt,dash.left)*12:dt*4.65*dir.speed;
+ const distance=dash?min(dt,dash.left)*12:dt*4.65*dir.speed*(p.webUntil>clock?.48:1);
  const steps=Math.ceil(distance/.12);
  for(let i=0;i<steps;i++){
  move(p,dir.x*distance/steps,dir.y*distance/steps);
@@ -459,7 +460,11 @@ function update(dt){
  const bossSrc=o.royal?city?.king:o.weight?city?.kolos:o.bottle?city?.vladislav:o.metal?city?.svdBoss:null;
  if(!dash&&(!bossSrc||bossSrc.lastHit!==o.round)){
  if(bossSrc)bossSrc.lastHit=o.round;
- const dmg=o.royal?16:o.weight?15:o.bottle?11:o.metal?8:7;
+ if(o.web){
+  p.webUntil=clock+1.15;
+  tone(750,140,.19,.09,'triangle')
+ }
+ const dmg=o.web?9:o.royal?16:o.weight?15:o.bottle?11:o.metal?8:7;
  p.hp=max(0,p.hp-dmg);hurt=.24;
  if(o.bottle)tone(920,240,.14,.1,'triangle');
  if(!p.hp)return finish('lost')}
@@ -670,7 +675,7 @@ function world(){
  }
  if(!intro){
  if(city?.encore){cityConfetti();return}
- if(city?.grinch)winterSnow();
+ if(city?.grinch){winterSnow();if(p.webUntil>clock)drawWebSnare()}
  if(city?.drunk&&!city.blackout)drunkOverlay();
  if(city?.grinch)winterWeapon();else drawWeapon();
  if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
@@ -822,7 +827,7 @@ function frame(t){
  if(cityBoss){
  $('boss').hidden=false;
  $('bossName').textContent=cityBoss.name;$('life').max=cityBoss.maxHp;$('life').value=cityBoss.hp;
- $('warning').textContent=cityBoss.distractedUntil>clock?'Воеслав отвлекает • '+Math.ceil(cityBoss.distractedUntil-clock)+' с':city.grinch?(cityBoss.cool<.55?'Уклоняйся!':cityBoss===city.king?'Хозяин «Узкого круга»':'Капустный залп'):
+ $('warning').textContent=cityBoss===city.ikonostas?webWarning(cityBoss):cityBoss.distractedUntil>clock?'Воеслав отвлекает • '+Math.ceil(cityBoss.distractedUntil-clock)+' с':city.grinch?(cityBoss.cool<.55?'Уклоняйся!':cityBoss===city.king?'Хозяин «Узкого круга»':'Капустный залп'):
  cityBoss.type==='vladislav'?(cityBoss.drink>0?'Пьёт из бутылки':cityBoss.cool<.5?'Летит бутылка!':'Магазин «КБ»'):
  cityBoss.type==='kolos'?(cityBoss.cool<.5?'Берегись блина!':cityBoss.second?'На пампе!':'Качалка • Колос'):
  cityBoss.type==='svdBoss'?(cityBoss.burst||cityBoss.cool<.42?'Пулемётная очередь!':cityBoss.second?'BLACK METAL НА ПОЛНУЮ!':'Козлобар • Black Metal'):

@@ -4,7 +4,7 @@
 const winterImages={};
 function loadWinterArt(){
  const files={
-  cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
+  ikonostas:'art/grinch/ikonostas.png',cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
   extras:'art/grinch/extras.png',walls:'art/grinch/walls.png',scenes:'art/grinch/scenes.png'
  };
  return Promise.all(Object.entries(files).map(([name,src])=>new Promise((resolve,reject)=>{
@@ -38,7 +38,41 @@ function winterSprite(g,sheet,id,x,y,height,width){
  width??=height*crop[2]/crop[3];
  g.drawImage(winterImages[sheet],...crop,Math.round(x-width/2),Math.round(y-height),Math.round(width),Math.round(height))
 }
+function drawIkonostas(o){
+ // Both 896px poses share a foot anchor (560,864); the raised hand already carries the web.
+ const x=o.aim?896:0;
+ if(o.flash>0)ctx.filter='brightness(2.4)';
+ ctx.drawImage(winterImages.ikonostas,x,0,896,864,-64,-99,103,99)
+}
+function openWeb(g,x,y,size){
+ // Reuse the fully open projectile painted next to his right palm.
+ g.drawImage(winterImages.ikonostas,938,66,136,135,x-size/2,y-size/2,size,size)
+}
+function drawWebSnare(){
+ const size=min(w*.38,h*.61);
+ ctx.save();
+ ctx.globalAlpha=min(.89,(player.webUntil-clock)*3);
+ openWeb(ctx,w*.08,h*.69,size);
+ openWeb(ctx,w*.91,h*.3,size*.82);
+ ctx.restore()
+}
+function giftPile(){
+ // Four boxes make up one target. The outer bows stay visible behind the top one.
+ halo(0,-37,67,'#ffa933',ctx);
+ for(const [x,y,size,tint] of [[-31,-5,48,124],[31,-3,51,207],[0,-32,50,310],[0,0,46,0]]){
+  ctx.filter=tint?'hue-rotate('+tint+'deg)':'none';
+  winterSprite(ctx,'props',2,x,y,size)
+ }
+ ctx.filter='none';
+ for(let i=0;i<5;i++){
+  const t=(clock*1.35+i*.62)%2;
+  if(t>1)continue;
+  const x=[-48,-20,15,41,0][i],y=[-54,-78,-86,-55,-94][i]-t*5,r=sin(t*PI)*4;
+  box(ctx,'#ffe475',x-r,y,r*2,1);box(ctx,'#fffbe6',x,y-r,1,2*r)
+ }
+}
 function winterCharacter(o,z){
+ if(o===city.ikonostas)return drawIkonostas(o);
  const boss=o.type==='host',igor=o===city.king,runner=o.kind==='runner',shooter=o.kind==='gunner';
  const talking=o.distractedUntil>clock;
  const striking=!talking&&o.cool>.6&&z<1.2;
@@ -144,8 +178,8 @@ function twinkleTree(height){
 function winterBurst(o){
  const t=min(1,(clock-o.fell)/.62),ribbon=o.broken==='gift',leaf=!o.broken;
  const colors=leaf?['#8dc51d','#efec9d','#37a438','#db3349']:ribbon?['#ffd234','#ff6c38','#fff4bd','#ba0a2b']:['#a8fdbe','#ffec80','#198263','#faffd6'];
- for(let i=0;i<20;i++){
-  const x=sin(i*13.7)*t*54;
+ for(let i=0;i<(ribbon?56:20);i++){
+  const x=sin(i*13.7)*(ribbon?24+t*50:t*54);
   const y=min(-1,-(leaf?42:25)-t*(92+i%7*18)+230*t*t);
   const a=i+t*10;
   ctx.save();ctx.translate(x,y);ctx.rotate(a);
@@ -160,6 +194,10 @@ function winterObject(o,z){
  if(type==='host'||type==='cabbage')return winterCharacter(o,z);
  if(type==='leaves'||type==='burst')return winterBurst(o);
  if(type==='bullet'){
+  if(o.web){
+   const progress=min(1,(clock-o.fired)/o.flight);
+   openWeb(ctx,0,-84+36*progress,23);return
+  }
   ctx.translate(0,-48);ctx.rotate(clock*5);
   halo(0,0,21,o.leaf?'#5adfff':'#ffb43f',ctx);
   const size=o.royal?20:o.leaf?18:13;
@@ -181,13 +219,14 @@ function winterObject(o,z){
  }
  if(type==='bonfire'){halo(0,-54,50,'#ff7014',ctx);winterSprite(ctx,'decor',5,0,0,76+sin(clock*18)*2);return}
  const y=-3+sin(clock*3+o.x)*2;
- if(type==='gift'||type==='bottle'){
-  const gift=type==='gift',size=gift?48:53;
-  halo(0,-28,39,gift?'#ff8b38':'#ffe66e',ctx);
-  winterSprite(ctx,'props',gift?2:3,0,y,size);
+ if(type==='gift')return giftPile();
+ if(type==='bottle'){
+  const size=53;
+  halo(0,-28,39,'#ffe66e',ctx);
+  winterSprite(ctx,'props',3,0,y,size);
   const t=(clock*1.1+o.y)%2;
   if(t<1){
-   const x=gift?17:5,f=sin(t*PI)*5;
+   const x=5,f=sin(t*PI)*5;
    box(ctx,'#fffac9',x-f,y-size+6,2*f,1);box(ctx,'white',x,y-size+6-f,1,2*f)
   }
  }else if(type==='power'){
