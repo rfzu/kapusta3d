@@ -6,10 +6,11 @@ with sync_playwright() as pw:
  errors=[]
  p.on('pageerror',lambda e: errors.append(str(e)))
  p.goto(Path('Kapusta3D.html').resolve().as_uri())
- p.wait_for_timeout(350)
+ p.wait_for_selector('#start:enabled')
  p.screenshot(path='intro.png')
  p.click('#start')
- p.wait_for_timeout(180)
+ p.wait_for_function("mode==='playing'")
+ p.evaluate("()=>new Promise(requestAnimationFrame)")
  p.screenshot(path='play.png')
  assert p.evaluate("activeWeapon()===0 && player.ammo===0 && !document.querySelector('#random,#upgrade')")
  result=p.evaluate("""()=>{

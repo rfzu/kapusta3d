@@ -7,6 +7,7 @@ with sync_playwright() as pw:
     for width,height,file in [(844,390,"Kapusta3D.html"),(390,844,"index.html")]:
         page=browser.new_page(viewport={"width":width,"height":height},has_touch=True,is_mobile=True)
         page.set_default_timeout(4000)
+        page.set_default_navigation_timeout(30000)
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
         cdp=page.context.new_cdp_session(page)
@@ -66,6 +67,7 @@ with sync_playwright() as pw:
         page.tap('#closeStudy')
         page.reload()
         page.tap('#start')
+        page.wait_for_function("mode==='playing'")
         assert page.evaluate("!prefs.auto && !prefs.assist && prefs.speed===105 && !branch")
         contacts('Start',point(width*.25,height*.42,1))
         contacts('Move',point(width*.25,height*.42-44,1))

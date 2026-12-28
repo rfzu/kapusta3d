@@ -40,11 +40,6 @@ function sprite(id){
  }
  return [shrine,n%3*512,floor(n/3)*512,512,512]
 }
-function loadTree(){
- return Promise.all([[atlas,'art/drevo-slavyan.webp'],[shrine,'art/spheres.webp'],[cabbage,'art/cabbage.webp']].map(([img,src])=>new Promise((resolve,reject)=>{
- img.onload=resolve;img.onerror=()=>reject(Error(src));img.src=src
- })))
-}
 function leaveTree(){
  city=null;resetEpisodeButtons();
  mobileMenu(false);

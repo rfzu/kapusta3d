@@ -761,14 +761,12 @@ function resume(){
  if(city?.grinch)soundtrack();
  if(!touchUI&&!document.pointerLockElement&&matchMedia('(pointer:fine)').matches)scene.requestPointerLock?.()?.catch(()=>{});
 }
-start.onclick=play;
-$('cityButton').onclick=()=>launchCity(mode==='lost');
-$('grinchButton').onclick=()=>launchCity(mode==='lost',true);
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Эффекты '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};
 $('invite').onclick=inviteVoeslav;
 $('pauseBtn').onclick=()=>finish('paused');
 $('mapBtn').onclick=()=>showMap=!showMap;
 window.onkeydown=e=>{
+ if($('loading').open)return;
  if(mode==='ending'){
  if(e.code==='Escape'){e.preventDefault();leaveTree()}
  return
@@ -849,18 +847,3 @@ function frame(t){
  }
  if(mode!=='intro'){world();panel()}requestAnimationFrame(frame)
 }
-function ready(){
- // Embedded images can finish before the browser reaches the cinema script.
- if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',ready,{once:true});return}
- art.id='titleArt';art.alt='Капустайн 3Д • Миша и солдат-капуста';$('menu').prepend(art);
- guard=cut(764,493,178,142,'M779 566L792 535L812 509L844 500L865 493L890 500L923 520L930 546L941 547L937 576L920 611L893 628L856 631L824 621L791 594Z');
-  face=canvas(128,128);face.getContext('2d').drawImage(heroSheet,1248,522,148,158,0,0,128,128);
- $('menu').style.setProperty('--hike','url('+pictures['sleero-hike'].src+')');
- if(best)$('episode').textContent+=' • Рекорд '+best;
- initTree();reset();resize();window.onresize=resize;start.disabled=$('cityButton').disabled=$('grinchButton').disabled=false;requestAnimationFrame(frame)
-};
-let loaded=0;
-art.onload=kozhinArt.onload=()=>{if(++loaded===3)ready()};
-Promise.all([loadArt(),loadTree(),loadWinterArt()]).then(()=>{if(++loaded===3)ready()}).catch(err=>{$('story').textContent='Ошибка загрузки • '+err.message});
-art.src='cast.webp';
-kozhinArt.src='kozhin.webp';

@@ -33,9 +33,9 @@ function musicNote(time,note,duration,volume,wave='triangle',slide=0){
 const winterSong=new Audio(),winterBpm=150,midnight=12,midnightCue=38.50;
 winterSong.preload='none';
 winterSong.loop=true;
-winterSong.src='art/grinch/newyear.mp3';
 let winterSongFailed=false;
 function syncWinterSong(enabled){
+ if(pendingEpisode?.number===4&&enabled&&!winterSongFailed)return true;
  if(!enabled||winterSongFailed||!city?.grinch||(mode!=='playing'&&mode!=='movie')){
   if(!winterSong.paused)winterSong.pause();
   return false

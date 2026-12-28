@@ -17,8 +17,6 @@ function initTree(){
  n.style.cssText='left:'+x+'%;top:'+y+'%;width:19%';
  $('diagram').append(n)
  }
- $('treeButton').disabled=false;
- $('treeButton').onclick=showTree;
  $('backTree').onclick=leaveTree;
  $('enterSphere').onclick=beginAscent;
  $('retryTree').onclick=startSphere;

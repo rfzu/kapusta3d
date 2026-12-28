@@ -30,14 +30,10 @@ class Handler(BaseHTTPRequestHandler):
         name = unquote(urlsplit(self.path).path).lstrip("/")
         path = (ROOT / name).resolve()
         if (not path.is_relative_to(ROOT) or not path.is_file()
-                or path.suffix not in {".js", ".css", ".png", ".jpg", ".html", ".mp3"}):
+                or path.suffix not in {".js", ".css", ".webp", ".jpg", ".html", ".mp3"}):
             self.send_error(404)
             return
         data = path.read_bytes()
-        if name == "game.js" and self.server.skip_winter:
-            target = b"loadArt(),loadTree(),loadWinterArt()"
-            assert data.count(target) == 1
-            data = data.replace(target, b"loadArt(),loadTree()")
         self.send_response(200)
         self.send_header("Content-Type", mimetypes.guess_type(name)[0])
         self.send_header("Content-Length", str(len(data)))
@@ -74,10 +70,13 @@ SAMPLE = """async () => {
             intervals:times.slice(1).map((t,i) => t-times[i])};
     }
     try {
+        await prepareEpisode(1);
         play();
         await sample('I_spawn');
+        await prepareEpisode(3);
         launchCity();
         await sample('III_spawn');
+        await prepareEpisode(4);
         launchCity(false,true);
         await sample('IV_spawn');
         Object.assign(player,{x:16.5,y:22.5,a:0,hp:10000});
@@ -116,10 +115,9 @@ def measure_frames(page):
 
 def run(server, browser):
     output = {"chromium": browser.version, "viewport": VIEW, "startup": {}}
-    cases = ["index", "skip_winter", "standalone"]
+    cases = ["index", "standalone"]
     for i in range(3):
-        for case in cases[i:] + cases[:i]:
-            server.skip_winter = case == "skip_winter"
+        for case in (cases if i % 2 == 0 else reversed(cases)):
             server.sizes = {}
             standalone = ROOT / "Kapusta3D.html"
             url = (standalone.as_uri() if case == "standalone" else
@@ -138,12 +136,24 @@ def run(server, browser):
                 standalone.name: standalone.stat().st_size}
             totals = {"files": len(files), "bytes": sum(files.values())}
             if case != "standalone":
-                totals["winter_png_bytes"] = sum(n for k, n in files.items()
-                                                 if k.startswith("art/grinch/") and k.endswith(".png"))
+                assert not any(k.startswith("art/") for k in files), files
             for k, value in totals.items():
                 assert row.setdefault(k, value) == value, (case, k, row, value)
             if i == 2 and case == "index":
                 output["frames"] = measure_frames(page)
+            else:
+                # Time to the first playable frame, including decoding and map setup.
+                button = "start" if i == 0 else "grinchButton"
+                row[button + "_ms"] = page.evaluate("""async id => {
+                    const start = performance.now();
+                    document.getElementById(id).click();
+                    while(mode !== 'playing') {
+                        if(performance.now()-start>30000)throw Error('Episode timeout');
+                        await new Promise(requestAnimationFrame);
+                    }
+                    await new Promise(requestAnimationFrame);
+                    return Math.round(performance.now() - start);
+                }""", button)
             page.close()
             if errors:
                 raise RuntimeError(errors)

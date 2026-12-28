@@ -77,6 +77,7 @@ with sync_playwright() as pw:
             page.tap('#start')
         else:
             page.click('#grinchButton')
+        page.wait_for_function("mode==='playing'")
         assert page.evaluate("""city.grinch && mode==='playing' && !activeWeapon() &&
             tile(37,22)==='D' && tile(47,22)==='S' && holidayMood()==='100%' &&
             city.labels.some(label=>label[2]==='ЛОФТ') &&
@@ -143,6 +144,7 @@ with sync_playwright() as pw:
               city.king.name==='Игорь' && !city.king.distractedUntil && !city.voeslav.joined && city.entrance==='solo' &&
               $('episode').textContent.includes('Одно непрочитанное')""")
         page.click('#cityButton')
+        page.wait_for_function("mode==='playing'")
         assert page.evaluate("mode==='playing' && city && !city.grinch && city.kolos.hp>0")
         page.evaluate("()=>finish('paused')")
         page.click('#grinchButton')
@@ -222,6 +224,7 @@ with sync_playwright() as pw:
         assert duo[0]=='movie' and duo[6]==['newYear'],duo
         assert page.evaluate("""()=>{
           renderClip(5.9-film.time);
+          if(screen.canvas.width<960||!screen.imageSmoothingEnabled)return false;
           if($('caption').textContent!=='Мир!'||holidayMood()!=='0%')return false;
           renderClip(midnight-.5-film.time);
           if($('caption').textContent!=='Один!')return false;

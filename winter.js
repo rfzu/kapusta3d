@@ -2,17 +2,11 @@
 // Episode IV. Sprite bounds are trimmed to the painted area, feet on the last row.
 // Keep the original atlases intact so the same art can be used at cinematic scale.
 const winterImages={};
-function loadWinterArt(){
- const files={
+const winterFiles={
   square:'art/grinch/square.webp',hall:'art/grinch/hall.webp',
   kozhin:'art/grinch/kozhin.webp',dance:'art/grinch/dance.webp',gosha:'art/grinch/gosha.webp',ikonostas:'art/grinch/ikonostas.webp',cast:'art/grinch/cast.webp',decor:'art/grinch/decor.webp',gear:'art/grinch/gear.webp',props:'art/grinch/props.webp',
   extras:'art/grinch/extras.webp',walls:'art/grinch/walls.webp',scenes:'art/grinch/scenes.webp'
- };
- return Promise.all(Object.entries(files).map(([name,src])=>new Promise((resolve,reject)=>{
-  const img=winterImages[name]=new Image();
-  img.onload=resolve;img.onerror=()=>reject(Error(name));img.src=src
- })))
-}
+};
 const winterFrames={
  kozhin:[[0,0,724,712],[724,0,724,712],[1448,0,724,712]],
  // Misha, Igor, Voeslav, Lina, Gosha, Ikonostas. Point up, then clap or step.

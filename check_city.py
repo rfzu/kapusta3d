@@ -54,6 +54,7 @@ with sync_playwright() as pw:
             page.tap('#cityButton')
         else:
             page.click('#cityButton')
+        page.wait_for_function("mode==='playing'")
         assert page.evaluate("""
             city && !branch && !player.weapon && mode==='playing' && tile(41,36)==='S'
             && !objects.some(o=>o.type==='cabbage')
@@ -93,6 +94,7 @@ with sync_playwright() as pw:
         }""")
         assert page.evaluate("city.strong && city.drunk && player.weapon===3 && tile(41,36)==='.'")
         page.click('#start')
+        page.wait_for_function("mode==='playing'")
         assert page.evaluate("mode==='playing' && !city && !branch && player.stage===1")
         page.evaluate("()=>finish('paused')")
         page.click('#treeButton')

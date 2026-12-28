@@ -1,0 +1,59 @@
+"""Cold episode entry, cache reuse, failures and cancellation over local HTTP."""
+from threading import Thread
+from playwright.sync_api import sync_playwright
+from research.benchmark import Handler, Server, VIEW
+
+
+with Server(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
+    server.sizes = {}
+    Thread(target=server.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch()
+    try:
+        for number, button in enumerate(["start", "treeButton", "cityButton", "grinchButton"], 1):
+            page = browser.new_page(viewport=VIEW)
+            page.set_default_timeout(10000)
+            errors, requests = [], []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("request", lambda r: requests.append(r.url))
+            page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
+            page.wait_for_selector("#start:enabled")
+            assert page.evaluate("Array.from(imageJobs.keys())") == ["cover"]
+            assert not any("/art/" in url for url in requests)
+            if number == 1:
+                # Missing winter graphics must not block other episodes.
+                page.route("**/grinch/square.webp", lambda route: route.abort())
+                page.click("#grinchButton")
+                page.wait_for_selector("#loadAgain")
+                page.click("#loadCancel")
+                assert page.evaluate("mode==='intro' && winterSong.paused")
+            elif number == 2:
+                # Starting a second load before the cancelled one's decodes finish is safe.
+                page.evaluate("()=>{$('treeButton').click(); $('loadCancel').click()}")
+            elif number == 4:
+                page.route("**/grinch/hall.webp", lambda route: route.abort(), times=1)
+                page.click("#grinchButton")
+                page.wait_for_selector("#loadAgain")
+                assert "winter/hall" in page.inner_text("#loadLabel")
+                button = "loadAgain"
+            page.click("#" + button)
+            page.wait_for_function("mode==='tree'" if number == 2 else "mode==='playing'")
+            if number == 2:
+                assert page.locator(".node").count() == 11
+                page.click("#enterSphere")
+            page.evaluate("()=>{world();panel()}")
+            if number in (2, 3):
+                assert not any("/grinch/" in url for url in requests)
+            if number == 4:
+                assert page.evaluate("!shrine.src && !heroSheet.src && !kozhinArt.src")
+                assert page.evaluate("winterImages.square.naturalWidth >= 1600")
+                page.evaluate("()=>finish('paused')")
+                files = len([url for url in requests if url.endswith(".webp")])
+                page.click("#grinchButton")
+                assert page.evaluate("city.grinch && mode==='playing'")
+                assert len([url for url in requests if url.endswith(".webp")]) == files
+            assert not errors, errors
+            print("Episode", number, "OK")
+            page.close()
+    finally:
+        browser.close()
+        server.shutdown()

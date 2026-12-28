@@ -16,14 +16,6 @@ const castNames=['Воеслав','Алиса','СВД','Рысь','ТЕХ','И�
 const secrets=['apartment-wreck','blind-okhota-ix','china-trip','alisa-cafe'];
 const pictures={},heroSheet=new Image(),propSheet=new Image();
 let decor=new Map(),routeInfo,hiddenOpen=false;
-function loadArt(){
- const names=new Set([...chapters.flatMap(c=>c.slice(4)),...secrets,...spheres.slice(1).map(s=>s[3]),'p62','t01']);
- return Promise.all(['heroes','props','alisa','svd','vladislav','kolos',...names].map(name=>new Promise((resolve,reject)=>{
- const img=name==='heroes'?heroSheet:name==='props'?propSheet:pictures[name]=new Image();
- img.onload=resolve;img.onerror=()=>reject(Error(name));
- img.src=name==='heroes'?'heroes.webp':name==='props'?'props.webp':name==='alisa'?'art/alisa.webp':name==='svd'?'art/svd.webp':name==='vladislav'?'art/vladislav.webp':name==='kolos'?'art/kolos.webp':'art/'+name+'.jpg'
- })))
-}
 function episodeFloor(stage){
  const [title,path,keyRoom,endRoom,portrait,banner,mural,poster]=chapters[stage-1];
  const tiles=[],props=[];

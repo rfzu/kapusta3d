@@ -35,10 +35,12 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={"width":1120,"height":740})
     page.set_default_timeout(5000)
+    page.set_default_navigation_timeout(30000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(Path("Kapusta3D.html").resolve().as_uri())
     page.click("#treeButton")
+    page.wait_for_function("mode==='tree'")
     assert page.locator(".node").count()==11 and page.locator("#paths line").count()==22
     page.screenshot(path="tree-map.png")
     assert not page.locator("#dark,#light,#diagram button").count()
@@ -101,6 +103,7 @@ with sync_playwright() as pw:
     page.click("#closeStudy")
     page.reload()
     page.click("#treeButton")
+    page.wait_for_function("mode==='tree'")
     assert page.locator(".node.done").count()==11
     page.click("#chapterBtn")
     page.click('#tabs [data-value="review"]')
@@ -112,6 +115,7 @@ with sync_playwright() as pw:
     page.click('#closeStudy')
     page.click("#backTree")
     page.click("#start")
+    page.wait_for_function("mode==='playing'")
     assert page.evaluate("!branch && !keeper && mode==='playing'")
     assert not errors,errors
     browser.close()
