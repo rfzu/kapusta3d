@@ -402,8 +402,9 @@ function citySky(){
 }
 
 function prepareCityArt(){
- if(!cityArt)cityArt={walls:new Map(),props:new Map(),surfaces:new Map(),mobs:new Map(),sky:citySky()};
+ if(!cityArt)cityArt={walls:new Map(),props:new Map(),surfaces:new Map(),mobs:new Map(),view:{}};
  if(city.grinch)return prepareWinterTown();
+ cityArt.sky??=citySky();
  const surface=kind=>{
   if(!kind)return null;
   if(!cityArt.surfaces.has(kind))cityArt.surfaces.set(kind,citySurface(kind));
@@ -420,50 +421,84 @@ function cityWallTexture(kind,variant){
  if(!cityArt.walls.has(key))cityArt.walls.set(key,cityWall(kind,variant));
  return cityArt.walls.get(key)
 }
+// Draw opaque wall strips into the same RGBA buffer as the floor and sky.
+// Local file:// images can taint canvases, so keep drawImage for that build.
+const wallPixels=new WeakMap(),lintelHit={};
+const wallShadows=Array.from({length:14},(_,n)=>'rgba(25,12,53,'+n*.05+')');
+function paintStrip(texture,slice,x,top,bottom,shade,pixels){
+ let texels=wallPixels.get(texture);
+ if(!texels){
+  texels=new Uint32Array(texture.getContext('2d').getImageData(0,0,128,128).data.buffer);
+  wallPixels.set(texture,texels)
+ }
+ const start=max(0,top),end=min(h,bottom),step=128/(bottom-top);
+ const dim=Math.round(shade*12.8),light=256-dim;
+ // Blend the red/blue pair and the green channel separately, using 8-bit weights.
+ const rb=0x350019*dim,green=0x000c00*dim;
+ for(let y=start,k=start*w+x;y<end;y++,k+=w){
+  const value=texels[(floor((y-top+.5)*step)<<7)+slice];
+  pixels[k]=0xff000000|((((value&0xff00ff)*light+rb)>>>8)&0xff00ff)|
+   ((((value&0x00ff00)*light+green)>>>8)&0x00ff00)
+ }
+}
 function cityWorld(focal,px,py,c,s){
  const mid=h/2,sky=city.grinch?winterTown.sky:cityArt.sky;
- if(cityArt.frame?.width!==w){
+ const view=cityArt.view;
+ if(view.depth===depth&&view.walls===closedWalls&&view.px===px&&view.py===py&&
+    view.focal===focal&&view.c===c&&view.s===s){
+  ctx.putImageData(cityArt.frame,0,0);
+  return
+ }
+ if(cityArt.frame?.width!==w||cityArt.frame.height!==h){
   cityArt.frame=ctx.createImageData(w,h);
   cityArt.pixels=new Uint32Array(cityArt.frame.data.buffer);
-  cityArt.skyX=new Int32Array(w)
+  cityArt.skyX=new Int32Array(w);
+  cityArt.skyRow=Int32Array.from({length:mid},(_,i)=>floor((mid-i-.5)*160/mid)*2048);
+  cityArt.skyAngle=Float64Array.from({length:w},(_,i)=>(i-w/2)*.7*320/h);
+  cityArt.direct=location.protocol!=='file:'||art.src.startsWith('data:')
  }
- const {pixels,skyX}=cityArt;
+ const {pixels,skyX,skyRow,skyAngle,direct}=cityArt;
  const base=Math.atan2(s,c);
  if(city.grinch){
   // Constant texel density keeps the moon round even in portrait mode.
-  for(let i=0;i<w;i++)skyX[i]=(1024+floor(base*1024/PI+(i-w/2)*.7))&2047
+  for(let i=0;i<w;i++)skyX[i]=(1024+floor(base*1024/PI+skyAngle[i]))&2047
  }else for(let i=0;i<w;i++)skyX[i]=(1024+floor((base+Math.atan((i-w/2)/focal))*1024/PI))&2047;
  // Project 64x64 ground and interior ceilings in matching horizontal strips.
  for(let y=0;y<mid;y++){
   const z=focal/(2*y+1),du=-s*z/focal,dv=c*z/focal;
   let u=px+z*c-du*w/2,v=py+z*s-dv*w/2;
-  const bottom=(mid+y)*w,top=(mid-y-1)*w;
+  const bottom=(mid+y)*w,top=(mid-y-1)*w,skyStart=skyRow[y];
   for(let x=0;x<w;x++,u+=du,v+=dv){
    const cell=u>=0&&u<townW&&v>=0&&v<townH?city.cells[(v|0)*townW+(u|0)]:null;
    const offset=((v*64&63)<<6)+(u*64&63);
    pixels[bottom+x]=cell?cell.ground[offset]:0xff433144;
-   pixels[top+x]=cell?.ceiling?cell.ceiling[offset]:sky[(mid-y-1)*2048+skyX[x]]
+   pixels[top+x]=cell?.ceiling?cell.ceiling[offset]:sky[skyStart+skyX[x]]
   }
  }
- ctx.putImageData(cityArt.frame,0,0);
- const lintel={};
+ if(!direct)ctx.putImageData(cityArt.frame,0,0);
+ const lintel=lintelHit;
  for(let i=0;i<w;i++){
   const u=(i-w/2)/focal,dx=c-u*s,dy=s+u*c;
   lintel.z=0;
-  const hit=cast(px,py,dx,dy,lintel);
+  const hit=cast(px,py,dx,dy,lintel,columnHit);
   depth[i]=hit.z;
   drawColumn(hit,i,dx,dy,0);
   if(lintel.z)drawColumn(lintel,i,dx,dy,1)
+ }
+ if(direct){
+  ctx.putImageData(cityArt.frame,0,0);
+  // Opening a door replaces closedWalls. Resizing replaces depth.
+  Object.assign(view,{depth,walls:closedWalls,px,py,focal,c,s})
  }
  function drawColumn({x,y,z,side},i,dx,dy,first){
   const off=y*townW+x,cell=city.cells[off];
   const prior=city.cells[off-(side?Math.sign(dy)*townW:Math.sign(dx))];
   const inner=prior?.roof;
   let kind=cell.wall;
-  if(inner&&tile(x,y)==='#'){
+  if(!city.grinch&&inner&&tile(x,y)==='#'){
    kind=cell.inside||({panel:inner==='landing'?'landing':'paper',kb:'kbShelf',club:'stage',gym:'mirror',kozlo:'kozloWall',cafe:'paper'})[kind]||kind
   }
-  if(!inner&&['kb','club','gym','kozlo','cafe','kiosk'].includes(kind)){
+  if(!city.grinch&&!inner&&['kb','club','gym','kozlo','cafe','kiosk'].includes(kind)){
    const along=side?x:y;
    if(kind==='kb'){
     kind=along%2?'kb':'kbWindow'
@@ -482,16 +517,19 @@ function cityWorld(focal,px,py,c,s){
   let slice=floor((coord-floor(coord))*128);
   if(side?dy>0:dx<0)slice=127-slice;
   const baseY=Math.ceil(mid+size*(.5-first));
+  const shade=city.grinch?min(12,floor((side?1:0)+z*.48)):min(13,floor((side?2:0)+z*.69));
   let bottom=baseY;
   for(let n=first;n<stories&&bottom>0;n++){
    const texture=city.grinch?(n?cell.upperTile:inner?cell.insideTile:cell.outsideTile):
     cityWallTexture(n?'upper':kind,(x*3+y*5+n*7+floor(x*y/3))&3);
    const top=floor(mid-(n+.5)*size);
-   ctx.drawImage(texture,slice,0,1,128,i,top,1,bottom-top);
+   if(direct)paintStrip(texture,slice,i,top,bottom,shade,pixels);
+   else ctx.drawImage(texture,slice,0,1,128,i,top,1,bottom-top);
    bottom=top
   }
-  const shade=city.grinch?min(12,floor((side?1:0)+z*.48)):min(13,floor((side?2:0)+z*.69));
-  ctx.fillStyle='rgba(25,12,53,'+shade*.05+')';ctx.fillRect(i,bottom,1,baseY-bottom)
+  if(!direct&&shade){
+   ctx.fillStyle=wallShadows[shade];ctx.fillRect(i,bottom,1,baseY-bottom)
+  }
  }
 }
 

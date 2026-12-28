@@ -47,6 +47,18 @@ with Server(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
                 assert page.evaluate("!shrine.src && !heroSheet.src && !kozhinArt.src")
                 assert page.evaluate("winterImages.square.naturalWidth >= 1600")
                 page.evaluate("()=>finish('paused')")
+                assert page.evaluate("""async()=>{
+                    let calls=0;
+                    const original=world, frame=()=>new Promise(requestAnimationFrame);
+                    await frame();
+                    world=()=>{calls++;original()};
+                    for(let n=0;n<10;n++)await frame();
+                    if(calls!==0)return false;
+                    resize();
+                    for(let n=0;n<10;n++)await frame();
+                    world=original;
+                    return calls===1 && h===320 && winterSong.paused
+                }""")
                 files = len([url for url in requests if url.endswith(".webp")])
                 page.click("#grinchButton")
                 assert page.evaluate("city.grinch && mode==='playing'")

@@ -278,17 +278,21 @@ function cityDistances(dest,tiles='.D'){
 function cityRoute(goal){
  const dest=floor(goal.y)*townW+floor(goal.x);
  if(city.cache?.dest!==dest)city.cache=cityDistances(dest);
- const field=city.cache.field,path=[];
- const southFirst=goal.south;
- let k=floor(player.y)*townW+floor(player.x);
- while(field[k]>0){
-  const options=southFirst?[k+townW,k-1,k+1,k-townW]:[k+1,k-1,k+townW,k-townW];
-  k=options.find(a=>field[a]===field[k]-1);
-  path.push({x:k%townW+.5,y:floor(k/townW)+.5})
+ const from=floor(player.y)*townW+floor(player.x),cache=city.cache;
+ if(cache.from!==from||cache.south!==goal.south){
+  cache.from=from;cache.south=goal.south;cache.path=[];
+  const steps=goal.south?[townW,-1,1,-townW]:[1,-1,townW,-townW];
+  let k=from;
+  while(cache.field[k]>0){
+   k+=steps.find(d=>cache.field[k+d]===cache.field[k]-1);
+   cache.path.push({x:k%townW+.5,y:floor(k/townW)+.5})
+  }
  }
  // Keep the arrow on a walkable segment, even when the goal is visible across water.
+ const path=cache.path;
  let arrow=path[0]||goal;
- for(const pt of path.slice(0,7)){
+ for(let index=0;index<min(7,path.length);index++){
+  const pt=path[index];
   const dx=pt.x-player.x,dy=pt.y-player.y,n=Math.ceil(hypot(dx,dy)*6);
   let ok=true;
   for(let i=1;i<=n;i++)if(!clear(player.x+dx*i/n,player.y+dy*i/n)){ok=false;break}
@@ -314,17 +318,17 @@ function cityGuide(){
  const {path,arrow}=city.guidance;
  const angle=Math.atan2(arrow.y-player.y,arrow.x-player.x)-player.a;
  $('needle').style.transform='rotate('+angle+'rad)';
- $('waypoint').textContent=goal.name+' · '+path.length+' м';
+ setText('waypoint',goal.name+' · '+path.length+' м');
  const boss=cityActiveBoss();
  city.fighting=!!boss&&!showMap;
- $('compass').hidden=!!city.fighting;
+ setHidden('compass',!!city.fighting);
  const target=objects.find(o=>{
   if(!o.name||!(o.hp>0)||o.boss)return false;
   const x=o.x-player.x,y=o.y-player.y,z=x*cos(player.a)+y*sin(player.a);
   return z>0&&z<6&&abs(x*sin(player.a)-y*cos(player.a))<.35&&visible(o)
  });
- $('objective').textContent=cityDistrict()+'\n'+goal.task+cityStatusLine()+(player.power?'\nУрон ×2 • '+Math.ceil(player.power)+' с':'')+(target?'\n'+target.name+' • '+target.hp+'/'+target.maxHp:'');
- $('message').hidden=notice<=0||showMap;
+ setText('objective',cityDistrict()+'\n'+goal.task+cityStatusLine()+(player.power?'\nУрон ×2 • '+Math.ceil(player.power)+' с':'')+(target?'\n'+target.name+' • '+target.hp+'/'+target.maxHp:''));
+ setHidden('message',notice<=0||showMap);
  if(!(city.drunk&&city.strong)&&((abs(player.x-41.5)<2&&abs(player.y-36.5)<1.5)||(abs(player.y-29.5)<2&&abs(player.x-49.5)<1.5)))say('Клуб «Relax» закрыт • Нужны статусы Пьяный и Сильный')
 }
 function svdBossTurn(o,dt,dx,dy,d){

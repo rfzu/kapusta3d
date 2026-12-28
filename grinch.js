@@ -407,18 +407,18 @@ function guideGrinch(){
  city.guidance=cityRoute(goal);
  const {path,arrow}=city.guidance;
  $('needle').style.transform='rotate('+(Math.atan2(arrow.y-player.y,arrow.x-player.x)-player.a)+'rad)';
- $('waypoint').textContent=goal.name+' · '+path.length+' м';
+ setText('waypoint',goal.name+' · '+path.length+' м');
  city.fighting=!!cityActiveBoss()&&!showMap;
- $('compass').hidden=city.fighting;
+ setHidden('compass',city.fighting);
  // Narrative clock, never a real-time deadline.
- $('eveClock').textContent='23:'+(47+city.gifts+city.bottles);
- $('eveClock').hidden=showMap;
+ setText('eveClock','23:'+(47+city.gifts+city.bottles));
+ setHidden('eveClock',showMap);
  const counts='Праздник • '+holidayMood();
  const buzz=city.streak===2?'\nХмель 2/3 • Закуси!':city.streak?'\nХмель 1/3':'';
  const v=city.voeslav;
  const ally=v.joined?'\nВоеслав с тобой':showMap&&!city.entrance?'\nНапарник • Гаражи':'';
- $('objective').textContent='Эпизод IV • Гринч\n'+goal.task+'\n'+counts+ally+buzz;
- $('message').hidden=notice<=0||showMap;
+ setText('objective','Эпизод IV • Гринч\n'+goal.task+'\n'+counts+ally+buzz);
+ setHidden('message',notice<=0||showMap);
  if(tile(47,22)==='S'&&hypot(player.x-47.5,player.y-22.5)<2){
   const left=[];
   if(city.lina.hp>0)left.push('Лина');

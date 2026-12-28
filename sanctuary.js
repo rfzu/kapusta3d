@@ -144,11 +144,15 @@ function guide(){
  raid.cache={goal:q[0],field}
  }
  const field=raid.cache.field;
- let k=py*35+px,path=[];
- for(let n=0;n<140&&field[k]>0;n++){
- k=[k+1,k-1,k+35,k-35].find(a=>field[a]===field[k]-1);
- path.push({x:k%35+.5,y:floor(k/35)+.5})
+ let k=py*35+px;
+ if(raid.cache.from!==k){
+  raid.cache.from=k;raid.cache.path=[];
+  for(let n=0;n<140&&field[k]>0;n++){
+   k=[k+1,k-1,k+35,k-35].find(a=>field[a]===field[k]-1);
+   raid.cache.path.push({x:k%35+.5,y:floor(k/35)+.5})
+  }
  }
+ const path=raid.cache.path;
  let arrow=goal;
  if(!visible(goal))for(const point of path){
  if(!visible(point)||hypot(point.x-player.x,point.y-player.y)>4)break;
@@ -158,10 +162,10 @@ function guide(){
  const a=Math.atan2(arrow.y-player.y,arrow.x-player.x)-player.a;
  $('needle').style.transform='rotate('+a+'rad)';
  const name=player.key?spheres[branch][2]:'Ключ';
- $('waypoint').textContent=name+' · '+Math.ceil(hypot(goal.x-player.x,goal.y-player.y))+' м';
- $('compass').hidden=player.key&&visible(keeper)&&!showMap;
- $('objective').textContent=spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Убей босса':'Найди ключ')+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':'');
- $('message').hidden=showMap||notice<=0
+ setText('waypoint',name+' · '+Math.ceil(hypot(goal.x-player.x,goal.y-player.y))+' м');
+ setHidden('compass',player.key&&visible(keeper)&&!showMap);
+ setText('objective',spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Убей босса':'Найди ключ')+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':''));
+ setHidden('message',showMap||notice<=0)
 }
 function drawTreeMap(){
  const {rooms}=routeInfo.plan,ys=rooms.map(i=>halls[i][1]);

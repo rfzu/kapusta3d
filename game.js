@@ -2,6 +2,14 @@
 const $=id=>document.getElementById(id), scene=$('scene'),ctx=scene.getContext('2d'),hud=$('hud'),bar=hud.getContext('2d'),start=$('start');
 const {sin,cos,hypot,floor,abs,min,max,PI}=Math;
 const art=new Image(),keys=new Set();
+function setText(id,value){
+ const node=$(id);
+ if(node.textContent!==value)node.textContent=value
+}
+function setHidden(id,value){
+ const node=$(id);
+ if(node.hidden!==!!value)node.hidden=!!value
+}
 let w,h,F,depth,player,objects,mode='intro',clock=0,step=0,shot=0,hurt=0,notice=0,showMap=false,sound=true,audio,guard,face,faceBuf;
 const mood={look:0,lookTimer:1.4,blink:0,blinkTimer:3.2,react:'',reactTime:0,reactMax:.1,prevHp:100,prevWeapon:0,prevPower:false,prevDrunk:false,prevStrong:false,prevKey:false};
 function syncMood(){
@@ -223,7 +231,10 @@ const walls=['none','hue-rotate(-30deg)','hue-rotate(43deg)'].map(filter=>{
  const c=canvas(64,64),g=c.getContext('2d');
  g.filter=filter;g.drawImage(textures['#'],0,0);return c
 });
+let sceneDirty=true,lastPanel='';
 function resize(){
+ sceneDirty=true;lastPanel='';
+ scene.classList.remove('still');
  if(mode==='movie')sizeFilm();
  h=scene.height=320;w=scene.width=Math.round(h*scene.clientWidth/scene.clientHeight);
  F=touchUI?max(w*.72,min(h*.76,w*.86)):max(h*.76,w*.72);depth=new Float32Array(w);ctx.imageSmoothingEnabled=false;
@@ -301,7 +312,8 @@ function move(o,dx,dy){
  if(clear(o.x+dx,o.y))o.x+=dx;
  if(clear(o.x,o.y+dy))o.y+=dy;
 }
-function cast(px,py,dx,dy,lintel){
+const columnHit={};
+function cast(px,py,dx,dy,lintel,result={}){
  let x=floor(px),y=floor(py);
  const sx=dx<0?-1:1,sy=dy<0?-1:1,ax=abs(1/dx),ay=abs(1/dy);
  let tx=(sx>0?x+1-px:px-x)*ax,ty=(sy>0?y+1-py:py-y)*ay;
@@ -322,7 +334,8 @@ function cast(px,py,dx,dy,lintel){
  const zy=dy?((sy>0?b.top:b.bottom)-py)/dy:-Infinity;
  const z=max(zx,zy),hx=px+dx*z,hy=py+dy*z;
  if(hx<b.left-1e-8||hx>b.right+1e-8||hy<b.top-1e-8||hy>b.bottom+1e-8)continue;
- return {x,y,z,side:zy>zx}
+ result.x=x;result.y=y;result.z=z;result.side=zy>zx;
+ return result
  }
 }
 function visible(o){
@@ -336,7 +349,7 @@ function tone(freq,end,length,volume=.07,type='square'){
  gain.gain.value=volume;gain.gain.exponentialRampToValueAtTime(.0001,t+length);
  osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+length)
 }
-function say(s){$('message').textContent=s;notice=1.6}
+function say(s){setText('message',s);notice=1.6}
 function knockOut(o){
  if(o.sabotage)return sabotage(o);
  if(branch)guardDown(o);
@@ -559,39 +572,56 @@ function update(dt){
  o.type='taken';tone(440,1200,.24)
  }
  }
- objects=objects.filter(o=>o.type!=='spent');
+ let kept=0;
+ for(const o of objects)if(o.type!=='spent')objects[kept++]=o;
+ objects.length=kept;
 
+ if(city){if(city.grinch)updateVoeslav(dt);cityGuide();return}
+ if(branch){guide();return}
  const goal=dictator?'Победи Кожина':p.key?'Найди выход':objects.some(e=>e.boss&&e.hp>0)?'Одолей Короля готов':'Найди золотой ключ';
- if(!city&&!branch&&!hiddenOpen&&!dictator&&hypot(p.x-routeInfo.sx-.5,p.y-24.5)<2.7){say('Выстрели в трещину');notice=.15}
+ if(!hiddenOpen&&!dictator&&hypot(p.x-routeInfo.sx-.5,p.y-24.5)<2.7){say('Выстрели в трещину');notice=.15}
  const pulse=objects.find(o=>o.boss&&o.hp>0&&o.pulse>0);
  if(pulse){
  const unsafe=hypot(p.x-pulse.aimX,p.y-pulse.aimY)<1.15;
  say((unsafe?'Удар! Уходи с места • ':'Вне удара • ')+pulse.pulse.toFixed(1));notice=.08
  }
- if(city){if(city.grinch)updateVoeslav(dt);cityGuide();return}
- if(branch){guide();return}
  const target=objects.find(o=>{
  if(o.role===undefined||!o.hp)return false;
  const x=o.x-p.x,y=o.y-p.y,z=x*cos(p.a)+y*sin(p.a);
  return z>0&&z<5&&abs(x*sin(p.a)-y*cos(p.a))<.32&&visible(o)
  });
- $('objective').textContent=goal+(p.power>0?'\nУрон ×2 • '+Math.ceil(p.power)+' с':'')+(target?'\n'+castNames[target.role]+' • '+target.hp+'/'+target.maxHp:'');
- $('message').hidden=notice<=0
+ setText('objective',goal+(p.power>0?'\nУрон ×2 • '+Math.ceil(p.power)+' с':'')+(target?'\n'+castNames[target.role]+' • '+target.hp+'/'+target.maxHp:''));
+ setHidden('message',notice<=0)
 }
 function box(g,color,...r){g.fillStyle=color;g.fillRect(...r)}
+const spritePool=[],visibleSprites=[];
+const farFirst=(a,b)=>b.z-a.z;
+let corridorBackground;
 function world(){
  const focal=F*(1-.14*boost);
  const p=player,intro=mode==='intro',px=intro?5.5-F/296:p.x,py=intro?4.5-w*.235/296:p.y,a=p.a,c=cos(a),s=sin(a),mid=h/2;
  if(city?.grinch&&(mode==='win'||city.blackout&&mode==='lost')){
-  winterBackdrop(ctx,city.blackout?2:city.entrance==='duo'?3:1);return
+  if(!scene.classList.contains('still')){
+   const square=mode==='win'&&city.entrance==='duo';
+   const image=square?winterImages.square:winterImages.hall;
+   scene.classList.add('still');
+   scene.width=image.naturalWidth;scene.height=image.naturalHeight;
+   winterBackdrop(ctx,square?3:2)
+  }
+  return
  }
  if(city)cityWorld(focal,px,py,c,s);
  else{
- for(let y=0;y<mid;y++){
- const v=floor(y*.26);
- box(ctx,'rgb('+[16+v,21+v,38+v]+')',0,mid-y-1,w,1);
- box(ctx,'rgb('+[39+v,43+v,55+v]+')',0,mid+y,w,1)
+ if(corridorBackground?.height!==h){
+  corridorBackground=canvas(1,h);
+  const g=corridorBackground.getContext('2d');
+  for(let y=0;y<mid;y++){
+   const v=floor(y*.26);
+   box(g,'rgb('+[16+v,21+v,38+v]+')',0,mid-y-1,1,1);
+   box(g,'rgb('+[39+v,43+v,55+v]+')',0,mid+y,1,1)
+  }
  }
+ ctx.drawImage(corridorBackground,0,0,w,h);
  if(branch)treeSky();
  // Project floor joints before the walls so nearby tiles convey running speed.
  const near=focal/(2*mid);
@@ -612,7 +642,7 @@ function world(){
  ctx.strokeStyle='#11162766';ctx.stroke();
  for(let i=0;i<w;i++){
  const u=(i-w/2)/focal,dx=c-u*s,dy=s+u*c;
- const {x,y,z,side}=cast(px,py,dx,dy);
+ const {x,y,z,side}=cast(px,py,dx,dy,null,columnHit);
  depth[i]=z;
  const size=Math.ceil(focal/z),top=floor(mid-size/2),coord=side?px+dx*z:py+dy*z;
  const tex=decor.get(y*level[0].length+x)||textures[tile(x,y)];
@@ -622,18 +652,22 @@ function world(){
  box(ctx,'rgba(0,3,23,'+min(.87,(side?.15:0)+z*.085)+')',i,top,1,size);
  }
  }
- const items=[];
+ visibleSprites.length=0;
  for(const o of objects){
  if(o.type==='taken'||(city&&o.type==='leaves'&&clock-o.fell>2)||(branch&&o.type==='power'&&solid(o.x,o.y)))continue;
  const dx=o.x-px,dy=o.y-py,z=dx*c+dy*s;
- if(z>.11)items.push({o,z,x:w/2+(dy*c-dx*s)*focal/z})
- }
- items.sort((a,b)=>b.z-a.z);
- for(const {o,z,x} of items){
+ if(z<=.11)continue;
+ const x=w/2+(dy*c-dx*s)*focal/z;
  const q=focal/z,half=q*(o.width?o.width*.5:.46),L=max(0,floor(x-half)),R=min(w,Math.ceil(x+half));
  if(L>=R)continue;
  let i=L;while(i<R&&depth[i]<z)i++;let j=i;while(j<R&&depth[j]>=z)j++;
  if(j<=i)continue;
+ const item=spritePool[visibleSprites.length]??={};
+ item.o=o;item.x=x;item.z=z;item.q=q;item.i=i;item.j=j;
+ visibleSprites.push(item)
+ }
+ visibleSprites.sort(farFirst);
+ for(const {o,x,z,q,i,j} of visibleSprites){
  ctx.save();ctx.beginPath();ctx.rect(i,0,j-i,h);ctx.clip();
  ctx.translate(Math.round(x),Math.round(mid+q*.47));ctx.scale(q/100,q/100);
  const rect=(...args)=>box(ctx,...args);
@@ -706,6 +740,12 @@ function map(){
  ctx.translate(player.x*size,player.y*size);ctx.rotate(player.a);ctx.fillStyle='white';ctx.fill(new Path2D('M9 0L-5 -5L-3 0L-5 5Z'));ctx.restore()
 }
 function panel(){
+ // Keep animated reactions and the low-health warning live even if the stats are unchanged.
+ const state=[player.stage,player.hp,player.maxHp,player.weapon,player.ammo,player.key,player.power>0,
+  branch,city?.grinch,city?.gifts,city?.bottles,city?.drunk,city?.strong,dictator?.angry,
+  mood.look,mood.blink>0,mood.react].join('|');
+ if(state===lastPanel&&!city?.drunk&&!mood.reactTime&&player.hp>player.maxHp*.2)return;
+ lastPanel=state;
  if(city?.grinch)return winterPanel();
  const g=bar,W=hud.width,p=player;
  if(touchUI&&W<1050)return phonePanel(g,W,p);
@@ -724,9 +764,11 @@ function panel(){
  }
 }
 function finish(state){
+ $('boss').hidden=$('invite').hidden=true;
  clearTouch();mobileMenu(state==='paused');
  $('bookBtn').hidden=$('compass').hidden=true;
  mode=state;keys.clear();document.exitPointerLock?.();
+ if(state==='paused')soundtrack();
  $('menu').hidden=false;$('touch').hidden=$('objective').hidden=$('message').hidden=true;
  $('episode').textContent={paused:'Пауза',win:'Колонка возвращена!',lost:'Побег сорвался'}[state];
  $('story').textContent={paused:'Миша переводит дух.',win:'Кожин повержен. Дискотека начинается!',lost:'Охрана окружила Мишу. Ещё попытка?'}[state];
@@ -752,6 +794,8 @@ function play(){
  resume()
 }
 function resume(){
+ if(scene.classList.contains('still'))resize();
+ sceneDirty=true;lastPanel='';
  clearTouch();mobileMenu(false);
  document.querySelector('main').classList.toggle('ritual',!!branch);
  $('bookBtn').hidden=!branch;if(branch)guide();if(city)cityGuide();
@@ -815,35 +859,36 @@ scene.onpointerdown=e=>{
 scene.onpointermove=e=>{if(drag!=null&&!document.pointerLockElement&&mode==='playing'){player.a+=(e.clientX-drag)*.008;drag=e.clientX}};
 window.onmouseup=()=>keys.delete('Space');
 scene.onpointerup=scene.onpointercancel=()=>{keys.delete('Space');drag=null};
+function bossBar(name,hp,total,warning){
+ const life=$('life');
+ setText('bossName',name);setText('warning',warning);
+ if(life.max!==total)life.max=total;
+ if(life.value!==hp)life.value=hp
+}
 let last=0;
 function frame(t){
  const dt=min(.05,(t-last)/1000);last=t;
+ if(mode==='paused'&&!sceneDirty){requestAnimationFrame(frame);return}
  if(mode==='playing')update(dt);
- $('invite').hidden=!canInvite();
+ setHidden('invite',!canInvite());
  if(mode==='playing'||mode==='lost'||mode==='win')updatePortrait(dt);
  soundtrack();
  if(mode==='crossing'){advanceCrossing(dt);requestAnimationFrame(frame);return}
  if(mode==='tree'||mode==='study'||mode==='ending'){requestAnimationFrame(frame);return}
  if(mode==='movie'){renderClip(dt);requestAnimationFrame(frame);return}
- $('boss').hidden=mode!=='playing'||(!dictator&&!(keeper&&keeper.hp>0&&player.key&&visible(keeper)&&!showMap));
  const cityBoss=city&&!city.encore&&mode==='playing'&&!showMap?cityActiveBoss():null;
+ const showKeeper=keeper&&keeper.hp>0&&player.key&&!showMap&&visible(keeper);
+ setHidden('boss',mode!=='playing'||!(dictator||showKeeper||cityBoss));
  if(cityBoss){
- $('boss').hidden=false;
- $('bossName').textContent=cityBoss.name;$('life').max=cityBoss.maxHp;$('life').value=cityBoss.hp;
- $('warning').textContent=city.grinch?holidayWarning(cityBoss):
+ bossBar(cityBoss.name,cityBoss.hp,cityBoss.maxHp,city.grinch?holidayWarning(cityBoss):
  cityBoss.type==='vladislav'?(cityBoss.drink>0?'Пьёт из бутылки':cityBoss.cool<.5?'Летит бутылка!':'Магазин «КБ»'):
  cityBoss.type==='kolos'?(cityBoss.cool<.5?'Берегись блина!':cityBoss.second?'На пампе!':'Качалка • Колос'):
  cityBoss.type==='svdBoss'?(cityBoss.burst||cityBoss.cool<.42?'Пулемётная очередь!':cityBoss.second?'BLACK METAL НА ПОЛНУЮ!':'Козлобар • Black Metal'):
- (cityBoss.cool<.55?'Уклоняйся!':cityBoss.second?'Свита Короля':'Клуб «Relax»')
+ (cityBoss.cool<.55?'Уклоняйся!':cityBoss.second?'Свита Короля':'Клуб «Relax»'))
+ }else if(showKeeper){
+ bossBar(spheres[branch][2],keeper.hp,keeper.maxHp,keeper.cool<.45?'Уклоняйся!':keeper.second?'Фаза II · '+teaching[branch].shadow[1]:spheres[branch][7])
+ }else if(dictator){
+ bossBar('Кожин',dictator.hp,36,dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор')
  }
- if(keeper&&player.key){
- $('bossName').textContent=spheres[branch][2];$('life').max=keeper.maxHp;$('life').value=keeper.hp;
- $('warning').textContent=keeper.cool<.45?'Уклоняйся!':keeper.second?'Фаза II · '+teaching[branch].shadow[1]:spheres[branch][7]
- }
- if(dictator){
- $('bossName').textContent='Кожин';$('life').max=36;
- $('life').value=dictator.hp;
- $('warning').textContent=dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор'
- }
- if(mode!=='intro'){world();panel()}requestAnimationFrame(frame)
+ if(mode!=='intro'){world();panel();sceneDirty=false}requestAnimationFrame(frame)
 }

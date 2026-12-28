@@ -141,7 +141,7 @@ def run(server, browser):
                 assert row.setdefault(k, value) == value, (case, k, row, value)
             if i == 2 and case == "index":
                 output["frames"] = measure_frames(page)
-            else:
+            elif i < 2:
                 # Time to the first playable frame, including decoding and map setup.
                 button = "start" if i == 0 else "grinchButton"
                 row[button + "_ms"] = page.evaluate("""async id => {

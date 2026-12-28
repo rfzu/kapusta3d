@@ -22,7 +22,8 @@ b{color:white}#audioButtons{position:absolute;top:2.5%;right:2%;display:grid;gap
 #audioButtons button{padding:.45em .7em}
 #cinema{position:absolute;inset:0;background:#040519;z-index:3;display:grid;place-items:center;overflow:hidden}
 #film{width:min(100vw,177.78dvh);height:auto;transform:translateY(-4%)}
-#cinema.winterFilm #film,#replayNewYear canvas{image-rendering:auto}
+#cinema.winterFilm #film,#replayNewYear canvas,#scene.still{image-rendering:auto}
+#scene.still{object-fit:cover}
 #cinema.newYear #film{width:min(100vw,177.78dvh);transform:none}
 #cinema.newYear #speech{min-height:0}
 #cinema.newYear.dancing #speech{display:none}
@@ -392,7 +393,7 @@ main.ritual #message{font-size:clamp(12px,1.22vw,20px);width:max-content;max-wid
 <section id="menu" class="titleScreen"><div id="episode">Капустайн 3Д • Выбор эпизода</div>
 <h1><span>КАПУСТАЙН</span> <i>3Д</i></h1>
 <p id="story">Выбери приключение Миши. В «Гринче» сорви вечеринку, на которую Игорь тебя не позвал.</p>
-<button id="replayNewYear" hidden><canvas width="480" height="270" aria-hidden="true"></canvas>▶ Ещё разок!</button>
+<button id="replayNewYear" hidden><canvas width="960" height="540" aria-hidden="true"></canvas>▶ Ещё разок!</button>
 <div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Древо Сфирот</button><button id="cityButton" disabled>Эпизод 3 • Ночной город</button><button id="grinchButton" disabled>Эпизод 4 • Гринч</button><button id="retryTree" hidden>Повторить сферу</button></div>
 <div id="touchOptions" hidden>
 <label for="turnSpeed">Чувствительность <output id="turnValue" for="turnSpeed"></output></label>
@@ -1127,11 +1128,15 @@ function guide(){
  raid.cache={goal:q[0],field}
  }
  const field=raid.cache.field;
- let k=py*35+px,path=[];
- for(let n=0;n<140&&field[k]>0;n++){
- k=[k+1,k-1,k+35,k-35].find(a=>field[a]===field[k]-1);
- path.push({x:k%35+.5,y:floor(k/35)+.5})
+ let k=py*35+px;
+ if(raid.cache.from!==k){
+  raid.cache.from=k;raid.cache.path=[];
+  for(let n=0;n<140&&field[k]>0;n++){
+   k=[k+1,k-1,k+35,k-35].find(a=>field[a]===field[k]-1);
+   raid.cache.path.push({x:k%35+.5,y:floor(k/35)+.5})
+  }
  }
+ const path=raid.cache.path;
  let arrow=goal;
  if(!visible(goal))for(const point of path){
  if(!visible(point)||hypot(point.x-player.x,point.y-player.y)>4)break;
@@ -1141,10 +1146,10 @@ function guide(){
  const a=Math.atan2(arrow.y-player.y,arrow.x-player.x)-player.a;
  $('needle').style.transform='rotate('+a+'rad)';
  const name=player.key?spheres[branch][2]:'Ключ';
- $('waypoint').textContent=name+' · '+Math.ceil(hypot(goal.x-player.x,goal.y-player.y))+' м';
- $('compass').hidden=player.key&&visible(keeper)&&!showMap;
- $('objective').textContent=spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Убей босса':'Найди ключ')+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':'');
- $('message').hidden=showMap||notice<=0
+ setText('waypoint',name+' · '+Math.ceil(hypot(goal.x-player.x,goal.y-player.y))+' м');
+ setHidden('compass',player.key&&visible(keeper)&&!showMap);
+ setText('objective',spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Убей босса':'Найди ключ')+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':''));
+ setHidden('message',showMap||notice<=0)
 }
 function drawTreeMap(){
  const {rooms}=routeInfo.plan,ys=rooms.map(i=>halls[i][1]);
@@ -2041,17 +2046,21 @@ function cityDistances(dest,tiles='.D'){
 function cityRoute(goal){
  const dest=floor(goal.y)*townW+floor(goal.x);
  if(city.cache?.dest!==dest)city.cache=cityDistances(dest);
- const field=city.cache.field,path=[];
- const southFirst=goal.south;
- let k=floor(player.y)*townW+floor(player.x);
- while(field[k]>0){
-  const options=southFirst?[k+townW,k-1,k+1,k-townW]:[k+1,k-1,k+townW,k-townW];
-  k=options.find(a=>field[a]===field[k]-1);
-  path.push({x:k%townW+.5,y:floor(k/townW)+.5})
+ const from=floor(player.y)*townW+floor(player.x),cache=city.cache;
+ if(cache.from!==from||cache.south!==goal.south){
+  cache.from=from;cache.south=goal.south;cache.path=[];
+  const steps=goal.south?[townW,-1,1,-townW]:[1,-1,townW,-townW];
+  let k=from;
+  while(cache.field[k]>0){
+   k+=steps.find(d=>cache.field[k+d]===cache.field[k]-1);
+   cache.path.push({x:k%townW+.5,y:floor(k/townW)+.5})
+  }
  }
  // Keep the arrow on a walkable segment, even when the goal is visible across water.
+ const path=cache.path;
  let arrow=path[0]||goal;
- for(const pt of path.slice(0,7)){
+ for(let index=0;index<min(7,path.length);index++){
+  const pt=path[index];
   const dx=pt.x-player.x,dy=pt.y-player.y,n=Math.ceil(hypot(dx,dy)*6);
   let ok=true;
   for(let i=1;i<=n;i++)if(!clear(player.x+dx*i/n,player.y+dy*i/n)){ok=false;break}
@@ -2077,17 +2086,17 @@ function cityGuide(){
  const {path,arrow}=city.guidance;
  const angle=Math.atan2(arrow.y-player.y,arrow.x-player.x)-player.a;
  $('needle').style.transform='rotate('+angle+'rad)';
- $('waypoint').textContent=goal.name+' · '+path.length+' м';
+ setText('waypoint',goal.name+' · '+path.length+' м');
  const boss=cityActiveBoss();
  city.fighting=!!boss&&!showMap;
- $('compass').hidden=!!city.fighting;
+ setHidden('compass',!!city.fighting);
  const target=objects.find(o=>{
   if(!o.name||!(o.hp>0)||o.boss)return false;
   const x=o.x-player.x,y=o.y-player.y,z=x*cos(player.a)+y*sin(player.a);
   return z>0&&z<6&&abs(x*sin(player.a)-y*cos(player.a))<.35&&visible(o)
  });
- $('objective').textContent=cityDistrict()+'\n'+goal.task+cityStatusLine()+(player.power?'\nУрон ×2 • '+Math.ceil(player.power)+' с':'')+(target?'\n'+target.name+' • '+target.hp+'/'+target.maxHp:'');
- $('message').hidden=notice<=0||showMap;
+ setText('objective',cityDistrict()+'\n'+goal.task+cityStatusLine()+(player.power?'\nУрон ×2 • '+Math.ceil(player.power)+' с':'')+(target?'\n'+target.name+' • '+target.hp+'/'+target.maxHp:''));
+ setHidden('message',notice<=0||showMap);
  if(!(city.drunk&&city.strong)&&((abs(player.x-41.5)<2&&abs(player.y-36.5)<1.5)||(abs(player.y-29.5)<2&&abs(player.x-49.5)<1.5)))say('Клуб «Relax» закрыт • Нужны статусы Пьяный и Сильный')
 }
 function svdBossTurn(o,dt,dx,dy,d){
@@ -2637,8 +2646,9 @@ function citySky(){
 }
 
 function prepareCityArt(){
- if(!cityArt)cityArt={walls:new Map(),props:new Map(),surfaces:new Map(),mobs:new Map(),sky:citySky()};
+ if(!cityArt)cityArt={walls:new Map(),props:new Map(),surfaces:new Map(),mobs:new Map(),view:{}};
  if(city.grinch)return prepareWinterTown();
+ cityArt.sky??=citySky();
  const surface=kind=>{
   if(!kind)return null;
   if(!cityArt.surfaces.has(kind))cityArt.surfaces.set(kind,citySurface(kind));
@@ -2655,50 +2665,84 @@ function cityWallTexture(kind,variant){
  if(!cityArt.walls.has(key))cityArt.walls.set(key,cityWall(kind,variant));
  return cityArt.walls.get(key)
 }
+// Draw opaque wall strips into the same RGBA buffer as the floor and sky.
+// Local file:// images can taint canvases, so keep drawImage for that build.
+const wallPixels=new WeakMap(),lintelHit={};
+const wallShadows=Array.from({length:14},(_,n)=>'rgba(25,12,53,'+n*.05+')');
+function paintStrip(texture,slice,x,top,bottom,shade,pixels){
+ let texels=wallPixels.get(texture);
+ if(!texels){
+  texels=new Uint32Array(texture.getContext('2d').getImageData(0,0,128,128).data.buffer);
+  wallPixels.set(texture,texels)
+ }
+ const start=max(0,top),end=min(h,bottom),step=128/(bottom-top);
+ const dim=Math.round(shade*12.8),light=256-dim;
+ // Blend the red/blue pair and the green channel separately, using 8-bit weights.
+ const rb=0x350019*dim,green=0x000c00*dim;
+ for(let y=start,k=start*w+x;y<end;y++,k+=w){
+  const value=texels[(floor((y-top+.5)*step)<<7)+slice];
+  pixels[k]=0xff000000|((((value&0xff00ff)*light+rb)>>>8)&0xff00ff)|
+   ((((value&0x00ff00)*light+green)>>>8)&0x00ff00)
+ }
+}
 function cityWorld(focal,px,py,c,s){
  const mid=h/2,sky=city.grinch?winterTown.sky:cityArt.sky;
- if(cityArt.frame?.width!==w){
+ const view=cityArt.view;
+ if(view.depth===depth&&view.walls===closedWalls&&view.px===px&&view.py===py&&
+    view.focal===focal&&view.c===c&&view.s===s){
+  ctx.putImageData(cityArt.frame,0,0);
+  return
+ }
+ if(cityArt.frame?.width!==w||cityArt.frame.height!==h){
   cityArt.frame=ctx.createImageData(w,h);
   cityArt.pixels=new Uint32Array(cityArt.frame.data.buffer);
-  cityArt.skyX=new Int32Array(w)
+  cityArt.skyX=new Int32Array(w);
+  cityArt.skyRow=Int32Array.from({length:mid},(_,i)=>floor((mid-i-.5)*160/mid)*2048);
+  cityArt.skyAngle=Float64Array.from({length:w},(_,i)=>(i-w/2)*.7*320/h);
+  cityArt.direct=location.protocol!=='file:'||art.src.startsWith('data:')
  }
- const {pixels,skyX}=cityArt;
+ const {pixels,skyX,skyRow,skyAngle,direct}=cityArt;
  const base=Math.atan2(s,c);
  if(city.grinch){
   // Constant texel density keeps the moon round even in portrait mode.
-  for(let i=0;i<w;i++)skyX[i]=(1024+floor(base*1024/PI+(i-w/2)*.7))&2047
+  for(let i=0;i<w;i++)skyX[i]=(1024+floor(base*1024/PI+skyAngle[i]))&2047
  }else for(let i=0;i<w;i++)skyX[i]=(1024+floor((base+Math.atan((i-w/2)/focal))*1024/PI))&2047;
  // Project 64x64 ground and interior ceilings in matching horizontal strips.
  for(let y=0;y<mid;y++){
   const z=focal/(2*y+1),du=-s*z/focal,dv=c*z/focal;
   let u=px+z*c-du*w/2,v=py+z*s-dv*w/2;
-  const bottom=(mid+y)*w,top=(mid-y-1)*w;
+  const bottom=(mid+y)*w,top=(mid-y-1)*w,skyStart=skyRow[y];
   for(let x=0;x<w;x++,u+=du,v+=dv){
    const cell=u>=0&&u<townW&&v>=0&&v<townH?city.cells[(v|0)*townW+(u|0)]:null;
    const offset=((v*64&63)<<6)+(u*64&63);
    pixels[bottom+x]=cell?cell.ground[offset]:0xff433144;
-   pixels[top+x]=cell?.ceiling?cell.ceiling[offset]:sky[(mid-y-1)*2048+skyX[x]]
+   pixels[top+x]=cell?.ceiling?cell.ceiling[offset]:sky[skyStart+skyX[x]]
   }
  }
- ctx.putImageData(cityArt.frame,0,0);
- const lintel={};
+ if(!direct)ctx.putImageData(cityArt.frame,0,0);
+ const lintel=lintelHit;
  for(let i=0;i<w;i++){
   const u=(i-w/2)/focal,dx=c-u*s,dy=s+u*c;
   lintel.z=0;
-  const hit=cast(px,py,dx,dy,lintel);
+  const hit=cast(px,py,dx,dy,lintel,columnHit);
   depth[i]=hit.z;
   drawColumn(hit,i,dx,dy,0);
   if(lintel.z)drawColumn(lintel,i,dx,dy,1)
+ }
+ if(direct){
+  ctx.putImageData(cityArt.frame,0,0);
+  // Opening a door replaces closedWalls. Resizing replaces depth.
+  Object.assign(view,{depth,walls:closedWalls,px,py,focal,c,s})
  }
  function drawColumn({x,y,z,side},i,dx,dy,first){
   const off=y*townW+x,cell=city.cells[off];
   const prior=city.cells[off-(side?Math.sign(dy)*townW:Math.sign(dx))];
   const inner=prior?.roof;
   let kind=cell.wall;
-  if(inner&&tile(x,y)==='#'){
+  if(!city.grinch&&inner&&tile(x,y)==='#'){
    kind=cell.inside||({panel:inner==='landing'?'landing':'paper',kb:'kbShelf',club:'stage',gym:'mirror',kozlo:'kozloWall',cafe:'paper'})[kind]||kind
   }
-  if(!inner&&['kb','club','gym','kozlo','cafe','kiosk'].includes(kind)){
+  if(!city.grinch&&!inner&&['kb','club','gym','kozlo','cafe','kiosk'].includes(kind)){
    const along=side?x:y;
    if(kind==='kb'){
     kind=along%2?'kb':'kbWindow'
@@ -2717,16 +2761,19 @@ function cityWorld(focal,px,py,c,s){
   let slice=floor((coord-floor(coord))*128);
   if(side?dy>0:dx<0)slice=127-slice;
   const baseY=Math.ceil(mid+size*(.5-first));
+  const shade=city.grinch?min(12,floor((side?1:0)+z*.48)):min(13,floor((side?2:0)+z*.69));
   let bottom=baseY;
   for(let n=first;n<stories&&bottom>0;n++){
    const texture=city.grinch?(n?cell.upperTile:inner?cell.insideTile:cell.outsideTile):
     cityWallTexture(n?'upper':kind,(x*3+y*5+n*7+floor(x*y/3))&3);
    const top=floor(mid-(n+.5)*size);
-   ctx.drawImage(texture,slice,0,1,128,i,top,1,bottom-top);
+   if(direct)paintStrip(texture,slice,i,top,bottom,shade,pixels);
+   else ctx.drawImage(texture,slice,0,1,128,i,top,1,bottom-top);
    bottom=top
   }
-  const shade=city.grinch?min(12,floor((side?1:0)+z*.48)):min(13,floor((side?2:0)+z*.69));
-  ctx.fillStyle='rgba(25,12,53,'+shade*.05+')';ctx.fillRect(i,bottom,1,baseY-bottom)
+  if(!direct&&shade){
+   ctx.fillStyle=wallShadows[shade];ctx.fillRect(i,bottom,1,baseY-bottom)
+  }
  }
 }
 
@@ -4064,18 +4111,18 @@ function guideGrinch(){
  city.guidance=cityRoute(goal);
  const {path,arrow}=city.guidance;
  $('needle').style.transform='rotate('+(Math.atan2(arrow.y-player.y,arrow.x-player.x)-player.a)+'rad)';
- $('waypoint').textContent=goal.name+' · '+path.length+' м';
+ setText('waypoint',goal.name+' · '+path.length+' м');
  city.fighting=!!cityActiveBoss()&&!showMap;
- $('compass').hidden=city.fighting;
+ setHidden('compass',city.fighting);
  // Narrative clock, never a real-time deadline.
- $('eveClock').textContent='23:'+(47+city.gifts+city.bottles);
- $('eveClock').hidden=showMap;
+ setText('eveClock','23:'+(47+city.gifts+city.bottles));
+ setHidden('eveClock',showMap);
  const counts='Праздник • '+holidayMood();
  const buzz=city.streak===2?'\nХмель 2/3 • Закуси!':city.streak?'\nХмель 1/3':'';
  const v=city.voeslav;
  const ally=v.joined?'\nВоеслав с тобой':showMap&&!city.entrance?'\nНапарник • Гаражи':'';
- $('objective').textContent='Эпизод IV • Гринч\n'+goal.task+'\n'+counts+ally+buzz;
- $('message').hidden=notice<=0||showMap;
+ setText('objective','Эпизод IV • Гринч\n'+goal.task+'\n'+counts+ally+buzz);
+ setHidden('message',notice<=0||showMap);
  if(tile(47,22)==='S'&&hypot(player.x-47.5,player.y-22.5)<2){
   const left=[];
   if(city.lina.hp>0)left.push('Лина');
@@ -4279,6 +4326,14 @@ function drawVoeslav(v,z){
 const $=id=>document.getElementById(id), scene=$('scene'),ctx=scene.getContext('2d'),hud=$('hud'),bar=hud.getContext('2d'),start=$('start');
 const {sin,cos,hypot,floor,abs,min,max,PI}=Math;
 const art=new Image(),keys=new Set();
+function setText(id,value){
+ const node=$(id);
+ if(node.textContent!==value)node.textContent=value
+}
+function setHidden(id,value){
+ const node=$(id);
+ if(node.hidden!==!!value)node.hidden=!!value
+}
 let w,h,F,depth,player,objects,mode='intro',clock=0,step=0,shot=0,hurt=0,notice=0,showMap=false,sound=true,audio,guard,face,faceBuf;
 const mood={look:0,lookTimer:1.4,blink:0,blinkTimer:3.2,react:'',reactTime:0,reactMax:.1,prevHp:100,prevWeapon:0,prevPower:false,prevDrunk:false,prevStrong:false,prevKey:false};
 function syncMood(){
@@ -4500,7 +4555,10 @@ const walls=['none','hue-rotate(-30deg)','hue-rotate(43deg)'].map(filter=>{
  const c=canvas(64,64),g=c.getContext('2d');
  g.filter=filter;g.drawImage(textures['#'],0,0);return c
 });
+let sceneDirty=true,lastPanel='';
 function resize(){
+ sceneDirty=true;lastPanel='';
+ scene.classList.remove('still');
  if(mode==='movie')sizeFilm();
  h=scene.height=320;w=scene.width=Math.round(h*scene.clientWidth/scene.clientHeight);
  F=touchUI?max(w*.72,min(h*.76,w*.86)):max(h*.76,w*.72);depth=new Float32Array(w);ctx.imageSmoothingEnabled=false;
@@ -4578,7 +4636,8 @@ function move(o,dx,dy){
  if(clear(o.x+dx,o.y))o.x+=dx;
  if(clear(o.x,o.y+dy))o.y+=dy;
 }
-function cast(px,py,dx,dy,lintel){
+const columnHit={};
+function cast(px,py,dx,dy,lintel,result={}){
  let x=floor(px),y=floor(py);
  const sx=dx<0?-1:1,sy=dy<0?-1:1,ax=abs(1/dx),ay=abs(1/dy);
  let tx=(sx>0?x+1-px:px-x)*ax,ty=(sy>0?y+1-py:py-y)*ay;
@@ -4599,7 +4658,8 @@ function cast(px,py,dx,dy,lintel){
  const zy=dy?((sy>0?b.top:b.bottom)-py)/dy:-Infinity;
  const z=max(zx,zy),hx=px+dx*z,hy=py+dy*z;
  if(hx<b.left-1e-8||hx>b.right+1e-8||hy<b.top-1e-8||hy>b.bottom+1e-8)continue;
- return {x,y,z,side:zy>zx}
+ result.x=x;result.y=y;result.z=z;result.side=zy>zx;
+ return result
  }
 }
 function visible(o){
@@ -4613,7 +4673,7 @@ function tone(freq,end,length,volume=.07,type='square'){
  gain.gain.value=volume;gain.gain.exponentialRampToValueAtTime(.0001,t+length);
  osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+length)
 }
-function say(s){$('message').textContent=s;notice=1.6}
+function say(s){setText('message',s);notice=1.6}
 function knockOut(o){
  if(o.sabotage)return sabotage(o);
  if(branch)guardDown(o);
@@ -4836,39 +4896,56 @@ function update(dt){
  o.type='taken';tone(440,1200,.24)
  }
  }
- objects=objects.filter(o=>o.type!=='spent');
+ let kept=0;
+ for(const o of objects)if(o.type!=='spent')objects[kept++]=o;
+ objects.length=kept;
 
+ if(city){if(city.grinch)updateVoeslav(dt);cityGuide();return}
+ if(branch){guide();return}
  const goal=dictator?'Победи Кожина':p.key?'Найди выход':objects.some(e=>e.boss&&e.hp>0)?'Одолей Короля готов':'Найди золотой ключ';
- if(!city&&!branch&&!hiddenOpen&&!dictator&&hypot(p.x-routeInfo.sx-.5,p.y-24.5)<2.7){say('Выстрели в трещину');notice=.15}
+ if(!hiddenOpen&&!dictator&&hypot(p.x-routeInfo.sx-.5,p.y-24.5)<2.7){say('Выстрели в трещину');notice=.15}
  const pulse=objects.find(o=>o.boss&&o.hp>0&&o.pulse>0);
  if(pulse){
  const unsafe=hypot(p.x-pulse.aimX,p.y-pulse.aimY)<1.15;
  say((unsafe?'Удар! Уходи с места • ':'Вне удара • ')+pulse.pulse.toFixed(1));notice=.08
  }
- if(city){if(city.grinch)updateVoeslav(dt);cityGuide();return}
- if(branch){guide();return}
  const target=objects.find(o=>{
  if(o.role===undefined||!o.hp)return false;
  const x=o.x-p.x,y=o.y-p.y,z=x*cos(p.a)+y*sin(p.a);
  return z>0&&z<5&&abs(x*sin(p.a)-y*cos(p.a))<.32&&visible(o)
  });
- $('objective').textContent=goal+(p.power>0?'\nУрон ×2 • '+Math.ceil(p.power)+' с':'')+(target?'\n'+castNames[target.role]+' • '+target.hp+'/'+target.maxHp:'');
- $('message').hidden=notice<=0
+ setText('objective',goal+(p.power>0?'\nУрон ×2 • '+Math.ceil(p.power)+' с':'')+(target?'\n'+castNames[target.role]+' • '+target.hp+'/'+target.maxHp:''));
+ setHidden('message',notice<=0)
 }
 function box(g,color,...r){g.fillStyle=color;g.fillRect(...r)}
+const spritePool=[],visibleSprites=[];
+const farFirst=(a,b)=>b.z-a.z;
+let corridorBackground;
 function world(){
  const focal=F*(1-.14*boost);
  const p=player,intro=mode==='intro',px=intro?5.5-F/296:p.x,py=intro?4.5-w*.235/296:p.y,a=p.a,c=cos(a),s=sin(a),mid=h/2;
  if(city?.grinch&&(mode==='win'||city.blackout&&mode==='lost')){
-  winterBackdrop(ctx,city.blackout?2:city.entrance==='duo'?3:1);return
+  if(!scene.classList.contains('still')){
+   const square=mode==='win'&&city.entrance==='duo';
+   const image=square?winterImages.square:winterImages.hall;
+   scene.classList.add('still');
+   scene.width=image.naturalWidth;scene.height=image.naturalHeight;
+   winterBackdrop(ctx,square?3:2)
+  }
+  return
  }
  if(city)cityWorld(focal,px,py,c,s);
  else{
- for(let y=0;y<mid;y++){
- const v=floor(y*.26);
- box(ctx,'rgb('+[16+v,21+v,38+v]+')',0,mid-y-1,w,1);
- box(ctx,'rgb('+[39+v,43+v,55+v]+')',0,mid+y,w,1)
+ if(corridorBackground?.height!==h){
+  corridorBackground=canvas(1,h);
+  const g=corridorBackground.getContext('2d');
+  for(let y=0;y<mid;y++){
+   const v=floor(y*.26);
+   box(g,'rgb('+[16+v,21+v,38+v]+')',0,mid-y-1,1,1);
+   box(g,'rgb('+[39+v,43+v,55+v]+')',0,mid+y,1,1)
+  }
  }
+ ctx.drawImage(corridorBackground,0,0,w,h);
  if(branch)treeSky();
  // Project floor joints before the walls so nearby tiles convey running speed.
  const near=focal/(2*mid);
@@ -4889,7 +4966,7 @@ function world(){
  ctx.strokeStyle='#11162766';ctx.stroke();
  for(let i=0;i<w;i++){
  const u=(i-w/2)/focal,dx=c-u*s,dy=s+u*c;
- const {x,y,z,side}=cast(px,py,dx,dy);
+ const {x,y,z,side}=cast(px,py,dx,dy,null,columnHit);
  depth[i]=z;
  const size=Math.ceil(focal/z),top=floor(mid-size/2),coord=side?px+dx*z:py+dy*z;
  const tex=decor.get(y*level[0].length+x)||textures[tile(x,y)];
@@ -4899,18 +4976,22 @@ function world(){
  box(ctx,'rgba(0,3,23,'+min(.87,(side?.15:0)+z*.085)+')',i,top,1,size);
  }
  }
- const items=[];
+ visibleSprites.length=0;
  for(const o of objects){
  if(o.type==='taken'||(city&&o.type==='leaves'&&clock-o.fell>2)||(branch&&o.type==='power'&&solid(o.x,o.y)))continue;
  const dx=o.x-px,dy=o.y-py,z=dx*c+dy*s;
- if(z>.11)items.push({o,z,x:w/2+(dy*c-dx*s)*focal/z})
- }
- items.sort((a,b)=>b.z-a.z);
- for(const {o,z,x} of items){
+ if(z<=.11)continue;
+ const x=w/2+(dy*c-dx*s)*focal/z;
  const q=focal/z,half=q*(o.width?o.width*.5:.46),L=max(0,floor(x-half)),R=min(w,Math.ceil(x+half));
  if(L>=R)continue;
  let i=L;while(i<R&&depth[i]<z)i++;let j=i;while(j<R&&depth[j]>=z)j++;
  if(j<=i)continue;
+ const item=spritePool[visibleSprites.length]??={};
+ item.o=o;item.x=x;item.z=z;item.q=q;item.i=i;item.j=j;
+ visibleSprites.push(item)
+ }
+ visibleSprites.sort(farFirst);
+ for(const {o,x,z,q,i,j} of visibleSprites){
  ctx.save();ctx.beginPath();ctx.rect(i,0,j-i,h);ctx.clip();
  ctx.translate(Math.round(x),Math.round(mid+q*.47));ctx.scale(q/100,q/100);
  const rect=(...args)=>box(ctx,...args);
@@ -4983,6 +5064,12 @@ function map(){
  ctx.translate(player.x*size,player.y*size);ctx.rotate(player.a);ctx.fillStyle='white';ctx.fill(new Path2D('M9 0L-5 -5L-3 0L-5 5Z'));ctx.restore()
 }
 function panel(){
+ // Keep animated reactions and the low-health warning live even if the stats are unchanged.
+ const state=[player.stage,player.hp,player.maxHp,player.weapon,player.ammo,player.key,player.power>0,
+  branch,city?.grinch,city?.gifts,city?.bottles,city?.drunk,city?.strong,dictator?.angry,
+  mood.look,mood.blink>0,mood.react].join('|');
+ if(state===lastPanel&&!city?.drunk&&!mood.reactTime&&player.hp>player.maxHp*.2)return;
+ lastPanel=state;
  if(city?.grinch)return winterPanel();
  const g=bar,W=hud.width,p=player;
  if(touchUI&&W<1050)return phonePanel(g,W,p);
@@ -5001,9 +5088,11 @@ function panel(){
  }
 }
 function finish(state){
+ $('boss').hidden=$('invite').hidden=true;
  clearTouch();mobileMenu(state==='paused');
  $('bookBtn').hidden=$('compass').hidden=true;
  mode=state;keys.clear();document.exitPointerLock?.();
+ if(state==='paused')soundtrack();
  $('menu').hidden=false;$('touch').hidden=$('objective').hidden=$('message').hidden=true;
  $('episode').textContent={paused:'Пауза',win:'Колонка возвращена!',lost:'Побег сорвался'}[state];
  $('story').textContent={paused:'Миша переводит дух.',win:'Кожин повержен. Дискотека начинается!',lost:'Охрана окружила Мишу. Ещё попытка?'}[state];
@@ -5029,6 +5118,8 @@ function play(){
  resume()
 }
 function resume(){
+ if(scene.classList.contains('still'))resize();
+ sceneDirty=true;lastPanel='';
  clearTouch();mobileMenu(false);
  document.querySelector('main').classList.toggle('ritual',!!branch);
  $('bookBtn').hidden=!branch;if(branch)guide();if(city)cityGuide();
@@ -5092,37 +5183,38 @@ scene.onpointerdown=e=>{
 scene.onpointermove=e=>{if(drag!=null&&!document.pointerLockElement&&mode==='playing'){player.a+=(e.clientX-drag)*.008;drag=e.clientX}};
 window.onmouseup=()=>keys.delete('Space');
 scene.onpointerup=scene.onpointercancel=()=>{keys.delete('Space');drag=null};
+function bossBar(name,hp,total,warning){
+ const life=$('life');
+ setText('bossName',name);setText('warning',warning);
+ if(life.max!==total)life.max=total;
+ if(life.value!==hp)life.value=hp
+}
 let last=0;
 function frame(t){
  const dt=min(.05,(t-last)/1000);last=t;
+ if(mode==='paused'&&!sceneDirty){requestAnimationFrame(frame);return}
  if(mode==='playing')update(dt);
- $('invite').hidden=!canInvite();
+ setHidden('invite',!canInvite());
  if(mode==='playing'||mode==='lost'||mode==='win')updatePortrait(dt);
  soundtrack();
  if(mode==='crossing'){advanceCrossing(dt);requestAnimationFrame(frame);return}
  if(mode==='tree'||mode==='study'||mode==='ending'){requestAnimationFrame(frame);return}
  if(mode==='movie'){renderClip(dt);requestAnimationFrame(frame);return}
- $('boss').hidden=mode!=='playing'||(!dictator&&!(keeper&&keeper.hp>0&&player.key&&visible(keeper)&&!showMap));
  const cityBoss=city&&!city.encore&&mode==='playing'&&!showMap?cityActiveBoss():null;
+ const showKeeper=keeper&&keeper.hp>0&&player.key&&!showMap&&visible(keeper);
+ setHidden('boss',mode!=='playing'||!(dictator||showKeeper||cityBoss));
  if(cityBoss){
- $('boss').hidden=false;
- $('bossName').textContent=cityBoss.name;$('life').max=cityBoss.maxHp;$('life').value=cityBoss.hp;
- $('warning').textContent=city.grinch?holidayWarning(cityBoss):
+ bossBar(cityBoss.name,cityBoss.hp,cityBoss.maxHp,city.grinch?holidayWarning(cityBoss):
  cityBoss.type==='vladislav'?(cityBoss.drink>0?'Пьёт из бутылки':cityBoss.cool<.5?'Летит бутылка!':'Магазин «КБ»'):
  cityBoss.type==='kolos'?(cityBoss.cool<.5?'Берегись блина!':cityBoss.second?'На пампе!':'Качалка • Колос'):
  cityBoss.type==='svdBoss'?(cityBoss.burst||cityBoss.cool<.42?'Пулемётная очередь!':cityBoss.second?'BLACK METAL НА ПОЛНУЮ!':'Козлобар • Black Metal'):
- (cityBoss.cool<.55?'Уклоняйся!':cityBoss.second?'Свита Короля':'Клуб «Relax»')
+ (cityBoss.cool<.55?'Уклоняйся!':cityBoss.second?'Свита Короля':'Клуб «Relax»'))
+ }else if(showKeeper){
+ bossBar(spheres[branch][2],keeper.hp,keeper.maxHp,keeper.cool<.45?'Уклоняйся!':keeper.second?'Фаза II · '+teaching[branch].shadow[1]:spheres[branch][7])
+ }else if(dictator){
+ bossBar('Кожин',dictator.hp,36,dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор')
  }
- if(keeper&&player.key){
- $('bossName').textContent=spheres[branch][2];$('life').max=keeper.maxHp;$('life').value=keeper.hp;
- $('warning').textContent=keeper.cool<.45?'Уклоняйся!':keeper.second?'Фаза II · '+teaching[branch].shadow[1]:spheres[branch][7]
- }
- if(dictator){
- $('bossName').textContent='Кожин';$('life').max=36;
- $('life').value=dictator.hp;
- $('warning').textContent=dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор'
- }
- if(mode!=='intro'){world();panel()}requestAnimationFrame(frame)
+ if(mode!=='intro'){world();panel();sceneDirty=false}requestAnimationFrame(frame)
 }
 </script><script>'use strict';
 // Pointer ownership survives the thumb crossing the middle of the screen.
