@@ -3,7 +3,7 @@
   const view=$("view"), keys=new Set();
   const preview=location.search.includes("preview") && parent!==window;
   const touch=matchMedia("(pointer:coarse)").matches;
-  let g,renderer,last=0,mode="loading",map=false,sound=true,audio,startIndex=0,initialWeapon=0;
+  let g,renderer,last=0,mode="loading",map=false,sound=true,audio,startIndex=0,initialWeapon=0,raf;
   let stick,look,trigger,turn=0,forward=0,right=0,tap=false;
   function clear(){
     keys.clear();stick=look=trigger=null;turn=forward=right=0;map=tap=false;
@@ -13,14 +13,15 @@
     if(mode==="playing") screen("paused");
   }
   function screen(next) {
+    cancelAnimationFrame(raf);
     mode=next;clear();document.exitPointerLock?.();
     $("menu").hidden=false;$("hud").hidden=true;
     const level=LEVELS[g.index];
     const info={
       start:[level.name,GAME.title,[GAME.intro,level.story].filter(Boolean).join("\n\n"),"Начать →"],
       paused:[GAME.title,"Пауза",level.story,"Продолжить"],
-      dead:[level.name,"Потеря связи","Попробуйте ещё раз с начала уровня.","Повторить"],
-      next:[GAME.title,"Уровень "+(g.index+2),LEVELS[g.index+1]?.story,"Дальше →"],
+      dead:[level.name,GAME.defeat||"Поражение","Попробуйте ещё раз с начала уровня.","Повторить"],
+      next:["Уровень "+(g.index+2),LEVELS[g.index+1]?.name,LEVELS[g.index+1]?.story,"Дальше →"],
       end:[GAME.title,"Финал",GAME.ending,"Сыграть снова"]
     }[mode];
     ["label","title","text","play"].forEach((id,i)=>$(id).textContent=info[i]||"");
@@ -44,7 +45,7 @@
     clear();mode="playing";last=performance.now();
     $("menu").hidden=true;$("hud").hidden=false;
     if(!touch && !preview) view.requestPointerLock?.()?.catch(()=>{});
-    requestAnimationFrame(frame);
+    raf=requestAnimationFrame(frame);
   }
   function sfx(type){
     if(!audio||!sound)return;
@@ -59,9 +60,9 @@
   function hud(){
     const bosses=Kit.bosses(g),boss=bosses.find(o=>o.active);
     const goals=[];
-    if(g.keys<g.total) goals.push("Собрать "+g.keys+"/"+g.total);
-    if(bosses.length) goals.push("Цель × "+bosses.length);
-    set("goal",goals.join(" · ")||"К выходу ◇");
+    if(g.keys<g.total) goals.push((LEVELS[g.index].objective||"Собрать")+" "+g.keys+"/"+g.total);
+    if(bosses.length) goals.push(bosses.length===1?bosses[0].def.name:"Цель × "+bosses.length);
+    set("goal",goals.join(" · ")||"К выходу ↑");
     set("hp","+ "+g.player.hp);
     set("weapon",GAME.weapons[g.player.weapon].name);
     set("notice",map?"Жёлтый — цель · Бирюзовый — выход":g.time<g.until?g.notice:"");
@@ -87,7 +88,7 @@
     g.events.splice(0).forEach(sfx);
     if(g.status==="dead") return screen("dead");
     if(g.status==="complete") return screen(g.index+1===LEVELS.length||preview?"end":"next");
-    renderer.draw(g,map);hud();requestAnimationFrame(frame);
+    renderer.draw(g,map);hud();raf=requestAnimationFrame(frame);
   }
   $("play").onclick=play;
   $("reset").onclick=()=>{start(startIndex);screen("start");};

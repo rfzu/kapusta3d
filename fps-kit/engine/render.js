@@ -49,7 +49,7 @@ Kit.renderer = async function(canvas) {
       const tex=images.get(GAME.walls[tile].image);
       const H=ceil(focal/z),top=floor(mid-H/2);
       ctx.drawImage(tex,floor(u*tex.width),0,1,tex.height,i,top,1,H);
-      ctx.globalAlpha=min(.91,z*.063+(side?.18:0));
+      ctx.globalAlpha=min(.91,z*.063+(side ? .18 : 0));
       rect("#020917",i,top,1,H);ctx.globalAlpha=1;
     }
     const items=[];

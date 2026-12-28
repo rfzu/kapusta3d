@@ -108,6 +108,7 @@
   function refresh(dirty=true){
     const l=current();
     $("name").value=l.name;$("story").value=l.story||"";
+    $("objective").value=l.objective||"";
     $("width").value=l.map[0].length;$("height").value=l.map.length;
     $("earlier").disabled=index===0;$("later").disabled=index===LEVELS.length-1;
     $("delete").disabled=LEVELS.length===1;
@@ -121,7 +122,7 @@
   }
   $("undo").onclick=()=>history(undo,redo);
   $("redo").onclick=()=>history(redo,undo);
-  for(const field of ["name","story"]) {
+  for(const field of ["name","story","objective"]) {
     $(field).onfocus=()=>$(field).dataset.fresh="yes";
     $(field).oninput=()=>{
       if($(field).dataset.fresh){checkpoint();delete $(field).dataset.fresh;}

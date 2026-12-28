@@ -34,7 +34,7 @@
         target.gone=true;
         g.effects.push({x:target.x,y:target.y,age:0});
         g.events.push("kill");
-        if(target.def.boss) say(g,target.def.name+" уничтожен");
+        if(target.def.boss) say(g,target.def.onDefeat||"Цель устранена");
       }
     }
   }
@@ -58,7 +58,7 @@
       o.aim=null; o.cool=rage?a.rageDelay??a.delay:a.delay;
       g.events.push("volley"); return;
     }
-    if(d>(melee?.62:3.5)) {
+    if(d>(melee ? .62 : 3.5)) {
       const v=a.speed*dt/max(.001,d);
       move(g,o,dx*v,dy*v);
     } else if(d<.48) move(g,o,-dx*dt*4,-dy*dt*4);
