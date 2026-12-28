@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPS Kit • Редактор уровней</title>
+<link rel="stylesheet" href="editor/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true"><path fill="#ffb43c" d="M1 7 15 0l14 7-14 7zM1 10l12 6v15L1 24zM17 16l12-6v8l-12 6z"/></svg> FPS KIT</div>
+  <span id="project"></span>
+  <button id="test">▶ &nbsp; Играть</button>
+  <button class="primary" id="save">↓ &nbsp; Скачать levels.js</button>
+</header>
+<main>
+  <aside class="left">
+    <div class="heading">Уровни <button id="add" title="Создать уровень">＋</button></div>
+    <div id="levels"></div>
+    <hr>
+    <label>Название<input id="name" maxlength="70"></label>
+    <label>Вступление<textarea id="story" rows="5"></textarea></label>
+    <div class="dimensions">
+      <label>Ширина<input id="width" type="number" min="5" max="96"></label>
+      <label>Высота<input id="height" type="number" min="5" max="96"></label>
+      <button id="resize">ОК</button>
+    </div>
+    <div class="actions">
+      <button id="earlier" title="Перенести выше">↑</button>
+      <button id="later" title="Перенести ниже">↓</button>
+      <button id="clone">Копия</button><button id="delete">Удалить</button>
+    </div>
+    <hr>
+    <div class="heading">Черновик</div>
+    <p id="draft"></p>
+    <button id="restore" hidden>Восстановить</button>
+  </aside>
+  <section>
+    <div class="bar">
+      <button id="undo" title="Отменить (Ctrl Z)">↶</button>
+      <button id="redo" title="Вернуть (Ctrl Y)">↷</button>
+      <span id="tool"></span>
+      <button id="minus" title="Уменьшить">−</button>
+      <button id="fit">По размеру</button>
+      <button id="plus" title="Увеличить">+</button>
+    </div>
+    <div id="viewport"><canvas id="grid" aria-label="Рисование уровня"></canvas></div>
+    <div id="status"><span id="validation" role="status"></span><span id="pos"></span></div>
+    <div class="hint">ЛКМ рисует &nbsp; · &nbsp; ПКМ стирает &nbsp; · &nbsp; Shift + клик выбирает кисть</div>
+  </section>
+  <aside class="right">
+    <div class="heading">Палитра</div>
+    <div id="tools"></div>
+  </aside>
+</main>
+<dialog id="preview">
+  <button id="back">← В редактор</button>
+  <iframe title="Проверка уровня" allow="autoplay"></iframe>
+</dialog>
+<dialog id="info"><h2>Карта экспортирована</h2>
+  <p>Замените файл <b>levels.js</b> в папке проекта скачанным файлом. Обновите игру, чтобы увидеть изменения. При необходимости заново соберите автономный HTML.</p>
+  <form method="dialog"><button class="primary">Понятно</button></form>
+</dialog>
+<script src="game.js"></script><script src="levels.js"></script>
+<script src="engine/rules.js"></script><script src="editor/editor.js"></script>
+</body></html>
