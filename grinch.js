@@ -448,7 +448,8 @@ function grinchResult(state){
  if(!replay.hidden){
   // A full group shot even when the player skipped the countdown.
   midnightScene(midnight+2.25);
-  replay.querySelector('canvas').getContext('2d').drawImage(screen.canvas,0,0);
+  const preview=replay.querySelector('canvas');
+  preview.getContext('2d').drawImage(screen.canvas,0,0,preview.width,preview.height);
   replay.focus()
  }else if(!paused)$('grinchButton').focus()
 }

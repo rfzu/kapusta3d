@@ -4,8 +4,9 @@
 const winterImages={};
 function loadWinterArt(){
  const files={
-  kozhin:'art/grinch/kozhin.png',dance:'art/grinch/dance.png',gosha:'art/grinch/gosha.png',ikonostas:'art/grinch/ikonostas.png',cast:'art/grinch/cast.png',decor:'art/grinch/decor.png',gear:'art/grinch/gear.png',props:'art/grinch/props.png',
-  extras:'art/grinch/extras.png',walls:'art/grinch/walls.png',scenes:'art/grinch/scenes.png'
+  square:'art/grinch/square.webp',hall:'art/grinch/hall.webp',
+  kozhin:'art/grinch/kozhin.webp',dance:'art/grinch/dance.webp',gosha:'art/grinch/gosha.webp',ikonostas:'art/grinch/ikonostas.webp',cast:'art/grinch/cast.webp',decor:'art/grinch/decor.webp',gear:'art/grinch/gear.webp',props:'art/grinch/props.webp',
+  extras:'art/grinch/extras.webp',walls:'art/grinch/walls.webp',scenes:'art/grinch/scenes.webp'
  };
  return Promise.all(Object.entries(files).map(([name,src])=>new Promise((resolve,reject)=>{
   const img=winterImages[name]=new Image();

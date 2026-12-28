@@ -21,7 +21,7 @@ function loadArt(){
  return Promise.all(['heroes','props','alisa','svd','vladislav','kolos',...names].map(name=>new Promise((resolve,reject)=>{
  const img=name==='heroes'?heroSheet:name==='props'?propSheet:pictures[name]=new Image();
  img.onload=resolve;img.onerror=()=>reject(Error(name));
- img.src=name==='heroes'?'heroes.png':name==='props'?'props.png':name==='alisa'?'art/alisa.png':name==='svd'?'art/svd.png':name==='vladislav'?'art/vladislav.png':name==='kolos'?'art/kolos.png':'art/'+name+'.jpg'
+ img.src=name==='heroes'?'heroes.webp':name==='props'?'props.webp':name==='alisa'?'art/alisa.webp':name==='svd'?'art/svd.webp':name==='vladislav'?'art/vladislav.webp':name==='kolos'?'art/kolos.webp':'art/'+name+'.jpg'
  })))
 }
 function episodeFloor(stage){

@@ -224,6 +224,7 @@ const walls=['none','hue-rotate(-30deg)','hue-rotate(43deg)'].map(filter=>{
  g.filter=filter;g.drawImage(textures['#'],0,0);return c
 });
 function resize(){
+ if(mode==='movie')sizeFilm();
  h=scene.height=320;w=scene.width=Math.round(h*scene.clientWidth/scene.clientHeight);
  F=touchUI?max(w*.72,min(h*.76,w*.86)):max(h*.76,w*.72);depth=new Float32Array(w);ctx.imageSmoothingEnabled=false;
  hud.height=100;hud.width=max(740,Math.round(100*hud.clientWidth/hud.clientHeight));bar.imageSmoothingEnabled=false;
@@ -861,5 +862,5 @@ function ready(){
 let loaded=0;
 art.onload=kozhinArt.onload=()=>{if(++loaded===3)ready()};
 Promise.all([loadArt(),loadTree(),loadWinterArt()]).then(()=>{if(++loaded===3)ready()}).catch(err=>{$('story').textContent='Ошибка загрузки • '+err.message});
-art.src='cast.png';
-kozhinArt.src='kozhin.png';
+art.src='cast.webp';
+kozhinArt.src='kozhin.webp';
