@@ -257,7 +257,8 @@ function enterFloor(){
  dictator=null;
  if(final){
  Object.assign(player,{x:6.5,y:7.5,ammo:max(48,player.ammo)});
- dictator={type:'kozhin',boss:true,x:10.5,y:7.5,hp:36,maxHp:36,cool:1.55,flash:0,round:0};
+ const hp=72;
+ dictator={type:'kozhin',boss:true,x:10.5,y:7.5,hp,maxHp:hp,cool:1.55,flash:0,round:0};
  objects.push(dictator)
  }
  placeWeapons();
@@ -875,7 +876,7 @@ function frame(t){
  }else if(showKeeper){
  bossBar(spheres[branch][2],keeper.hp,keeper.maxHp,keeper.cool<.45?'Уклоняйся!':keeper.second?'Фаза II · '+teaching[branch].shadow[1]:spheres[branch][7])
  }else if(dictator){
- bossBar('Кожин',dictator.hp,36,dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор')
+ bossBar('Кожин',dictator.hp,dictator.maxHp,dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор')
  }
  if(mode!=='intro'){world();panel();sceneDirty=false}requestAnimationFrame(frame)
 }

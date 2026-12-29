@@ -155,7 +155,7 @@ function nextFloor(secret=false){
  showClip(p.stage)
 }
 function makeEnemy(x,y,role){
- const hp=[2,2,3,4,8,6,24][role];
+ const hp=[2,2,3,4,8,6,48][role];
  return {type:'soldier',x,y,role,hp,maxHp:hp,cool:.85,flash:0,dir:1,pulse:0,boss:role===6,
  speed:[1.65,2.1,1.3,2.55,1,2.1,1.4][role],damage:[10,9,7,10,22,17,26][role]}
 }
