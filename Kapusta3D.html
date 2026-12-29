@@ -5425,6 +5425,8 @@ function musicNote(time,note,duration,volume,wave='triangle',slide=0){
 // New Year's Eve Shooter. Keep one player across rooms, fights and cutscenes.
 // A media element also works from file:// without fetching or decoding a local file.
 const winterSong=new Audio(),winterBpm=150,midnight=12,midnightCue=38.50;
+// The clock stays on screen briefly after midnight, before the dancers appear.
+const danceDelay=.75,danceDuration=14.5;
 winterSong.preload='none';
 winterSong.loop=true;
 let winterSongFailed=false;
@@ -5571,7 +5573,7 @@ const clips={
  [6.2,'Миша Дискотека','С Новым годом, Игорь! А у тебя клей есть?'],
  [9,'Игорь','Миш, ёлку уже не склеишь.']
  ]],
- newYear:['Финал • Все свои',midnight+20*60/winterBpm,[
+ newYear:['Финал • Все свои',midnight+danceDelay+danceDuration,[
  [0,'Миша Дискотека','Простите, ребят. Я думал, меня не позвали.'],
  [2.8,'Игорь','Миш, я тебя с пятнадцатого жду! Мир?'],
  [5.5,'Все хором','Мир!'],
@@ -5959,11 +5961,11 @@ function midnightScene(t){
  winterBackdrop(g,3,party);
  if(party>=0){
   partySky(party);
-  if(party>=.75)squareDance(party)
+  if(party>=danceDelay)squareDance(party)
  }
  g.restore();
  filmSnow(t);
- if(party<.75){
+ if(party<danceDelay){
   box(g,'#ffcd76',163,171,154,36);box(g,'#350e1b',165,173,150,32);
   filmText(party<0?'23:59:'+floor(60+party):'00:00:00',240,198,25,'#ffec9e')
  }else{

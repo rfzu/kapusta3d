@@ -230,7 +230,11 @@ with sync_playwright() as pw:
           if($('caption').textContent!=='Один!')return false;
           renderClip(.6);
           if(holidayMood()!=='100%'||!$('cinema').classList.contains('dancing'))return false;
-          while(film)renderClip(.125);
+          // The dancers enter at 12.75 s and stay for 14.5 s, including on replay.
+          renderClip(12.75-film.time);
+          for(let n=0;n<115;n++)renderClip(.125);
+          if(film?.id!=='newYear'||film.time!==27.125||mode!=='movie')return false;
+          renderClip(.125);
           return mode==='win'&&!$('replayNewYear').hidden
         }""")
         assert page.evaluate("""!city.burned && city.king.kozhin && city.gosha.hp===0 && city.ikonostas.hp===0 && city.lina.hp===0 && city.king.hp===0 && holidayMood()==='100%' &&
@@ -243,6 +247,8 @@ with sync_playwright() as pw:
         page.wait_for_function("!winterSong.seeking && winterSong.volume<.1 && !winterSong.paused")
         page.wait_for_function("film && film.time>=midnight && winterSong.volume>.4")
         assert page.evaluate("Math.abs(winterSong.currentTime-(midnightCue+film.time-midnight))<.25 && !track")
+        page.evaluate("()=>renderClip(24-film.time)")
+        page.wait_for_function("film?.time>=24 && !winterSong.seeking && Math.abs(winterSong.currentTime-(midnightCue+film.time-midnight))<.25")
         if mobile:
             page.tap('#skip')
         else:
