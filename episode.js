@@ -102,7 +102,7 @@ function episodeFloor(stage){
  hang(sx-3,26,secrets[(stage-1)%4]);hang(sx+3,26,secrets[stage%4]);
  hang(6,3,portrait);hang(6,5,banner);
  hang(11,4-rooms.B[3]-1,mural);
- hang(19,4-rooms.C[3]-1,poster||banner,poster?'КАПУСТА ПРАВИТ МИРОМ':'');
+ hang(19,4-rooms.C[3]-1,poster||banner,stage===3?'ЖИВОЙ ЗВУК':poster?'КАПУСТА ПРАВИТ МИРОМ':'');
  hang(27,4-rooms.D[3]-1,banner);
  hang(0,12,portrait);hang(10,21+rooms.J[3],mural);
  if(stage===7)props.push({type:'boots',x:10.4,y:3.5});
