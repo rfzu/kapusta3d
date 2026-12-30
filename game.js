@@ -778,7 +778,10 @@ function finish(state){
 }
 function play(){
  if(start.disabled||mode==='playing')return;
- if(mode!=='paused'){city=null;resetEpisodeButtons();branch=0;$('retryTree').hidden=true;mode='playing';reset()}
+ if(mode!=='paused'){
+  if(assaultSong.src)assaultSong.currentTime=0;
+  city=null;resetEpisodeButtons();branch=0;$('retryTree').hidden=true;mode='playing';reset()
+ }
  resume()
 }
 function resume(){
@@ -790,7 +793,7 @@ function resume(){
  $('menu').classList.remove('titleScreen');
  mode='playing';$('menu').hidden=true;$('objective').hidden=$('touch').hidden=false;
  if(window.AudioContext){audio??=new AudioContext();audio.resume();tone(240,480,.15)}
- if(city?.grinch)soundtrack();
+ if(city?.grinch||!city&&!branch)soundtrack();
  if(!touchUI&&!document.pointerLockElement&&matchMedia('(pointer:fine)').matches)scene.requestPointerLock?.()?.catch(()=>{});
 }
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Эффекты '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};

@@ -63,6 +63,7 @@ async function selectEpisode(number,launch){
  const job=pendingEpisode={number};
  // Start media during the tap, before awaiting network or image decoding.
  if(window.AudioContext){audio??=new AudioContext();audio.resume()}
+ if(number===1)soundtrack();
  if(number===4){
   if(!winterSong.src)winterSong.src='art/grinch/newyear.mp3';
   if(musicOn){

@@ -28,8 +28,27 @@ function musicNote(time,note,duration,volume,wave='triangle',slide=0){
  g.gain.exponentialRampToValueAtTime(.0001,time+duration);
  o.connect(g).connect(bus);o.start(time);o.stop(time+duration+.01);
 }
-// New Year's Eve Shooter. Keep one player across rooms, fights and cutscenes.
 // A media element also works from file:// without fetching or decoding a local file.
+const assaultSong=new Audio();
+assaultSong.preload='none';
+assaultSong.loop=true;
+let assaultSongFailed=false;
+function syncAssaultSong(enabled){
+ const loading=pendingEpisode?.number===1;
+ const inFortress=!city&&!branch&&(mode==='playing'||mode==='movie'&&film?.id!=='win');
+ if(!enabled||assaultSongFailed||(!loading&&!inFortress)){
+  if(!assaultSong.paused)assaultSong.pause();
+  return false
+ }
+ if(!assaultSong.src)assaultSong.src='art/dos-assault-protocol.mp3';
+ const volume=mode==='movie'?.16:.36;
+ if(assaultSong.volume!==volume)assaultSong.volume=volume;
+ if(assaultSong.paused)assaultSong.play().catch(error=>{
+  if(error.name!=='AbortError')assaultSongFailed=true
+ });
+ return true
+}
+// New Year's Eve Shooter. Keep one player across rooms, fights and cutscenes.
 const winterSong=new Audio(),winterBpm=150,midnight=12,midnightCue=38.50;
 // The clock stays on screen briefly after midnight, before the dancers appear.
 const danceDelay=.75,danceDuration=14.5;
@@ -60,7 +79,8 @@ function syncWinterSong(enabled){
 document.addEventListener('visibilitychange',soundtrack);
 function soundtrack(){
  const enabled=musicOn&&!document.hidden;
- const recorded=syncWinterSong(enabled);
+ const assault=syncAssaultSong(enabled);
+ const recorded=syncWinterSong(enabled)||assault;
  if(!audio)return;
  const name=!enabled||recorded?'':mode==='movie'?(
   film.id==='summit'?(film.time<9.5?'summit':'disco'):

@@ -347,7 +347,7 @@ with sync_playwright() as pw:
         page.click('#treeButton')
         page.click('#backTree')
         page.click('#start')
-        page.wait_for_function("winterSong.paused && !!track")
+        page.wait_for_function("winterSong.paused && !assaultSong.paused && assaultSong.currentTime>.1 && !track")
         assert page.evaluate("mode==='playing' && !city && !branch && player.stage===1")
         assert not errors,errors
         page.close()
