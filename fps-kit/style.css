@@ -1,0 +1,60 @@
+*{box-sizing:border-box}
+:root{--accent:#ffb43c;color-scheme:dark;font:16px/1.45 system-ui,sans-serif}
+body{margin:0;background:#070e17;color:#eff4ed;overflow:hidden;touch-action:none;user-select:none}
+[hidden]{display:none!important}
+#view,#menu,#hud{position:fixed;inset:0;width:100%;height:100%}
+#view{image-rendering:pixelated;cursor:crosshair}
+#menu{display:flex;align-items:center;padding:clamp(20px,7vw,125px);overflow:auto;background:linear-gradient(90deg,#040a1bf5,#050c20d9 32%,#070b1300 74%)}
+article{width:min(51vw,710px);margin:auto 0}
+#menu{touch-action:pan-y}
+.label,small,#goal,footer,#boss{font:700 clamp(12px,1.3vw,16px)/1.5 monospace;letter-spacing:.06em;text-transform:uppercase}
+.label{color:var(--accent);display:flex;gap:14px;align-items:center}
+.label:before{content:"";width:45px;height:12px;background:repeating-linear-gradient(115deg,var(--accent) 0 5px,transparent 5px 9px)}
+h1{font:italic 1000 clamp(36px,8.3vw,122px)/.98 "Arial Black",system-ui;letter-spacing:-.065em;margin:.18em 0 .28em -.04em;text-transform:uppercase;overflow-wrap:anywhere;text-shadow:-.035em .055em 0 #1e5368}
+p{font-size:clamp(16px,1.55vw,22px);max-width:34ch;color:#e3f3ff;white-space:pre-line;text-wrap:pretty}
+small{display:block;color:#a6bbce}
+#help{margin-top:32px;letter-spacing:0;text-transform:none;font-weight:500;font-size:clamp(12px,1vw,16px);line-height:1.8;color:#bfdae6;white-space:pre-wrap}
+button{color:white;cursor:pointer;background:#152233ec;border:1px solid #536376;font:700 15px system-ui;padding:.88em 1.24em;border-radius:4px;touch-action:none}
+button:hover,button:focus-visible{border-color:var(--accent);filter:brightness(1.15)}
+.actions,.top,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.actions{margin-top:30px}
+#play{background:var(--accent);border-color:transparent;color:#101723;min-width:160px;box-shadow:0 4px 0 #080f1c;font-weight:850}
+#play:before{content:"▶";margin-right:.8em;font-size:.8em}
+#map svg{vertical-align:middle}
+#menu button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#hud{pointer-events:none;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+#hud button{pointer-events:auto;font: bold 22px monospace;width:46px;height:46px;padding:0}
+#mission,footer,#boss{background:#091322e8;border-left:3px solid var(--accent);padding:8px 14px}
+#mission{margin-right:auto;max-width:calc(100% - 115px)}
+#goal{color:var(--accent)}
+#boss,#notice,footer{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#boss{top:14px;min-width:min(38vw,320px);border:0}
+#boss i{display:block;height:5px;width:100%;background:#ff5658;margin:3px auto}
+#notice{top:16%;font-weight:650;text-shadow:0 2px 4px #000,0 1px 1px #010913;text-wrap:balance;width:min(560px,60%)}
+footer{bottom:max(15px,env(safe-area-inset-bottom));white-space:nowrap;flex-wrap:nowrap}
+#charge{position:absolute;inset:auto 0 0;height:3px;background:#7cffe1;transform-origin:left}
+#hp{color:#7cffe1;font-size:20px}
+#stick,#hud #fire{position:absolute;border:2px solid #ffffff80;border-radius:50%;background:#07122664;width:96px;height:96px;bottom:15%;right:7%;font:46px system-ui;color:var(--accent)}
+#stick div{width:42%;height:42%;border-radius:50%;background:#fffd;margin:29%}
+#fire,#dash{display:none}.touch #fire,.touch #dash{display:block}
+#hud #dash{position:absolute;bottom:calc(15% + 112px);right:7%;border-radius:50%;font:700 30px/1 system-ui}
+#dash:disabled{opacity:.45}
+#fire:active{background:#ffffff80}
+@media(max-width:850px),(max-height:490px){
+  #menu{padding:22px max(24px,6vw)}
+  #mission,footer,#boss{padding:4px 8px}#mission small{font-size:10px}
+  #boss{top:77px;min-width:40vw}#help,.actions,p{margin:12px 0}
+  h1{font-size:clamp(32px,7vw,60px)}footer{bottom:6px}
+  #hud #fire{height:78px;width:78px;bottom:14%;right:5%}
+  button{font-size:14px;padding:.7em 1em}
+  #hud #dash{bottom:calc(14% + 87px);right:5%}
+  #notice{top:22%;font-size:13px}
+}
+@media(max-height:490px){#boss{top:12px;min-width:23vw}#help{font-size:12px}#menu{padding-block:14px}}
+@media(max-aspect-ratio:4/5){
+  #menu{align-items:flex-end;background:linear-gradient(0deg,#040a1b 6%,#050d20ee 34%,#050b1900 77%);padding-bottom:7vh}
+  article{width:100%;margin:auto 0 0}
+  h1{font-size:14vw}
+  #notice{top:17%;width:88%}
+}
+@media(max-width:480px){#mission small,#goal{letter-spacing:0}#boss{top:82px}}

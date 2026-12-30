@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FPS Kit</title><link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="view" aria-label="Игровая сцена"></canvas>
+<main id="hud" hidden>
+  <div class="top">
+    <div id="mission"><small id="level"></small><strong id="goal"></strong></div>
+    <button id="map" aria-label="Карта" title="Карта (M)"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17" stroke="currentColor" fill="none" stroke-width="1.8"/></svg></button>
+    <button id="pause" aria-label="Пауза" title="Пауза (P)">Ⅱ</button>
+  </div>
+  <div id="boss" hidden><span></span><i></i></div>
+  <div id="notice"></div>
+  <div id="stick" hidden><div></div></div>
+  <button id="fire" aria-label="Огонь">◎</button>
+  <button id="dash" aria-label="Рывок" title="Рывок (Shift)">»</button>
+  <footer><b id="hp"></b><span id="weapon"></span><i id="charge"></i></footer>
+</main>
+<section id="menu">
+  <article>
+    <div class="label" id="label">ЗАГРУЗКА</div>
+    <h1 id="title">•••</h1>
+    <p id="text"></p>
+    <div class="actions">
+      <button id="play" hidden>Начать</button>
+      <button id="reset" hidden>Сначала</button>
+      <button id="sound" hidden>Звук вкл.</button>
+    </div>
+    <small id="help"></small>
+  </article>
+</section>
+<script src="game.js"></script>
+<script src="levels.js"></script>
+<script src="engine/rules.js"></script>
+<script src="engine/combat.js"></script>
+<script src="logic.js"></script>
+<script src="engine/world.js"></script>
+<script src="engine/render.js"></script>
+<script src="engine/play.js"></script>
+</body></html>

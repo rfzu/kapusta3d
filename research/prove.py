@@ -67,7 +67,8 @@ def reject(folder: Path, file: str, old: str, new: str, diagnostic: str) -> None
 
 
 def prove(temp: Path, revision: str | None) -> None:
-    full = copytree(ROOT, temp / "full", ignore=ignore_patterns(".git", "__pycache__", "debug.log", "node_modules"))
+    # Only the main game participates in this comparison against its historical docs.
+    full = copytree(ROOT, temp / "full", ignore=ignore_patterns(".git", "__pycache__", "debug.log", "node_modules", "fps-kit"))
     docs = list(full.rglob("*.md"))
     if revision:
         for doc in docs:
