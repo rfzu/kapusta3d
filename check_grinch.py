@@ -66,7 +66,7 @@ with sync_playwright() as pw:
                               is_mobile=mobile,has_touch=mobile)
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
-        page.goto(Path(file).resolve().as_uri())
+        page.goto(Path(__file__).with_name(file).resolve().as_uri())
         page.set_default_timeout(5000)
         if mobile:
             page.tap('#grinchButton')
@@ -177,7 +177,7 @@ with sync_playwright() as pw:
           const mobs=[cabbageGuard(v.x+.4,v.y),cabbageGuard(v.x,v.y+.5)];
           objects.push(...mobs);
           clock+=6;updateVoeslav(1/60);
-          if(!mobs.every(o=>o.distractedUntil>clock))return false;
+          if(v.speech!==clock+60||!mobs.every(o=>o.distractedUntil===clock+3))return false;
           clock+=4;updateVoeslav(1/60);
           if(!mobs.some(o=>o.hp<o.maxHp))return false;
           // Force a large separation and check that recovery uses a walkable position.
@@ -192,7 +192,8 @@ with sync_playwright() as pw:
         assert entry[0]=='movie' and entry[6]==['kozhinDuo'],entry
         assert page.evaluate("""player.weapon<3 && $('chapter').textContent.startsWith('ЛОФТ') &&
             $('speaker').textContent==='Кожин' && $('caption').textContent.includes('не позволю звать Воеслава') &&
-            city.king.kozhin && city.king.name==='Кожин' && !city.burned &&
+            city.king.kozhin && city.king.name==='Кожин' && city.king.maxHp===108 && !city.burned &&
+            holidayMood()==='25%' &&
             !objects.some(o=>o.type==='fir'||o.type==='fire'||o.name==='Игорь')""")
         page.evaluate("()=>{renderClip(3);renderClip(2);renderClip(2)}")
         if mobile:
@@ -209,7 +210,7 @@ with sync_playwright() as pw:
           const volley=round=>objects.filter(o=>o.type==='bullet'&&o.cabbage&&o.round===round);
           if(volley(0).length!==3)return false;
           k.hp=k.maxHp/2;update(1/60);
-          if(!k.second||k.distractedUntil<=clock||k.distractedUntil!==city.voeslav.talkingUntil)return false;
+          if(!k.second||k.distractedUntil!==clock+10||k.distractedUntil!==city.voeslav.talkingUntil)return false;
           clock=k.distractedUntil+.01;
           k.cool=.01;update(1/60);
           return volley(1).length===5
@@ -309,7 +310,7 @@ with sync_playwright() as pw:
             world();return !!fn()
           };
           if(!tickUntil(()=>boss.aim)||!tickUntil(()=>objects.some(o=>o.web))||
-             !tickUntil(()=>p.webUntil>clock)||p.hp!==91)return false;
+             !tickUntil(()=>p.webUntil>clock)||p.webUntil!==clock+1.15||p.hp!==91)return false;
           const x=p.x,y=p.y;
           keys.add('KeyD');update(1/60);keys.clear();
           const speed=hypot(p.x-x,p.y-y)*60;

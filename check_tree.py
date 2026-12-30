@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     page.set_default_navigation_timeout(30000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(Path("Kapusta3D.html").resolve().as_uri())
+    page.goto(Path(__file__).with_name("Kapusta3D.html").resolve().as_uri())
     page.click("#treeButton")
     page.wait_for_function("mode==='tree'")
     assert page.locator(".node").count()==11 and page.locator("#paths line").count()==22

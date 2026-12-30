@@ -5,7 +5,7 @@ with sync_playwright() as pw:
  p=b.new_page(viewport={"width":960,"height":600})
  errors=[]
  p.on('pageerror',lambda e: errors.append(str(e)))
- p.goto(Path('Kapusta3D.html').resolve().as_uri())
+ p.goto(Path(__file__).with_name('Kapusta3D.html').resolve().as_uri())
  p.wait_for_selector('#start:enabled')
  p.screenshot(path='intro.png')
  p.click('#start')

@@ -18,7 +18,7 @@ with sync_playwright() as pw:
         def center(selector,n):
             r=page.locator(selector).bounding_box()
             return point(r['x']+r['width']/2,r['y']+r['height']/2,n)
-        page.goto(Path(file).resolve().as_uri())
+        page.goto(Path(__file__).with_name(file).resolve().as_uri())
         page.tap('#treeButton')
         page.tap('#enterSphere')
         assert page.evaluate('mode==="playing" && touchUI && prefs.auto')

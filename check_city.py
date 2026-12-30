@@ -48,7 +48,7 @@ with sync_playwright() as pw:
                               is_mobile=mobile,has_touch=mobile)
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
-        page.goto(Path(file).resolve().as_uri())
+        page.goto(Path(__file__).with_name(file).resolve().as_uri())
         page.set_default_timeout(5000)
         if mobile:
             page.tap('#cityButton')

@@ -15,10 +15,12 @@ with Server(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
             errors, requests = [], []
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("request", lambda r: requests.append(r.url))
+            server.sizes.clear()
             page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
             page.wait_for_selector("#start:enabled")
             assert page.evaluate("Array.from(imageJobs.keys())") == ["cover"]
             assert not any("/art/" in url for url in requests)
+            assert sum(server.sizes.values()) < 19_000_000, server.sizes
             if number == 1:
                 # Missing winter graphics must not block other episodes.
                 page.route("**/grinch/square.webp", lambda route: route.abort())
@@ -52,7 +54,7 @@ with Server(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
                     const original=world, frame=()=>new Promise(requestAnimationFrame);
                     await frame();
                     world=()=>{calls++;original()};
-                    for(let n=0;n<10;n++)await frame();
+                    for(let n=0;n<120;n++)await frame();
                     if(calls!==0)return false;
                     resize();
                     for(let n=0;n<10;n++)await frame();
