@@ -226,10 +226,16 @@ main.ritual #message{font-size:clamp(12px,1.22vw,20px);width:max-content;max-wid
 @media(max-width:720px),(max-aspect-ratio:4/5){#lineup{width:min(82%,280px)}#treePanel #hebrew{font-size:1.4em}}
 
 
-#crossTrack{display:none;width:84%;margin:1em auto;height:3px;background:#ffe8b52b}
-#crossBar{height:100%;background:#ffdf8a;box-shadow:0 0 12px #fed275}
-#tree.crossing #crossTrack{display:block}
-#tree.crossing .row{display:none}
+#diagram .node{opacity:1;cursor:default;filter:none}
+#diagram .available{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px #efc37f,0 0 18px #ffa34c99}
+#diagram .available:is(:hover,:focus-visible,.selected){box-shadow:0 0 0 3px #fff3cc,0 0 0 6px #b7803d,0 0 28px #ffcd65;outline:none}
+#diagram.veiled::after{content:'✧';position:absolute;left:36%;top:23.5%;width:28%;height:17%;display:grid;place-items:center;clip-path:polygon(20% 0,80% 0,100% 30%,100% 80%,79% 100%,21% 100%,0 80%,0 30%);color:var(--gold);font:3em Georgia;background:repeating-radial-gradient(circle,#101934 0 6px,#7d603c 7px,#081024 8px 13px)}
+#trail{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em}
+#treePanel #trail button{padding:.52em .75em;font-size:.86em}
+#trail button[aria-pressed=true]{color:#a1ffda;border-color:currentColor}
+#treePanel:has(#trail button) #lineup{width:min(80%,36dvh);margin:.48em auto}
+#treePanel #ability{max-width:38ch;min-height:2.9em}
+@media(max-height:630px){#treePanel:has(#trail button) #lineup{display:none}}
 #treeEnd{
  position:absolute;inset:0;display:flex;align-items:end;justify-content:center;text-align:center;z-index:5;overflow:auto;touch-action:pan-y;
  background:linear-gradient(180deg,#0715231a 20%,#07111d99 50%,#030714 94%),var(--hike) center 38% / cover;
@@ -394,7 +400,7 @@ main.ritual #message{font-size:clamp(12px,1.22vw,20px);width:max-content;max-wid
 <h1><span>КАПУСТАЙН</span> <i>3Д</i></h1>
 <p id="story">Выбери приключение Миши. В «Гринче» сорви вечеринку, на которую Игорь тебя не позвал.</p>
 <button id="replayNewYear" hidden><canvas width="960" height="540" aria-hidden="true"></canvas>▶ Ещё разок!</button>
-<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Древо Сфирот</button><button id="cityButton" disabled>Эпизод 3 • Ночной город</button><button id="grinchButton" disabled>Эпизод 4 • Гринч</button><button id="retryTree" hidden>Повторить сферу</button></div>
+<div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Поход Слеера</button><button id="cityButton" disabled>Эпизод 3 • Ночной город</button><button id="grinchButton" disabled>Эпизод 4 • Гринч</button><button id="retryTree" hidden>Повторить сферу</button></div>
 <div id="touchOptions" hidden>
 <label for="turnSpeed">Чувствительность <output id="turnValue" for="turnSpeed"></output></label>
 <input id="turnSpeed" type="range" min="40" max="180" step="5">
@@ -423,14 +429,14 @@ main.ritual #message{font-size:clamp(12px,1.22vw,20px);width:max-content;max-wid
 </div>
 <aside id="treePanel">
 <header>Эпизод II &nbsp; ✧ &nbsp; <span id="treeCount"></span></header>
-<h2>Древо Сфирот</h2>
+<h2>Поход Слеера</h2>
 <div class="ruling"><strong id="hebrew" lang="he"></strong></div>
 <div id="sphereTitle"></div><div id="sphereMeta"></div>
 <canvas id="lineup" width="384" height="154"></canvas>
 <div id="keeperName"></div>
 <div id="ability"></div>
 <p id="treeStatus" role="status"></p>
-<div id="crossTrack"><div id="crossBar"></div></div>
+<div id="trail" aria-label="Доступные пути"></div>
 <div class="row"><button id="enterSphere" class="brass"></button></div>
 <div class="row libraryRow"><button id="chapterBtn">Книга Древа</button><button id="watchEnding" hidden>Финал</button><button id="backTree">← Выбор эпизода</button></div>
 </aside></section>
@@ -438,7 +444,7 @@ main.ritual #message{font-size:clamp(12px,1.22vw,20px);width:max-content;max-wid
 <div id="epilogue">
 <div class="endOverline">Эпизод II &nbsp; ✦ &nbsp; Древо Сфирот</div>
 <h2>Поход состоялся</h2>
-<p>«А я ведь точно писал, что поход отменяется…»</p>
+<p>«Я организовал. Я же не сказал, что пойду».</p>
 <div class="endBy">Слеер, организатор похода</div>
 <div id="endStats"></div>
 <div class="endActions"><button id="endMenu">В меню</button><button id="againTree">Пройти заново</button><button id="replayEnding">Повторить финал</button></div>
@@ -727,10 +733,8 @@ const facets=[
 </script><script>'use strict';
 // Centres measured on the original plate from Chat_tree/docs/sephirot.
 const goldPoints=[null,[50,13],[81,22.4],[18.6,22.4],[81,42.4],[18.6,42.4],[50,49.5],[81,62.2],[18.6,62.2],[49,69.5],[49.5,87.6],[49.8,31]];
-// The painting is a progress map. Only the book has clickable chapters.
+// Route selection is independent of the reading order.
 let returnTo='tree',bookId=10,folio=0,bookTab='',revisionIds=[],correctCount=0;
-let crossing=0,pauseOnEntry=false;
-const crossingTime=1.85;
 function initTree(){
  $('plate').src=atlas.src;
  $('paths').innerHTML=paths.map(([a,b])=>{
@@ -738,9 +742,11 @@ function initTree(){
  return '<line data-pair="'+a+' '+b+'" x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'"/>'
  }).join('');
  for(const id of readingOrder){
- const n=document.createElement('span'),[x,y]=goldPoints[id];
+ const n=document.createElement('button'),[x,y]=goldPoints[id];
  n.id='node'+id;n.className='node';
  n.style.cssText='left:'+x+'%;top:'+y+'%;width:19%';
+ n.setAttribute('aria-label',spheres[id][0]+' · '+spheres[id][2]);
+ n.onclick=()=>selectTrail(id);
  $('diagram').append(n)
  }
  $('backTree').onclick=leaveTree;
@@ -759,49 +765,55 @@ function initTree(){
  $('endMenu').onclick=leaveTree
 }
 function showTree(){
- checkpointMap(false)
+ city=null;resetEpisodeButtons();clearTouch();mobileMenu(false);
+ keys.clear();mode='tree';drag=null;document.exitPointerLock?.();
+ for(const id of ['menu','message','objective','touch','boss','audioButtons','compass','bookBtn','study','tree'])$(id).hidden=true;
+ $('tree').hidden=false;$('tree').scrollTop=0;
+ selectTrail(nextSphere())
 }
-function checkpointMap(automatic){
- city=null;resetEpisodeButtons();
- clearTouch();mobileMenu(false);
- keys.clear();mode=automatic?'crossing':'tree';drag=null;
- if(!automatic)document.exitPointerLock?.();
- for(const id of ['menu','message','objective','touch','boss','audioButtons','compass','bookBtn','study','treeEnd'])$(id).hidden=true;
- const tree=$('tree'),won=ascentComplete(),id=nextSphere(),s=spheres[id],t=teaching[id];
- tree.hidden=false;tree.classList.toggle('crossing',automatic);
+function selectTrail(id){
+ const open=openSpheres(),won=ascentComplete(),s=spheres[id],t=teaching[id];
+ if(!open.includes(id)&&!won)return;
+ chosen=id;
+ $('diagram').classList.toggle('veiled',!secretKnown);
  for(const i of readingOrder){
- const node=$('node'+i);
- node.classList.toggle('done',cleared.has(i));
- node.classList.toggle('available',i===id&&!won);
- node.classList.toggle('selected',i===id)
+ const n=$('node'+i);
+ n.hidden=i===11&&!secretKnown;
+ n.disabled=!open.includes(i);
+ n.classList.toggle('done',cleared.has(i));
+ n.classList.toggle('available',!n.disabled);
+ n.classList.toggle('selected',i===id);
+ n.setAttribute('aria-pressed',String(i===id))
  }
  for(const line of $('paths').children)line.classList.toggle('near',line.dataset.pair.split(' ').includes(String(id)));
  $('hebrew').textContent=t.he;
  $('sphereTitle').textContent=s[0]+' · '+t.name;
- $('sphereMeta').textContent=t.side;
+ $('sphereMeta').textContent=trips[id].place;
  drawLineup(id);
- $('keeperName').textContent='Хранитель · '+s[2];
- $('ability').textContent=s[7];
- $('enterSphere').textContent=won?'▶ Пройти заново':cleared.size?'▶ Продолжить':'▶ Начать эпизод';
+ $('keeperName').textContent=s[2]+'  ·  '+trips[id].gift;
+ $('ability').textContent=trips[id].tip;
+ $('enterSphere').textContent=won?'▶ Пройти заново':cleared.size?'▶ Войти в '+trips[id].entry:'▶ На электричку';
  $('watchEnding').hidden=!won;
- $('treeStatus').textContent=automatic?'Пройдено · '+spheres[branch][0]+'   ✧   Далее · '+s[0]:won?'Венец достигнут':cleared.size?'Прогресс сохранён':'От Малхут к Кетер';
- $('treeCount').textContent='Зал '+(readingOrder.indexOf(id)+1)+' / '+readingOrder.length;
- $('crossBar').style.width='0';
- tree.scrollTop=0
+ $('treeStatus').textContent=won?'Венец достигнут':!cleared.size?'Все на платформе. Куда делся Слеер?':
+ id===1?'После боя со Слеером поход закончится.':open.includes(1)?'Вершина открыта. Можно заглянуть в другие залы.':!cleared.has(6)?'Путь к вершине лежит через Тиферет.':'Для подъёма на вершину пройди Бину или Хохму.';
+ $('treeCount').textContent='Древо Сфирот  ·  '+cleared.size+' из '+(secretKnown?11:10);
+ const trail=$('trail');
+ trail.replaceChildren();
+ if(open.length>1)for(const i of open){
+  const b=document.createElement('button');
+  b.textContent=spheres[i][0];b.setAttribute('aria-pressed',String(i===id));
+  b.onclick=()=>{selectTrail(i);trail.querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+  trail.append(b)
+ }
 }
 function clearSphere(){
- cleared.add(branch);
+ cleared.add(branch);chosen=0;
  totals.kills+=player.kills;totals.seconds+=clock;
  saveTree();
  tone(330,1320,.65,.1,'triangle');
  if(ascentComplete())return playEnding();
- crossing=0;pauseOnEntry=false;
- checkpointMap(true)
-}
-function advanceCrossing(dt){
- crossing+=dt;
- $('crossBar').style.width=min(100,crossing*100/crossingTime)+'%';
- if(crossing>=crossingTime)startSphere()
+ showTree();
+ $('treeStatus').textContent='✦ Получено «'+trips[branch].gift+'». '+(nextSphere()===1?'Впереди финал.':'Выбери путь.')
 }
 function button(label,action,value='',cls=''){
  return '<button class="'+cls+'" data-action="'+action+'" data-value="'+value+'">'+label+'</button>'
@@ -1049,7 +1061,7 @@ function sphereLevel(id){
  return {rows:rows.map(r=>r.join('')),tiles,spawns,title:spheres[id][0],plan,links,secret,key:[kx,ky]}
 }
 function populateTree(){
- const stage=readingOrder.indexOf(branch)+1;
+ const stage=cleared.size+1;
  const {start,key,cache}=routeInfo.plan;
  const first=chamber(start);
  // Start facing a real corridor, even when the key is around a corner.
@@ -1066,14 +1078,14 @@ function populateTree(){
  for(const [x,y,kind] of routeInfo.spawns)objects.push(cabbageGuard(x+.5,y+.5,kind));
  const hp=[0,138,88,102,84,84,76,32,34,19,18,144][branch];
  keeper={type:'keeper',boss:true,...chamber(branch),hp,maxHp:hp,flash:0,cool:1,round:0};
- // The keeper and its reinforcements enter play on key pickup.
+ setupHike();
 }
 function wakeKeeper(){
  const p=player;
  p.key=true;p.ammo+=raid.stage>=5?48:18;
  objects.push(keeper);
  for(const side of [-1,1])objects.push(cabbageGuard(keeper.x+side*2.7,keeper.y-1.3,side===1?'gunner':'runner'));
- say('Ключ найден • '+spheres[branch][2]+' ждёт');
+ say(spheres[branch][2]+' ждёт • '+spheres[branch][7]);startTrial();
  tone(165,52,.65,.1,'triangle')
 }
 function targetOfRaid(){return player.key?keeper:chamber(routeInfo.plan.key)}
@@ -1084,9 +1096,9 @@ function guardDown(o){
  raid.lastKill=clock;
  if(o.kind==='gunner')objects.push({type:'a',x:o.x,y:o.y});
  if(branch===7)charge=0;
- if(branch===4)p.hp=min(100,p.hp+6);
+ if(cleared.has(4))p.hp=min(p.maxHp,p.hp+4);
  if(branch===6){
- if(p.hp<60)p.hp=min(100,p.hp+8);else p.ammo+=5
+ if(p.hp<60)p.hp=min(p.maxHp,p.hp+8);else p.ammo+=5
  }
  if(branch===1&&raid.combo%3===0)p.power=max(p.power,4);
  if(branch===9){
@@ -1144,11 +1156,11 @@ function guide(){
  }
  raid.guidance={goal,path};
  const a=Math.atan2(arrow.y-player.y,arrow.x-player.x)-player.a;
- $('needle').style.transform='rotate('+a+'rad)';
- const name=player.key?spheres[branch][2]:'Ключ';
+ $('needle').style.transform='rotate('+(a+(raid.falseNorth?PI:0))+'rad)';
+ const name=player.key?spheres[branch][2]:trips[branch].goal;
  setText('waypoint',name+' · '+Math.ceil(hypot(goal.x-player.x,goal.y-player.y))+' м');
  setHidden('compass',player.key&&visible(keeper)&&!showMap);
- setText('objective',spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Убей босса':'Найди ключ')+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':''));
+ setText('objective',spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Победи хранителя':trips[branch].task)+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':''));
  setHidden('message',showMap||notice<=0)
 }
 function drawTreeMap(){
@@ -1167,11 +1179,19 @@ function drawTreeMap(){
  }
  for(const o of objects){
  if(o.type==='cabbage'&&o.hp)dot(o,.44,'#e76556');
- if(o.type==='weapon'||o.type==='power')dot(o,.62,'#5deaff')
+ if(o.type==='weapon'||o.type==='power')dot(o,.62,'#5deaff');
+ if(o.type==='echo')dot(o,.85,'#efcfff')
  }
  const t=targetOfRaid();ctx.lineWidth=.48;ctx.strokeStyle='#ffd770';ctx.beginPath();ctx.arc(t.x,t.y,2.1,0,2*PI);ctx.stroke();
  ctx.translate(player.x,player.y);ctx.rotate(player.a);
- ctx.fillStyle='#fff';ctx.fill(new Path2D('M2 0L-1.1 -1.05L-.6 0L-1.1 1.05Z'));ctx.restore()
+ ctx.fillStyle='#fff';ctx.fill(new Path2D('M2 0L-1.1 -1.05L-.6 0L-1.1 1.05Z'));ctx.restore();
+ const powers=[...cleared].map(id=>trips[id].gift);
+ if(powers.length){
+  ctx.save();ctx.textAlign='center';ctx.font='bold 11px Arial';
+  box(ctx,'#081126ec',0,h-31,w,31);ctx.fillStyle='#ffedbb';
+  for(let i=0;i<2;i++)ctx.fillText(powers.slice(i*5,i*5+5).join('  ·  '),w/2,h-19+i*13,w-10);
+  ctx.restore()
+ }
 }
 
 // Decorative masonry, circular seals and lamps share the floor's colour.
@@ -1222,16 +1242,6 @@ function drawSpark(o){
  ctx.fillRect(sin(a)*(3+12*t),-22-48*t+cos(a)*9,3,3)
  }
 }
-function treeSky(){
- const gem=spheres[branch][8];
- const wash=ctx.createLinearGradient(0,0,0,h);
- wash.addColorStop(0,gem+'24');wash.addColorStop(.38,'#060819');wash.addColorStop(.5,'#030612');wash.addColorStop(.7,gem+'18');wash.addColorStop(1,'#111122');
- box(ctx,wash,0,0,w,h);
- for(let i=0;i<100;i++){
- const x=(i*171+floor(player.a*75)%w+w)%w,y=i*i%113;
- box(ctx,i%3?'#fceacd88':gem,x,y,i%3?1:2,1)
- }
-}
 </script><script>'use strict';
 // rfzu/Chat_tree @ c8e572a, tarot-model.mjs and docs/sephirot/README.md.
 // Position, title, keeper, arcanum, map coordinates, sprite, attack and colour.
@@ -1251,21 +1261,39 @@ const spheres=[null,
 const paths=[[1,2],[1,3],[1,6],[2,3],[2,6],[2,4],[3,6],[3,5],[4,5],[4,6],[4,7],[5,6],[5,8],[6,7],[6,9],[6,8],[7,8],[7,9],[7,10],[8,9],[8,10],[9,10]];
 const atlas=new Image(),shrine=new Image(),cabbage=new Image();
 let branch=0,keeper=null,cleared=new Set();
+let chosen=0,secretKnown=false,deaths=0;
 let totals={kills:0,seconds:0,partial:false};
 try{
  const saved=JSON.parse(localStorage.getItem('kapusta.ascent'));
  const old=saved?.done||JSON.parse(localStorage.getItem('kapusta.tree')||'[]');
  if(Array.isArray(old))cleared=new Set(readingOrder.filter(id=>old.includes(id)));
  if(!saved&&cleared.size<readingOrder.length)cleared.delete(1);
+ secretKnown=!!saved?.secretKnown||cleared.has(11);
+ deaths=Number.isSafeInteger(saved?.deaths)?saved.deaths:0;
  if(saved&&Number.isFinite(saved.seconds)&&Number.isFinite(saved.kills)){
  totals={seconds:saved.seconds,kills:saved.kills,partial:!!saved.partial}
  }else totals.partial=!!cleared.size
 }catch{}
 function saveTree(){
- try{localStorage.setItem('kapusta.ascent',JSON.stringify({...totals,done:[...cleared]}))}catch{}
+ try{localStorage.setItem('kapusta.ascent',JSON.stringify({...totals,secretKnown,deaths,done:[...cleared]}))}catch{}
 }
-function ascentComplete(){return cleared.size===readingOrder.length}
-function nextSphere(){return readingOrder.find(i=>!cleared.has(i))||1}
+function ascentComplete(){return cleared.has(1)}
+// A route can skip the parallel arms. The crown needs the central sun and an upper arm.
+function openSpheres(){
+ if(ascentComplete())return [];
+ const done=id=>cleared.has(id);
+ if(!done(10))return [10];
+ return readingOrder.filter(id=>{
+  if(done(id))return false;
+  if(id===11)return secretKnown;
+  if(id===1)return done(6)&&(done(2)||done(3));
+  return paths.some(([a,b])=>a===id&&done(b))
+ })
+}
+function nextSphere(){
+ const open=openSpheres();
+ return open.includes(chosen)?chosen:open[0]||1
+}
 function sprite(id){
  const n=spheres[id][6];
  if(n==='svd')return [pictures.svd,0,0,pictures.svd.width,pictures.svd.height];
@@ -1283,21 +1311,22 @@ function leaveTree(){
  $('menu').hidden=false;$('menu').className='titleScreen';
  $('episode').textContent='Капустайн 3Д';
  $('story').textContent='Выбери приключение Миши. В «Гринче» сорви вечеринку, на которую Игорь тебя не позвал.';
- start.textContent='▶ Эпизод 1';$('treeButton').textContent='Эпизод 2 • Древо Сфирот'
+ start.textContent='▶ Эпизод 1';$('treeButton').textContent='Эпизод 2 • Поход Слеера'
 }
 function beginAscent(){
  if(ascentComplete()){
- cleared.clear();totals={kills:0,seconds:0,partial:false};saveTree()
+ cleared.clear();chosen=deaths=0;secretKnown=false;
+ totals={kills:0,seconds:0,partial:false};saveTree()
  }
- startSphere()
+ if(!cleared.size){
+  $('tree').hidden=$('treeEnd').hidden=$('menu').hidden=true;
+  showClip('departure')
+ }else startSphere()
 }
 function startSphere(){
- const pause=mode==='crossing'&&(pauseOnEntry||!document.hasFocus());
  branch=nextSphere();mode='playing';
  $('retryTree').hidden=$('treeEnd').hidden=$('tree').hidden=true;$('audioButtons').hidden=false;
- reset();
- if(pause)return finish('paused');
- resume()
+ reset();resume()
 }
 function cabbageGuard(x,y,kind='guard'){
  const hp=kind==='runner'?2:3;
@@ -1319,6 +1348,10 @@ function damageKeeper(damage){
  if(o.hp<=0){knockOut(o);return}
  if(o.hp<=o.maxHp*.5&&!o.second){
  o.second=true;o.cool=min(.42,o.cool);
+ if(branch===1){
+  raid.storm=1.6;
+  say('Слеер • Идите без меня!  Рывок сбивает кольца');notice=2.8
+ }
  tone(230,52,.35,.13,'sawtooth');
  for(const side of [-1,1]){
  const x=o.x+side*1.4;
@@ -1335,12 +1368,13 @@ function keeperTurn(o,dt,dx,dy,d){
  }
  if(o.cool>0)return;
  const round=o.round++;
- o.cool=(branch===5?1.05:branch===1?1.25:1.68)*(o.second ? .75 : 1);
+ o.cool=branch===5?(o.second?2:3)*60/scores.rite[0]:(branch===1?1.25:branch===8?2.16:1.68)*(o.second ? .75 : 1);
  if([1,8].includes(branch)&&round%2===0&&objects.filter(e=>e.type==='cabbage').length<12){
- for(const off of [-1,1])if(clear(o.x+off,o.y))objects.push(cabbageGuard(o.x+off,o.y))
+ for(const off of branch===8?[round%4?1:-1]:[-1,1])if(clear(o.x+off,o.y))objects.push(cabbageGuard(o.x+off,o.y))
  }
  if(branch===4&&objects.some(e=>e.type==='cabbage'&&e.hp>0&&hypot(e.x-o.x,e.y-o.y)<7))o.hp=min(o.maxHp,o.hp+3);
  if(branch===11){
+ textures['#']=raid.fragments[round%raid.fragments.length];raid.blink=.14;
  const center=chamber(11);o.x=center.x+(round%2?2:-2);o.y=center.y+(round%2?1:-1)
  }
  if(branch===7){
@@ -1363,6 +1397,8 @@ function drawTreeActor(o){
  }
  if(o.flash>0)ctx.filter='brightness(3)';
  if(o.type==='cabbage'){
+ if(o.stone)ctx.filter='grayscale(1) contrast(1.6)';
+ if(o.giant)ctx.scale(1.55,min(1.6,.18+clock*.45));
  ctx.drawImage(cabbage,-19,-89+sin(clock*10+o.x),38,89);
  ctx.filter='none';
  if(o.kind==='gunner'){
@@ -1371,6 +1407,7 @@ function drawTreeActor(o){
  }else if(o.kind==='runner')box(ctx,'#bc2223',-14,-60,28,4)
  }
  else{
+ if(branch===1)ctx.scale(1.72,1.72);
  const [img,x,y,W,H]=sprite(branch),width=94*W/H;
  if(o.second&&o.flash<=0)ctx.filter='saturate(1.7) brightness(1.25)';
  ctx.lineWidth=.85;rays(ctx,0,-53,43,32,clock*.15,spheres[branch][8]);
@@ -1382,7 +1419,7 @@ function drawTreeActor(o){
 
 // Paint a preview directly from the same wall and actors as the arena.
 function drawLineup(id){
- const g=$('lineup').getContext('2d'),wallArt=sacredWall(id);
+ const g=$('lineup').getContext('2d'),wallArt=realmWall(id);
  const tint=spheres[id][8];
  g.imageSmoothingEnabled=false;
  const sky=g.createLinearGradient(0,0,0,154);
@@ -1406,6 +1443,418 @@ function drawLineup(id){
  }
  const [img,x,y,W,H]=sprite(id),width=140*W/H;
  shadow(192,143,50);g.drawImage(img,x,y,W,H,192-width/2,4,width,140)
+}
+</script><script>'use strict';
+// Gifts are derived from the completed nodes, including pre-hike saves.
+const trips=[null,
+ {place:'Вершина над миром',entry:'Кетер',gift:'Венец',goal:'Колонка',task:'Подключи колонку',tip:'Подключи колонку. Рывок подбросит тебя над залпом Слеера и выпустит басовую волну.',line:'Слеер • Я уже наверху. А вы где?'},
+ {place:'Кислотный рейв',entry:'Хохму',gift:'Стоп-кадр',goal:'Пульт',task:'Включи стробоскоп',tip:'Перегородки двигаются в такт. После победы рывок на секунду оглушает стражей.',line:'Даня • Миш, а ты тоже видишь стены?'},
+ {place:'Кинотеатр «Повтор»',entry:'Бину',gift:'Дубль',goal:'Экран',task:'Войди в фильм',tip:'Пройди сквозь экран. В награду каждый третий выстрел по одной цели нанесёт двойной урон.',line:'Вика • Ты в кадре. Второго дубля не будет.'},
+ {place:'Сад милосердия',entry:'Хесед',gift:'Живая вода',goal:'Родник',task:'Доберись до воды',tip:'Пощади стражей, и они ослабят Вэла. После победы ты лечишься за каждого врага.',line:'Вэл • Столько народу дошло. Не стреляй.'},
+ {place:'Сцена Судного дня',entry:'Гвуру',gift:'Очередь СВД',goal:'Усилитель',task:'Вруби усилитель',tip:'СВД стреляет в такт. После победы оружие стреляет на треть быстрее.',line:'СВД • На четыре. Раз, два…'},
+ {place:'Солнечный дворец',entry:'Тиферет',gift:'Солнечный луч',goal:'Солнце',task:'Разбуди солнце',tip:'Во время затмения уходи за колонну. В награду каждое шестое попадание вызывает луч.',line:'Лина • Миша, тут уже был один ты.'},
+ {place:'Лес без выхода',entry:'Нецах',gift:'Таран',goal:'Костёр',task:'Добеги до костра',tip:'Воеслав уже идёт по следу. После победы рывок пробивает боссов и быстрее заряжается.',line:'Воеслав • Я слышу, как ты дышишь.'},
+ {place:'Готический собор',entry:'Ход',gift:'Свита готов',goal:'Колокол',task:'Ударь в колокол',tip:'Колокол разбудит статуи. После победы готы Андрея будут прикрывать тебя в бою.',line:'Андрей • Все, кто в чёрном, за мной!'},
+ {place:'Завод «Основание»',entry:'Йесод',gift:'Броня ТЕХа',goal:'Рубильник',task:'Отключи пресс',tip:'Прессы перекрывают проходы. В награду получишь 35 дополнительных очков здоровья.',line:'ТЕХ • Смотри, куда ставишь ноги!'},
+ {place:'Платформа «Малхут»',entry:'Малхут',gift:'Ударная волна',goal:'Билет',task:'Подбери билет',tip:'Подойди к Игорю вплотную для двойного урона. После победы рывок разгоняет врагов.',line:'Игорь • Миш, билет у тебя?'},
+ {place:'Главное меню',entry:'Даат',gift:'Телепорт',goal:'Выход',task:'Войди в «Выход»',tip:'Компас врёт. Доверься карте. В награду рывок перенесёт тебя на несколько метров вперёд.',line:'Ешка • Ты ведь помнишь, сколько раз умирал?'}
+];
+function setupHike(){
+ const p=player;
+ if(cleared.has(9))p.hp=p.maxHp=135;
+ Object.assign(raid,{shots:0,beam:0,wave:0,phase:0,shift:3.5,doors:[],allies:[],sun:0});
+ if(!secretKnown&&branch!==1){
+  raid.echo={type:'echo',...chamber(routeInfo.plan.cache)};
+  objects.push(raid.echo)
+ }
+ if(cleared.has(8))for(const side of [-1,1]){
+  const ally={type:'goth',x:p.x,y:p.y,side,cool:1.6};
+  raid.allies.push(ally);objects.push(ally)
+ }
+ if(branch===7){
+  raid.hunter={type:'hunter',...chamber(7),cool:1};
+  objects.push(raid.hunter)
+ }
+ if(branch===9||branch===2){
+  for(const id of routeInfo.plan.rooms){
+   const [x,y]=halls[id];
+   for(const side of [-1,1])raid.doors.push([x+side*2,y,side])
+  }
+ }
+ if(branch===8)for(const o of objects)if(o.kind==='guard')o.stone=true;
+ if(branch===6)objects.push({type:'double',...chamber(6)});
+ if(branch===11)raid.falseNorth=true;
+ if(branch===10)for(const o of objects)if(o.kind==='guard'){o.giant=true;o.width=1.36;o.hp=o.maxHp=5}
+ // Early routes arrive with a pistol or rifle. Longer ones can stack beam and burst.
+ const factor=raid.stage<=2&&branch!==11?1:raid.stage<=4?.72:1+min(.48,(raid.stage-5)*.11);
+ if(branch!==10)keeper.hp=keeper.maxHp=Math.round(keeper.hp*factor);
+ if(branch===1){keeper.width=1.7;keeper.hp=keeper.maxHp=200+max(0,raid.stage-5)*24}
+ if(branch===11)raid.fragments=[10,7,5,8,2].map(realmWall)
+}
+function discoverEcho(){
+ if(secretKnown)return;
+ secretKnown=true;saveTree();
+ if(raid.echo)raid.echo.type='spent';
+ say('Ешка • Я открыла тебе Даат. Ищи меня на Древе.');notice=3.5;
+ tone(1600,130,.7,.08,'triangle')
+}
+function strikeHike(o,damage){
+ if(!o.hp)return;
+ o.flash=.12;
+ if(o===keeper)damageKeeper(damage);
+ else if((o.hp-=damage)<=0)knockOut(o)
+}
+function hikeRush(){
+ const p=player;
+ if(cleared.has(7))charge*=.62;
+ if(cleared.has(11)){
+  for(let n=0;n<18;n++){
+   const x=p.x+dash.x*.12,y=p.y+dash.y*.12;
+   if(!clear(x,y))break;
+   p.x=x;p.y=y
+  }
+  raid.blink=.24
+ }
+ if(!cleared.has(10))return;
+ raid.wave=.36;
+ const range=branch===1?5:3.2;
+ for(const o of objects){
+  if(hypot(o.x-p.x,o.y-p.y)>range||!visible(o))continue;
+  if(o.type==='orb'||o.type==='bullet')o.type='spent';
+  if(o.type==='cabbage'){
+   o.distractedUntil=clock+(cleared.has(2)?1.2:.32);
+   strikeHike(o,2)
+  }else if(o===keeper&&o.hp>0)strikeHike(o,branch===1?10:2)
+ }
+ tone(105,29,.26,.18,'sine')
+}
+function hikeHit(target,damage){
+ if(!target||!target.hp)return damage;
+ raid.shots++;
+ if(cleared.has(3)&&raid.hits%3===0)damage*=2;
+ if(cleared.has(6)&&raid.shots%6===0){
+  raid.beam=.19;damage+=5;tone(880,110,.18,.09,'triangle')
+ }
+ return damage
+}
+// Only add a block on a vacant tile, always leaving the central aisle open.
+function shiftWalls(){
+ raid.phase=1-raid.phase;
+ for(const [x,y,side] of raid.doors){
+  const closed=(!player.key||branch===2)&&side===(raid.phase?1:-1)&&
+    ![player,keeper,...objects].some(o=>abs(o.x-x-.5)<.88&&abs(o.y-y-.5)<.88);
+  level[y]=level[y].slice(0,x)+(closed?'#':'.')+level[y].slice(x+1)
+ }
+ closedWalls=wallBounds();raid.cache=null;tone(130,52,.28,.05)
+}
+function guideFriends(dt){
+ const p=player;
+ for(const a of raid.allies){
+  const angle=p.a+a.side*1.14;
+  const x=p.x+cos(angle)*1.12,y=p.y+sin(angle)*1.12;
+  if(clear(x,y)&&visible({x,y})){a.x=x;a.y=y}
+  else {a.x=p.x;a.y=p.y}
+  a.cool-=dt;
+  if(a.cool>0)continue;
+  if(branch===4&&!p.key)continue;
+  const enemy=objects.find(o=>o.hp>0&&hypot(o.x-p.x,o.y-p.y)<6&&visible(o));
+  if(!enemy)continue;
+  a.cool=1.8;a.fired=clock;strikeHike(enemy,1)
+ }
+}
+function tickHike(dt){
+ const p=player,echo=raid.echo;
+ if(raid.allies.length)guideFriends(dt);
+ if(raid.doors.length&&(raid.shift-=dt)<=0){
+  shiftWalls();raid.shift=branch===2?1.55:3.5
+ }
+ if(!secretKnown&&echo&&visible(echo)){
+  const d=hypot(echo.x-p.x,echo.y-p.y);
+  if(d<1.6)discoverEcho();
+  else if(d<6&&notice<=0)say('Ешка • Подойди ближе…')
+ }
+ if(!secretKnown&&routeInfo.secret&&hypot(p.x-routeInfo.secret.x,p.y-routeInfo.secret.y)<3&&notice<=0)say('Ешка • Стреляй в трещину');
+ if(branch===7&&!p.key){
+  const o=raid.hunter,d=hypot(p.x-o.x,p.y-o.y);
+  if(!visible(o)&&clock>raid.shift){
+   raid.shift=clock+4;
+   for(const a of [p.a+PI,p.a+2,p.a-2,p.a]){
+    const x=p.x+cos(a)*3,y=p.y+sin(a)*3;
+    if(clear(x,y)&&visible({x,y})){o.x=x;o.y=y;break}
+   }
+  }else if(d>.7)move(o,(p.x-o.x)*dt*2.7/d,(p.y-o.y)*dt*2.7/d);
+  else if(!dash&&clock>o.cool){o.cool=clock+2;p.hp=max(0,p.hp-9);hurt=.25;say('Воеслав • Беги!')}
+ }
+ if(branch===6&&p.key&&visible(keeper)&&keeper.hp>0){
+  raid.sun+=dt;
+  if(raid.sun>=4){
+   raid.sun=0;
+   if(!dash){p.hp=max(0,p.hp-12);hurt=.26}
+  }
+ }else raid.sun=0;
+ if(branch===11&&raid.falseNorth&&clock>6)raid.falseNorth=false;
+ if(branch===1&&p.key){
+  // The speaker launches Misha on each dash. A low arc keeps the camera under the wall tops.
+  const t=min(1,(clock-raid.lastDash)/.86);
+  p.lift=.34*4*t*(1-t)
+ }
+ if(branch===1&&p.key&&keeper.second){
+  raid.storm-=dt;
+  if(raid.storm<=0){
+   raid.storm=2.8;
+   const a=Math.atan2(p.y-keeper.y,p.x-keeper.x);
+   const round=keeper.round++;
+   for(let i=0;i<16;i++){
+    const angle=a+i*PI/8;
+    objects.push({type:'orb',x:keeper.x,y:keeper.y,vx:cos(angle)*3.2,vy:sin(angle)*3.2,round})
+   }
+   tone(94,35,.29,.12,'sawtooth')
+  }
+ }
+ if(clock>=2.4&&!raid.spoke){
+  raid.spoke=true;say(branch===11?'Ешка • Твоих смертей в походе — '+deaths:trips[branch].line);notice=2.6
+ }
+ for(const key of ['beam','wave','blink'])if(raid[key]>0)raid[key]-=dt;
+ if(!p.hp)finish('lost')
+}
+function startTrial(){
+ const p=player;
+ if(branch===7)raid.hunter.type='spent';
+ if(branch===9){shiftWalls();raid.doors=[]}
+ if(branch===8)for(const o of objects)if(o.stone)o.stone=false;
+ if(branch===4){
+  const spared=objects.filter(o=>o.type==='cabbage'&&o.hp>0);
+  keeper.hp=max(keeper.maxHp*.45,keeper.hp-spared.length*4);
+  for(const o of spared)o.type='spent';
+  say('Вэл • Ты пощадил '+spared.length+'. Они за тебя.')
+ }
+ if(branch===3){
+  textures['#']=realmWall(8);
+  const frames=['apartment-wreck','gothic-brawl'].map(filmFrame);
+  for(const k of decor.keys())decor.set(k,frames[k%2]);
+  const c=chamber(3);
+  p.x=c.x;p.y=c.y+3;p.a=-PI/2;raid.blink=.55;
+  say('Вика • Мотор!');raid.cache=null
+ }
+ if(branch===5)keeper.cool=60/scores.rite[0]*3;
+ if(branch===1){
+  p.ammo+=96;
+  say('Колонка • Устройство подключено. Громкость 100%')
+ }
+}
+</script><script>'use strict';
+// A looping pixel panorama per realm. Paint the distant scenery once.
+const skies=[null,
+ ['#08082a','#6a4cc4','#ffc890','#332656'],['#130b41','#8a1fe8','#1dfedf','#391761'],
+ ['#1a1025','#a5253c','#ffba7d','#552136'],['#164258','#38bc9b','#ffe9ac','#206355'],
+ ['#10091c','#bb1337','#ff891d','#561b27'],['#1f4d94','#72c7f5','#fff5c3','#a87548'],
+ ['#041425','#105456','#abecae','#163e36'],['#0b0c2e','#5f326d','#fe7964','#352138'],
+ ['#17132f','#694394','#feb559','#35304f'],['#221944','#d55566','#ffc26b','#493450'],
+ ['#030922','#1345a4','#00bec3','#122550']];
+let horizon,skyId;
+function paintHorizon(id){
+ const c=canvas(1024,160),g=c.getContext('2d'),[night,dusk,dawn]=skies[id];
+ let seed=id*2701;
+ const rand=n=>floor(((seed=seed*16807%2147483647)/2147483647)*n);
+ const sky=g.createLinearGradient(0,0,0,151);
+ sky.addColorStop(0,night);sky.addColorStop(.59,dusk);sky.addColorStop(1,dawn);box(g,sky,0,0,1024,160);
+ for(let i=0;i<380;i++)box(g,i%4?'#ffffff72':'#fffad3',rand(1024),rand(108),i%4?1:2,1);
+ for(const x of [133,638]){
+  const y=65,r=id===6?47:id===1?38:29;
+  halo(x,y,r*2.35,dawn,g);
+  g.fillStyle=id===1?'#eac2ff':'#fff1c8';g.beginPath();g.arc(x,y,r,0,2*PI);g.fill();
+  if(id===1||id===2){
+   g.strokeStyle='#ffedb5';g.lineWidth=3;g.beginPath();g.ellipse(x,y+2,70,10,-.3,0,PI*2);g.stroke()
+  }
+  if(id===6)rays(g,x,y,76,48,0,'#fff6be')
+ }
+ for(let i=0;i<190;i++)box(g,i%2?'#ffffff21':'#ffce9933',rand(1024),50+rand(75),rand(85),rand(3)+1);
+ for(let n=0;n<3;n++){
+  const dark=[night+'73',night+'cc','#080d22'][n];
+  for(let x=0;x<1024;){
+   const w=17+rand(42),y=75+n*26+rand(39);
+   if([9,10,8,11].includes(id)){
+    box(g,dark,x,y,w,160-y);box(g,dark,x+3,y-3,w-7,4);
+    if(id===9){
+     box(g,dark,x+3,y-34,8,36);
+     for(let k=0;k<4;k++)box(g,'#e96e46',x+3,y-34+k*8,8,3);
+     for(let k=0;k<20;k++)box(g,'#aa8dac55',x+3+k+rand(8),y-40-k,7,5)
+    }else if(id===8){
+     for(let k=0;k<40;k++)box(g,dark,x+w/2-k*.25,y-40+k,k*.5+1,1);
+     box(g,dark,x+w/2,y-46,1,13);box(g,dark,x+w/2-3,y-43,7,1)
+    }else{
+     box(g,dark,x+6,y-11,1,11);box(g,dark,x+2,y-10,9,1)
+    }
+    for(let i=3;i<w-3;i+=6)for(let j=y+4;j<160;j+=7)if(rand(4)<1)box(g,rand(2)?'#ffcd72':'#ffebc1',x+i,j,3,3)
+   }else if(id===7||id===4){
+    const tall=rand(63),base=id===4?['#598950','#327449','#125542'][n]:dark;
+    box(g,base,x,y-tall,4,125);
+    if(id===7)for(let j=0;j<68;j+=2){
+     const a=floor(j*.27+rand(5));box(g,base,x-a,y-tall+j,2*a+4,3)
+    }else for(let j=0;j<14;j++){
+     g.fillStyle=base;g.beginPath();g.arc(x+rand(44)-22,y-tall+rand(26),13,0,2*PI);g.fill()
+    }
+   }else if(id===6){
+    for(let k=0;k<5;k++){
+     g.fillStyle=['#fffad7','#fff2c7','#ffdeb1'][n];g.beginPath();g.arc(x+rand(w),y+rand(32),12+rand(19),0,2*PI);g.fill()
+    }
+   }else if(id===1){
+    for(let k=0;k<w;k++){
+     const top=y-abs(w/2-abs(k-w/2))*1.2+rand(4);
+     box(g,dark,x+k,top,1,92);box(g,'#ebe1ff',x+k,top,1,1+rand(5))
+    }
+   }else{
+    const hue=id===5?'#ff6029':id===2?'#5fffee':'#fecd8e';
+    box(g,dark,x,y,8,160-y);box(g,hue,x+1,y+2,6,6);
+    g.strokeStyle=hue+'66';g.beginPath();g.moveTo(x+3,y);g.lineTo(x+rand(170)-85,0);g.stroke()
+   }
+   x+=id===7?10:w
+  }
+ }
+ return c
+}
+function treeSky(){
+ const realm=branch===3&&player.key?8:branch;
+ if(skyId!==realm){horizon=paintHorizon(realm);skyId=realm}
+ const offset=floor(((player.a*1024/PI)%1024+1024)%1024);
+ for(let x=-offset;x<w;x+=1024)ctx.drawImage(horizon,x,0);
+ const ground=ctx.createLinearGradient(0,160,0,h);
+ ground.addColorStop(0,skies[branch][0]);ground.addColorStop(1,skies[branch][3]);
+ box(ctx,ground,0,160,w,160)
+}
+function realmWall(id){
+ const c=canvas(128,128),g=c.getContext('2d'),[night,dusk,dawn,base]=skies[id];
+ const r=(...args)=>box(g,...args);
+ const ring=(x,y,radius,hue)=>{g.strokeStyle=hue;g.beginPath();g.arc(x,y,radius,0,2*PI);g.stroke()};
+ r(night,0,0,128,128);
+ if(id===10){
+  r('#77708b',0,0,127,123);
+  for(let i=0;i<550;i++)r('#130d3224',(i*43)%128,(i*i*37+i)%125,i%3+1,2);
+  for(const x of [0,64]){
+   r('#45435f',x,0,2,128);r('#afa3a1',x,2,64,3);
+   r('#aba2a5',x+7,17,50,59);r('#443753',x+8,18,48,57);
+   for(const a of [12,34]){
+    r(a===12?'#ffc169':'#312c53',x+a,21,19,49);
+    r('#352337',x+a,21,19,4);r('#191933',x+a,34,19,2)
+   }
+   r('#e2bd98',x+5,73,54,4);r('#483659',x+5,77,54,3);
+   r('#625576',x,86,64,37);r('#474361',x,89,64,2)
+  }
+  r('#322450',42,91,44,26);g.fillStyle='#ffebae';g.textAlign='center';g.font='bold 17px monospace';g.fillText('10',64,110)
+ }else if(id===9||id===5){
+  for(const x of [0,64]){
+   r('#44445b',x,0,62,128);r('#22203a',x+3,4,56,120);
+   if(id===5){
+    for(const y of [32,94])for(const a of [26,23,17,8,6])ring(x+31,y,a,a===6?'#fe6534':'#757083')
+   }else{
+    for(let j=12;j<118;j+=11){r('#171425',x+8,j,45,7);r('#85758e',x+8,j,45,2)}
+    for(let j=0;j<17;j++)r('#ffa946',x+4+j*3,84,2,4)
+   }
+  }
+  for(const y of [0,119])for(let x=0;x<128;x+=16)for(let i=0;i<9;i++)r(id===5?'#f23526':dawn,x+i,y+i,7,1)
+ }else if(id===7||id===4){
+  g.drawImage(pictures['fortress-forest'],0,0,128,128);r(id===7?'#002d30a8':'#3e943663',0,0,128,128);
+  for(let x=0;x<128;x+=29){
+   r('#130f23',x,0,9,128);r('#484142',x+1,0,3,128);
+   for(let j=0;j<42;j++)r(j%3?'#143b35':'#408057',x-11+(j*17)%30,(j*7)%41,8,6)
+  }
+  for(let i=0;i<140;i++)r(id===4&&i%7===0?'#ffc6d1':i%3?'#164036':'#588747',i*19%128,101+i*17%27,7,6)
+ }else if(id===3||id===11){
+  for(let i=0;i<128;i+=8)r(i%16?base:night,i,0,8,128);
+  r('#0c0b21',4,15,120,92);r(dawn,6,16,116,88);
+  if(id===3)g.drawImage(pictures['sober-movie-night-afterparty'],8,19,112,82);
+  else{
+   g.drawImage(art,8,19,112,82);r('#03082ba8',8,19,112,82);
+   g.textAlign='center';g.font='900 13px Arial';g.fillStyle='#fff';g.fillText('КАПУСТАЙН 3Д',64,40,107);
+   for(const [i,t] of ['▶ ЭПИЗОД 1','ЭПИЗОД 2','ВЫХОД'].entries()){
+    r(i===2?'#bcff51':'#24265e',29,46+i*17,70,14);g.fillStyle=i===2?'#131a24':'white';g.font='bold 9px Arial';g.fillText(t,64,56+i*17)
+   }
+  }
+ }else if(id===2){
+  for(let i=0;i<16;i++){
+   g.strokeStyle=[dawn,'#ff4cdf','#8134ff'][i%3];g.lineWidth=2;
+   g.strokeRect(i*4,i*4,127-i*8,127-i*8)
+  }
+ }else{
+  g.drawImage(sacredWall(id),0,0);
+  if(id===6){r('#e4b362b3',0,0,128,128);rays(g,64,62,43,32,0,'#fff5b0')}
+  if(id===8){
+   for(const x of [35,64,93]){
+    for(let i=-11;i<12;i++){
+     const y=34+abs(i)*1.6;r(i%4===0?'#321938':i%3?dusk:'#e65c61',x+i,y,1,92-y)
+    }
+    for(let y=52;y<92;y+=12)r('#1a1328',x-12,y,24,2)
+   }
+  }
+  if(id===1){ring(64,62,32,dawn);ring(64,62,38,dawn);rays(g,64,62,46,16,0,dawn)}
+ }
+ r('#070a1d',0,125,128,3);r(dawn,0,124,128,1);
+ return c
+}
+function drawHiker(o){
+ if(o.type==='double'){ctx.globalAlpha=.72;ctx.drawImage(heroSheet,1152,512,384,512,-32,-86,64,86);return}
+ const [img,x,y,W,H]=sprite(o.type==='goth'?8:o.type==='hunter'?7:11);
+ if(o.type==='echo'){ctx.globalAlpha=.6+.24*sin(clock*4);rays(ctx,0,-52,51,19,clock,'#a1fdfb')}
+ if(o.type==='goth'){ctx.globalAlpha=.65;box(ctx,'#7bfff4',-13,-85,26,3);if(clock-o.fired<.16)box(ctx,'#fff298',13,-53,8,9)}
+ ctx.drawImage(img,x,y,W,H,-32,-82+sin(clock*3)*3,64,82)
+}
+function filmFrame(name){
+ const c=canvas(128,128),g=c.getContext('2d');
+ box(g,'#0c0b21',0,0,128,128);
+ g.drawImage(pictures[name],0,15,128,98);
+ for(let i=0;i<128;i+=12)for(const y of [4,117])box(g,'#ffe49e',i,y,8,6);
+ return c
+}
+function drawRelic(){
+ const id=branch;
+ ctx.translate(0,-39+sin(clock*4)*4);
+ rays(ctx,0,0,39,20,clock,'#fff48d');
+ box(ctx,'#fff0bb',-28,-17,56,34);box(ctx,'#1b1031',-26,-15,52,30);
+ if(id===3){
+  box(ctx,'#ffecba',-47,-49,94,83);
+  ctx.drawImage(pictures['gothic-brawl'],-45,-47,90,79)
+ }
+ if(id===11){
+  box(ctx,'#111025',-44,-48,88,84);
+  for(const [i,t] of ['▶ ЭПИЗОД 1','ЭПИЗОД 2','ВЫХОД'].entries()){
+   box(ctx,i===2?'#bcff51':'#24265e',-39,-42+i*24,78,21);
+   ctx.fillStyle=i===2?'#131a24':'white';ctx.textAlign='center';ctx.font='bold 11px Arial';ctx.fillText(t,0,-28+i*24)
+  }
+  return
+ }
+ if(id===1)ctx.drawImage(propSheet,0,700,630,480,-25,-14,50,28);
+ if(id===10){box(ctx,'#e09138',-26,-15,52,30);for(let n=0;n<10;n++)box(ctx,'#180d2c',-24+n*5,9,3,4)}
+ ctx.fillStyle=id===10?'#15142b':'#fff';ctx.font='bold 11px Arial';ctx.textAlign='center';
+ if(id!==3&&id!==1)ctx.fillText(trips[id].goal.toUpperCase(),0,4,48)
+}
+function drawBoomBox(){
+ ctx.save();ctx.translate(w/2,h+6+sin(step)*3+kick*70);
+ ctx.drawImage(propSheet,0,700,630,480,-75,-99,150,108);
+ for(let j=0;j<12;j++)box(ctx,j%3?'#77f9fb':'#ffcb71',-30+j*5,-17,3,-4-abs(sin(clock*6+j))*9);
+ ctx.restore()
+}
+function hikeEffects(){
+ if(raid.beam>0){
+  ctx.fillStyle='#fff9abac';ctx.beginPath();ctx.moveTo(w/2-15,h-50);ctx.lineTo(w/2,h/2);ctx.lineTo(w/2+15,h-50);ctx.fill()
+ }
+ if(raid.wave>0){
+  ctx.strokeStyle='#ffe897';ctx.lineWidth=2;ctx.beginPath();ctx.arc(w/2,h/2,20+(.36-raid.wave)*w,0,2*PI);ctx.stroke()
+ }
+ if(raid.blink>0)box(ctx,'rgba(169,227,255,'+raid.blink+')',0,0,w,h);
+ if(raid.sun>3)box(ctx,'rgba(255,182,34,'+(raid.sun-3)*.42+')',0,0,w,h);
+ if(branch===11||branch===2){
+  for(let i=0;i<7;i++)box(ctx,i%2?'#f765f548':'#78fbff66',(i*231+floor(clock*80))%w,(i*157+floor(clock*7))%h,64,1)
+ }
+ if(branch===1&&player.key&&keeper.second){
+  for(let i=0;i<32;i++){
+   const a=i*PI/16,r=78+((clock*128+i*73)%220);
+   box(ctx,i%2?'#fff0c3':'#d482fc',w/2+r*cos(a),h/2+r*sin(a),3,3)
+  }
+ }
+ if(branch===5&&player.key){
+  const pulse=max(0,1-(keeper.cool%(60/scores.rite[0]))*4);
+  for(const x of [0,w-6])box(ctx,'rgba(255,51,24,'+pulse+')',x,0,6,h)
+ }
 }
 </script><script>'use strict';
 // A–D, E–H, I–L are the three rows of halls. Each route joins orthogonal neighbours.
@@ -1554,7 +2003,7 @@ function secretShot(){
  if(hiddenOpen)return false;
  const {x,y,z}=cast(player.x,player.y,cos(player.a),sin(player.a));
  if(tile(x,y)!=='?'||z>5)return false;
- hiddenOpen=true;openTile(x,y);if(branch)raid.cache=null;say('Тайник открыт');shot=.25;return true
+ hiddenOpen=true;openTile(x,y);if(branch)raid.cache=null;say('Тайник открыт');if(branch)discoverEcho();shot=.25;return true
 }
 function nextFloor(secret=false){
  const p=player;
@@ -4840,7 +5289,7 @@ function enterFloor(){
  routeInfo=layout;hiddenOpen=false;decor.clear();
  level=layout.rows;closedWalls=wallBounds();
  if(!branch)layout.materials=dressFortress(player.stage);
- else textures['#']=sacredWall(branch);
+ else textures['#']=realmWall(branch);
  textures['?']=specialTile('?');
  if(!branch&&player.stage===1)textures.S=specialTile('S');
  for(const item of layout.tiles||[])decor.set(item.y*level[0].length+item.x,item.hall?hallWall(item.hall):frameArt(item));
@@ -4854,7 +5303,7 @@ function enterFloor(){
  }));
  objects.push(...(layout.props||[]));
  if(branch){
- dictator=null;populateTree();say(layout.title+' • '+spheres[branch][2]);return
+ dictator=null;populateTree();say(trips[branch].place+' • '+trips[branch].task);return
  }
  for(const [x,y,role] of layout.spawns)objects.push(makeEnemy(x+.5,y+.5,role));
  if(player.stage===8)objects.push(makeEnemy(layout.key[0]+.5,layout.key[1]+.5,6));
@@ -4956,11 +5405,11 @@ function rush(){
  if(city?.grinch)player.webUntil=0;
  dash={...(direction()||{x:cos(player.a),y:sin(player.a)}),left:dashTime};
  if(branch)raid.lastDash=clock;
- charge=dashCooldown*(city?.strong?.65:1);tone(480,55,.21,.08,'sawtooth')
+ charge=dashCooldown*(city?.strong?.65:1);if(branch)hikeRush();tone(480,55,.21,.08,'sawtooth')
 }
 function fire(target){
  const p=player,id=activeWeapon(),weapon=weapons[id];
- shot=weapon.delay;kick=.11;
+ shot=weapon.delay*(branch&&id&&cleared.has(5)?.75:1);kick=.11;
  target??=aimTarget(weapon.range);
  if(!target&&city?.grinch)target=objects.find(o=>o.sabotage&&hypot(o.x-p.x,o.y-p.y)<.65&&visible(o));
  if(id){
@@ -4968,7 +5417,7 @@ function fire(target){
  tone(weapon.pitch,24,weapon.delay,.18,'sawtooth');
  if(!p.ammo)say('Патроны кончились • Нож')
  }else tone(weapon.pitch,38,.13,.09,'triangle');
- const damage=((branch?raidShot(target,weapon.damage):weapon.damage)+(city?.strong?1:0))*(p.power>0?2:1);
+ const damage=((branch?hikeHit(target,raidShot(target,weapon.damage)):weapon.damage)+(city?.strong?1:0))*(p.power>0?2:1);
  if(target){hit=.09;target.flash=.085;if(target===keeper)damageKeeper(damage);else if((target.hp-=damage)<=0)knockOut(target)}
 }
 function attackKozhin(o,dt,dx,dy,d){
@@ -5002,6 +5451,7 @@ function update(dt){
  clock+=dt;p.power=max(0,p.power-dt);shot-=dt;hurt-=dt;notice-=dt;
  charge=max(0,charge-dt);kick=max(0,kick-dt);hit-=dt;
  p.a+=(k('ArrowRight')-k('ArrowLeft'))*3.35*dt;
+ if(branch){tickHike(dt);if(mode!=='playing'||keeper.hp<=0)return}
  const dir=dash||direction();
  boost+=((dash?1:0)-boost)*(1-Math.exp(-dt*17));
  if(dir){
@@ -5015,7 +5465,7 @@ function update(dt){
  if(dash)for(const o of objects){
  if(o.hp>0&&(o!==keeper||p.key)&&hypot(o.x-p.x,o.y-p.y)<.62&&visible(o)&&o.lastRush!==dash){
  o.lastRush=dash;o.flash=.1;
- if(o===keeper)damageKeeper(2);else if(!o.boss||(o.hp-=(city?.strong?4:2))<=0)knockOut(o)
+ if(o===keeper)damageKeeper(cleared.has(7)?9:2);else if(!o.boss||(o.hp-=(city?.strong?4:2))<=0)knockOut(o)
  }
  }
  }
@@ -5045,7 +5495,7 @@ function update(dt){
  if(solid(o.x,o.y))o.type='spent';
  else if(hypot(p.x-o.x,p.y-o.y)<.31){
  o.type='spent';
- if(!dash&&keeper.lastHit!==o.round){
+ if(!dash&&!(p.lift>.18)&&keeper.lastHit!==o.round){
  keeper.lastHit=o.round;p.hp=max(0,p.hp-(branch===9?22:14));hurt=.24;
  if(!p.hp)return finish('lost')
  }
@@ -5097,7 +5547,7 @@ function update(dt){
  }
  if(o.hp>0){
  o.cool-=dt;o.flash-=dt;
- if(o.distractedUntil>clock)continue;
+ if(o.stone||o.distractedUntil>clock)continue;
  if(o.type==='host'){holidayAttack(o,dt,dx,dy,d);continue}
  if(o.type==='svdBoss'){svdBossTurn(o,dt,dx,dy,d);continue}
  if(o.type==='vladislav'){vladislavTurn(o,dt,dx,dy,d);continue}
@@ -5182,22 +5632,11 @@ function update(dt){
 function box(g,color,...r){g.fillStyle=color;g.fillRect(...r)}
 const spritePool=[],visibleSprites=[];
 const farFirst=(a,b)=>b.z-a.z;
-let corridorBackground;
-function drawTreeSurface(focal,px,py,c,s){
+function drawTreeSurface(focal,px,py,c,s,lift){
  const mid=h/2;
- if(corridorBackground?.height!==h){
-  corridorBackground=canvas(1,h);
-  const g=corridorBackground.getContext('2d');
-  for(let y=0;y<mid;y++){
-   const v=floor(y*.26);
-   box(g,'rgb('+[16+v,21+v,38+v]+')',0,mid-y-1,1,1);
-   box(g,'rgb('+[39+v,43+v,55+v]+')',0,mid+y,1,1)
-  }
- }
- ctx.drawImage(corridorBackground,0,0,w,h);
  treeSky();
  // Project floor joints before the walls so nearby tiles convey running speed.
- const near=focal/(2*mid);
+ const near=focal*(.5+lift)/mid;
  ctx.beginPath();
  function joint(x,y,dx,dy){
  const z=(x-px)*c+(y-py)*s, side=(y-py)*c-(x-px)*s;
@@ -5206,16 +5645,17 @@ function drawTreeSurface(focal,px,py,c,s){
  for(const end of [0,1]){
  const t=z+end*dz<near?(near-z)/dz:end;
  const scale=focal/(z+t*dz);
- const X=w/2+(side+t*ds)*scale,Y=mid+scale*.5;
+ const X=w/2+(side+t*ds)*scale,Y=mid+scale*(.5+lift);
  if(end)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)
  }
  }
  for(let i=0;i<level.length;i++)joint(0,i,level[0].length,0);
  for(let i=0;i<level[0].length;i++)joint(i,0,0,level.length);
- ctx.strokeStyle='#11162766';ctx.stroke()
+ ctx.strokeStyle=branch===2?'#4dfff4aa':branch===1?'#e4abff66':'#110e2a72';ctx.stroke()
  }
 function world(){
  const focal=F*(1-.14*boost);
+ const lift=branch===1&&player?.lift||0;
  const p=player,intro=mode==='intro',px=intro?5.5-F/296:p.x,py=intro?4.5-w*.235/296:p.y,a=p.a,c=cos(a),s=sin(a),mid=h/2;
  if(city?.grinch&&(mode==='win'||city.blackout&&mode==='lost')){
   if(!scene.classList.contains('still')){
@@ -5229,14 +5669,14 @@ function world(){
  }
  if(city)cityWorld(focal,px,py,c,s);
  else{
- if(branch)drawTreeSurface(focal,px,py,c,s);
+ if(branch)drawTreeSurface(focal,px,py,c,s,lift);
  else fortressPlanes(routeInfo.materials,focal,px,py,c,s);
- const haze=dictator ? .045 : .085;
+ const haze=branch?.053:dictator ? .045 : .085;
  for(let i=0;i<w;i++){
  const u=(i-w/2)/focal,dx=c-u*s,dy=s+u*c;
  const {x,y,z,side}=cast(px,py,dx,dy,null,columnHit);
  depth[i]=z;
- const size=Math.ceil(focal/z),top=floor(mid-size/2),coord=side?px+dx*z:py+dy*z;
+ const size=Math.ceil(focal/z),top=floor(mid-size*(.5-lift)),coord=side?px+dx*z:py+dy*z;
  const tex=decor.get(y*level[0].length+x)||textures[tile(x,y)];
  let slice=floor((coord-floor(coord))*tex.width);
  if(side?dy>0:dx<0)slice=tex.width-1-slice;
@@ -5246,7 +5686,7 @@ function world(){
  }
  visibleSprites.length=0;
  for(const o of objects){
- if(o.type==='taken'||(city&&o.type==='leaves'&&clock-o.fell>2)||(branch&&o.type==='power'&&solid(o.x,o.y)))continue;
+ if(o.type==='spent'||o.type==='taken'||(city&&o.type==='leaves'&&clock-o.fell>2)||(branch&&o.type==='power'&&solid(o.x,o.y)))continue;
  const dx=o.x-px,dy=o.y-py,z=dx*c+dy*s;
  if(z<=.11)continue;
  const x=w/2+(dy*c-dx*s)*focal/z;
@@ -5261,12 +5701,13 @@ function world(){
  visibleSprites.sort(farFirst);
  for(const {o,x,z,q,i,j} of visibleSprites){
  ctx.save();ctx.beginPath();ctx.rect(i,0,j-i,h);ctx.clip();
- ctx.translate(Math.round(x),Math.round(mid+q*.47));ctx.scale(q/100,q/100);
+ ctx.translate(Math.round(x),Math.round(mid+q*(.47+lift)));ctx.scale(q/100,q/100);
  const rect=(...args)=>box(ctx,...args);
  if(o.type!=='lamp'&&!(city?.grinch&&(o.type==='bullet'||o.type==='burst'||o.ceiling))){ctx.fillStyle=city?.grinch?'#170c345e':'#02041480';ctx.beginPath();ctx.ellipse(0,0,o.type==='street'?min(60,o.width*32):o.type==='ball'?9:20,o.type==='street'?6:o.type==='ball'?2:4,0,0,PI*2);ctx.fill()}
  if(city?.grinch){winterObject(o,z);ctx.restore();continue}
  switch(o.type){
  case 'bottle':case 'cityMob':case 'svdBoss':case 'vladislav':case 'kolos':case 'king':case 'street':drawCityObject(o);break;
+ case 'echo':case 'goth':case 'hunter':case 'double':drawHiker(o);break;
  case 'orb':case 'keeper':case 'cabbage':
  drawTreeActor(o);
  if(o.distractedUntil>clock){
@@ -5290,6 +5731,7 @@ function world(){
  case 'a':
  rect('#495329',-14,-15,28,15);rect('#909a62',-15,-16,30,4);for(let n=-7;n<=7;n+=7)rect('#ffe081',n-2,-10,4,8);break;
  case 'K':
+ if(branch){drawRelic();break}
  ctx.translate(0,sin(clock*4)*3);
  rect('#ffb400',-19,-29,16,16);rect('#62421b',-15,-25,8,8);rect('#ffe35b',-5,-24,24,6);rect('#ffc11e',14,-19,5,7);rect('#ffc11e',6,-19,4,5);break;
  case 'leaves':{
@@ -5307,7 +5749,8 @@ function world(){
  if(city?.encore){cityConfetti();return}
  if(city?.grinch){winterSnow();if(p.webUntil>clock)drawWebSnare()}
  if(city?.drunk&&!city.blackout)drunkOverlay();
- if(city?.grinch)winterWeapon();else drawWeapon();
+ if(branch)hikeEffects();
+ if(city?.grinch)winterWeapon();else if(branch===1&&p.key)drawBoomBox();else drawWeapon();
  if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
  box(ctx,branch||city?.strong?'#ffe89a':'#c2ff48',floor(w/2)+x*n-1,mid+y*n-1,2,2);
  box(ctx,'#070d1d',floor(w/2)-39,h-12,78,6);
@@ -5334,7 +5777,7 @@ function map(){
 function panel(){
  // Keep animated reactions and the low-health warning live even if the stats are unchanged.
  const state=[player.stage,player.hp,player.maxHp,player.weapon,player.ammo,player.key,player.power>0,
-  branch,city?.grinch,city?.gifts,city?.bottles,city?.drunk,city?.strong,dictator?.angry,
+  branch,secretKnown,city?.grinch,city?.gifts,city?.bottles,city?.drunk,city?.strong,dictator?.angry,
   mood.look,mood.blink>0,mood.react].join('|');
  if(state===lastPanel&&!city?.drunk&&!mood.reactTime&&player.hp>player.maxHp*.2)return;
  lastPanel=state;
@@ -5346,7 +5789,7 @@ function panel(){
  g.fillStyle=color;g.font='900 '+size+'px Arial';g.textAlign='center';g.fillText(text,x,y)
  }
  let x=0;
- for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
+ for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/'+(secretKnown?11:10):p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,branch===1&&p.key?'КОЛОНКА':weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?'СТАТУС':dictator?'ФАЗА':branch?'СИЛЫ':'КЛЮЧ',branch?String(cleared.size):city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
  const width=Math.round(portion*W),cx=x+width/2;
  box(g,'#767f93',x+1,1,width-2,96);box(g,'#333b4e',x+4,5,width-8,90);box(g,'#252b39',x+7,8,width-14,84);
  for(const xx of [x+11,x+width-16])for(const yy of [12,83])box(g,'#687081',xx,yy,5,5);
@@ -5366,6 +5809,7 @@ function finish(state){
  $('story').textContent={paused:'Миша переводит дух.',win:'Кожин повержен. Дискотека начинается!',lost:'Охрана окружила Мишу. Ещё попытка?'}[state];
  $('retryTree').hidden=!branch||state==='paused';
  if(branch){
+ if(state==='lost'){deaths++;saveTree()}
  $('episode').textContent='Эпизод 2 • '+spheres[branch][0];
  $('story').textContent=state==='paused'?'Хранитель • '+spheres[branch][2]:'Попробуй ещё раз. Пройденные сферы сохранены.'
  }
@@ -5410,11 +5854,6 @@ window.onkeydown=e=>{
  if(e.code==='Escape'){e.preventDefault();leaveTree()}
  return
  }
- if(mode==='crossing'){
- e.preventDefault();
- if(e.code==='Escape'||e.code==='KeyP')pauseOnEntry=true;
- return
- }
  if(mode==='study'){
  if(e.code==='Escape'||(e.code==='KeyB'&&e.target.tagName!=='TEXTAREA')){e.preventDefault();if(!e.repeat)closeBook()}
  return
@@ -5441,7 +5880,7 @@ window.onkeydown=e=>{
  keys.add(e.code)
 };
 window.onkeyup=e=>keys.delete(e.code);
-window.onblur=()=>{if(mode==='playing')finish('paused');if(mode==='crossing')pauseOnEntry=true};
+window.onblur=()=>{if(mode==='playing')finish('paused');};
 document.onpointerlockchange=()=>{if(!document.pointerLockElement&&mode==='playing')finish('paused')};
 document.onmousemove=e=>{if(document.pointerLockElement&&mode==='playing')player.a+=e.movementX*.0035};
 let drag;
@@ -5468,7 +5907,6 @@ function frame(t){
  setHidden('invite',!canInvite());
  if(mode==='playing'||mode==='lost'||mode==='win')updatePortrait(dt);
  soundtrack();
- if(mode==='crossing'){advanceCrossing(dt);requestAnimationFrame(frame);return}
  if(mode==='tree'||mode==='study'||mode==='ending'){requestAnimationFrame(frame);return}
  if(mode==='movie'){renderClip(dt);requestAnimationFrame(frame);return}
  const cityBoss=city&&!city.encore&&mode==='playing'&&!showMap?cityActiveBoss():null;
@@ -5481,7 +5919,7 @@ function frame(t){
  cityBoss.type==='svdBoss'?(cityBoss.burst||cityBoss.cool<.42?'Пулемётная очередь!':cityBoss.second?'BLACK METAL НА ПОЛНУЮ!':'Козлобар • Black Metal'):
  (cityBoss.cool<.55?'Уклоняйся!':cityBoss.second?'Свита Короля':'Клуб «Relax»'))
  }else if(showKeeper){
- bossBar(spheres[branch][2],keeper.hp,keeper.maxHp,keeper.cool<.45?'Уклоняйся!':keeper.second?'Фаза II · '+teaching[branch].shadow[1]:spheres[branch][7])
+ bossBar(spheres[branch][2],keeper.hp,keeper.maxHp,raid.sun>3?'Затмение! За колонну!':keeper.pulse>0?'Уходи с места!':keeper.cool<.45?'Уклоняйся!':keeper.second?'Фаза II · '+teaching[branch].shadow[1]:spheres[branch][7])
  }else if(dictator){
  bossBar('Кожин',dictator.hp,dictator.maxHp,dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор')
  }
@@ -5609,7 +6047,7 @@ function aimTarget(range,auto=false){
  let target=null,best=range,near=null,error=.065;
  const c=cos(player.a),s=sin(player.a);
  for(const o of objects){
- if(!(o.hp>0)||(o===keeper&&!player.key)||(auto&&o.sabotage))continue;
+ if(!(o.hp>0)||(auto&&branch===4&&!player.key)||(o===keeper&&!player.key)||(auto&&o.sabotage))continue;
  const dx=o.x-player.x,dy=o.y-player.y,z=dx*c+dy*s;
  if(z<=0||z>=best)continue;
  const large=o.type==='host'||o===dictator||o===keeper||o.type==='king'||o.type==='kolos'||o.type==='vladislav'||o.type==='svdBoss';
@@ -5639,10 +6077,10 @@ function fireInput(){
 
 function phonePanel(g,W,p){
  const id=activeWeapon(),cells=[
- [city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],
+ [city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/'+(secretKnown?11:10):p.stage===10?'★ 10':p.stage+'/9'],
  ['ЗДОРОВЬЕ',p.hp+'%'],null,
- [weapons[id].name.toUpperCase(),id?p.ammo:'∞'],
- [city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
+ [branch===1&&p.key?'КОЛОНКА':weapons[id].name.toUpperCase(),id?p.ammo:'∞'],
+ [city?'СТАТУС':dictator?'ФАЗА':branch?'СИЛЫ':'КЛЮЧ',branch?String(cleared.size):city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']
  ];
  box(g,'#161e2d',0,0,W,100);
  const portions=[.21,.22,.14,.21,.22];
@@ -5700,7 +6138,7 @@ assaultSong.loop=true;
 let assaultSongFailed=false;
 function syncAssaultSong(enabled){
  const loading=pendingEpisode?.number===1;
- const inFortress=!city&&!branch&&(mode==='playing'||mode==='movie'&&film?.id!=='win');
+ const inFortress=!city&&!branch&&(mode==='playing'||mode==='movie'&&!['departure','summit','win'].includes(film?.id));
  if(!enabled||assaultSongFailed||(!loading&&!inFortress)){
   if(!assaultSong.paused)assaultSong.pause();
   return false
@@ -5748,7 +6186,7 @@ function soundtrack(){
  const recorded=syncWinterSong(enabled)||assault;
  if(!audio)return;
  const name=!enabled||recorded?'':mode==='movie'?(
-  film.id==='summit'?(film.time<9.5?'summit':'disco'):
+  film.id==='departure'?'ascent':film.id==='summit'?(film.time<5?'summit':film.time<16.4?'':'disco'):
   film.id==='newYear'?(film.time<midnight-3?'home':film.time<midnight?'':'disco'):
   film.id==='archiveInvite'?(film.time<6.2?'home':'disco'):
   film.id==='relax'?(film.time<2.6?'skit':'disco'):
@@ -5879,14 +6317,23 @@ const clips={
  [2.4,'Телефон • 147 пропущенных','Игорь отправил вам видео «Миша и куранты».'],
  [5.1,'Миша Дискотека','Я же Новый год отменял. Почему третье января?!']
  ]],
- summit:['Эпизод II • На вершине',17.6,[
- [0,'Слеер • голосовое','Ребят, я сегодня дома. Поход отменяется.'],
- [2.7,'Миша Дискотека','Слеер, я уже на вершине!'],
- [5,'ТЕХ • по рации','Миш, мы внизу. Дай какой-нибудь знак.'],
- [7.4,'Миша Дискотека','Сейчас. Только басы убавлю.'],
- [9.5,'Колонка','Громкость максимальная.'],
- [11.8,'Игорь','А кто в итоге организовал поход?'],
- [14.5,'Все хором','Слеер, конечно!']
+ departure:['Платформа • 06:40',13,[
+ [0,'Миша Дискотека','Слеер, ты где? Все у электрички!'],
+ [2.7,'Слеер • голосовое','Я уже наверху.'],
+ [4.6,'Миша','Наверху чего?'],
+ [6.1,'Слеер','Древа. Сейчас скину точку.'],
+ [8.6,'Навигатор','Маршрут построен. Пересадка в Малхут.'],
+ [11,'Миша','А обратно она ходит?']
+ ]],
+ summit:['Эпизод II • На вершине',19,[
+ [0,'Миша Дискотека','Слеер! Наконец-то!'],
+ [2.5,'Компьютер','Пользователь Слеер сейчас дома.'],
+ [5,'Слеер','О, Миш, здорово. Чаю?'],
+ [7.2,'Миша Дискотека','Я ПРОШЁЛ СКВОЗЬ ВСЁ ДРЕВО!'],
+ [9.6,'Слеер','А зачем?'],
+ [11.2,'Миша Дискотека','ТЫ ЖЕ ПОХОД ОРГАНИЗОВАЛ!'],
+ [13.5,'Слеер','Ну да. Я сам не пошёл.'],
+ [16.4,'Общий чат • 20 км спустя','Игорь добавил фотографию. Организатор — Слеер.']
  ]],
  2:['Трезвый кинозал',6,[[0,'СВД','Перед сеансом выключите звук.'],[2.7,'Миша','Кожин уже выключил. Я за этим и пришёл.']]],
  7:['Сбор у электрички',6.5,[[0,'Слеер • сообщение','Я уже на месте. Ищите меня у входа.'],[3.1,'Миша','Ботинки нашёл. Ты в какой электричке?']]],
@@ -5955,7 +6402,8 @@ function endClip(){
  const ending=film.id;
  film=null;$('cinema').hidden=true;keys.clear();
  $('cinema').classList.remove('newYear','dancing');
- if(ending==='blackout')finish('lost');
+ if(ending==='departure')startSphere();
+ else if(ending==='blackout')finish('lost');
  else if(ending==='summit')finishAscent();
  else if(['win','relax','archiveInvite','newYear'].includes(ending))finish('win');
  else{mode='playing';if(!document.hasFocus())finish('paused')}
@@ -6285,6 +6733,7 @@ function renderClip(dt){
  if(f.id==='archiveInvite')return invitationScene(t);
  if(f.id==='newYear')return midnightScene(t);
  if(f.id==='blackout')return blackoutScene(t);
+ if(f.id==='departure')return departureScene(t);
  if(f.id==='summit')return summitScene(t);
  if(f.id==='relax')return relaxScene(t);
  if(f.id==='svdWin')return svdWinScene(t);
@@ -6327,7 +6776,7 @@ function playEnding(){
 function finishAscent(){
  mode='ending';keys.clear();
  const secs=floor(totals.seconds),duration=floor(secs/60)+' мин '+String(secs%60).padStart(2,'0')+' с';
- $('endStats').textContent='Залы  11 / 11'+(totals.partial?'':'   •   Врагов убито  '+totals.kills+'   •   Время  '+duration);
+ $('endStats').textContent='Сферы  '+cleared.size+' / '+(secretKnown?11:10)+(cleared.has(11)?'   •   Тайна Ешки раскрыта':'')+(totals.partial?'':'   •   Врагов убито  '+totals.kills+'   •   Время  '+duration);
  $('treeEnd').style.setProperty('--hike','url('+pictures['sleero-hike'].src+')');
  $('treeEnd').hidden=false;
  $('endMenu').focus({preventScroll:true})
@@ -6394,33 +6843,70 @@ function campFire(t,g=screen){
  }
  for(let i=0;i<3;i++)box(g,'#522b28',212+i*12,201+i*3,34,4)
 }
+function departureScene(t){
+ const g=screen;
+ mountainNight(t,false);
+ const trainX=min(0,t*129-267);
+ g.save();g.translate(trainX,0);
+ for(let x=-30;x<800;x+=154){
+  box(g,'#222e42',x,66,152,112);box(g,'#256260',x,74,152,83);
+  box(g,'#ecddab',x,81,152,5);box(g,'#e6904b',x,139,152,6);
+  for(const a of [5,40,75,111]){
+   box(g,'#12182c',x+a,91,31,a===111?69:34);box(g,'#faca80',x+a+3,94,25,26);
+   box(g,'#a37266',x+a+3,99,25,3);box(g,'#2c2134',x+a+14,93,2,27)
+  }
+ }
+ g.restore();
+ box(g,'#393649',0,175,480,95);box(g,'#ffc964',0,181,480,4);
+ for(const x of [70,400])box(g,'#151931',x,0,6,186);
+ box(g,'#0b142d',136,34,208,34);filmText(t<8.6?'06:40   •   НА ПОХОД':'  ✧   МАЛХУТ   ✧',240,57,16,'#ffc768');
+ for(const [i,n] of [5,4,0,7,6].entries())actor(n,54+i*90,209,i===3?121:95,sin(t*4+i)*.04);
+ if(t>5.9){
+  const u=min(1,(t-5.9)*3);
+  g.save();g.translate(240,260-u*140);g.rotate(-.08);box(g,'#080b19',-44,-72,88,157);
+  box(g,'#243055',-40,-68,80,147);filmText('Слеер',0,-51,12);
+  g.drawImage(atlas,-34,-43,68,102);filmText('Геопозиция',0,72,10);g.restore()
+ }
+ if(t>=8.6){
+  const a=min(1,(t-8.6)*1.5);
+  box(g,'rgba(9,5,39,'+a*.87+')',0,0,480,270);constellation(t-3.3);
+  if(t>12)box(g,'rgba(255,244,198,'+min(1,t-12)+')',0,0,480,270)
+ }
+}
 function summitScene(t){
  const g=screen;
- mountainNight(t,t>=9.5);
- if(t<9.5){
- const x=min(128,28+t*34),walk=t<2.95?abs(sin(t*8))*5:0;
- if(t>=5)constellation(t);
- actor(7,x,210-walk,133,.035*sin(t*5));
- if(t>=7.4)for(let k=0;k<4;k++){
- const r=(95*(t-7.4)+k*28)%112;
- g.strokeStyle='rgba(255,215,120,'+(1-r/112)+')';g.lineWidth=2;
- g.beginPath();g.arc(x+25,112-walk,r,-1.2,.95);g.stroke()
+ if(t<5){
+  mountainNight(t,false);actor(7,130+t*10,215,124);
+  constellation(5.3+t*.84);return
  }
- }else{
- const u=t-9.5,pulse=abs(sin(u*PI*2.1));
- for(let k=0;k<6;k++){
- const r=(u*83+k*40)%240;
- g.strokeStyle=palette[k%5]+'90';g.lineWidth=1.5;g.beginPath();g.arc(240,198,r,PI,2*PI);g.stroke()
+ if(t>=16.4){
+  const img=pictures['sleero-hike'];box(g,'#091021',0,0,480,270);
+  const k=min(432/img.width,211/img.height);
+  g.save();g.translate(240,117);g.rotate(-.04);
+  const w=img.width*k,h=img.height*k;box(g,'#ffecce',-w/2-5,-h/2-5,w+10,h+10);
+  g.drawImage(img,-w/2,-h/2,w,h);g.restore();return
  }
- const cast=[0,5,7,4,6,2];
- cast.forEach((n,i)=>{
- const x=[40,104,174,303,375,443][i],d=sin(u*6.6+i);
- actor(n,x,203-pulse*(i%2?7:4),i===2?128:95+7*(i%3),d*.088)
- });
- campFire(u);
- if(u<.36)box(g,'rgba(255,238,183,'+(.82-u*2.25)+')',0,0,480,270);
- if(u>7.5)box(g,'rgba(3,6,20,'+min(1,(u-7.5)*1.67)+')',0,0,480,270)
+ box(g,'#664458',0,0,480,270);
+ for(let i=0;i<480;i+=12)box(g,'#795467',i,0,5,205);
+ box(g,'#251b30',0,197,480,73);
+ box(g,'#36243a',168,13,121,80);g.drawImage(pictures['sleero-hike'],173,18,111,70);
+ box(g,'#36243a',291,80,75,116);box(g,'#181628',279,169,102,13);
+ // Slippers, shorts and a vest behind the desk.
+ for(const x of [305,345]){
+  box(g,'#d39270',x,171,15,37);box(g,'#303a59',x-6,202,26,10);
+  box(g,'#f16468',x-5,153,25,29);
+  for(let i=0;i<3;i++)box(g,'#ffdab1',x-4+i*8,155,3,25)
  }
+ box(g,'#ece8d3',300,106,65,48);
+ for(const x of [290,360])box(g,'#ce9275',x,112,12,43);
+ g.save();g.translate(330,79+sin(t*4)*2);g.beginPath();g.ellipse(0,0,34,38,0,0,PI*2);g.clip();
+ g.drawImage(atlas,atlas.width*.418,atlas.height*.075,atlas.width*.164,atlas.height*.105,-34,-38,68,76);g.restore();
+ box(g,'#322134',155,144,157,11);box(g,'#322134',181,155,13,57);
+ box(g,'#1c1730',192,60,85,72);box(g,'#12162e',226,130,12,15);
+ box(g,'#8de6ed',275,62,3,68);halo(288,95,53,'#79efff');
+ box(g,'#eee4c9',283,127,17,17);
+ actor(7,98,220,150,t>11&&t<13.5?sin(t*12)*.08:0);
+ if(t<5.55)box(g,'rgba(255,244,203,'+(5.55-t)*1.8+')',0,0,480,270)
 }
 function relaxScene(t){
  const g=screen,party=t>=2.6,u=max(0,t-2.6),beat=abs(sin(u*PI*2.1));
@@ -6592,7 +7078,7 @@ for(const [name,url] of Object.entries(winterFiles)){
 const sharedArt=['heroes','svd','sleero-hike'];
 const episodeGroups={
  1:[...new Set([...sharedArt,'cover','props','kozhin','alisa','fortress-panels','fortress-forest',...chapters.flatMap(row=>row.slice(4)),...secrets])],
- 2:[...sharedArt,'tree','spheres','cabbage'],
+ 2:[...sharedArt,'tree','spheres','cabbage','props','apartment-wreck','gothic-brawl','sober-movie-night-afterparty','t01','fortress-forest'],
  3:[...sharedArt,'cover','spheres','alisa','vladislav','kolos','t08',...Object.values(streetMobSpec).map(mob=>mob.src)],
  4:Object.keys(winterFiles).map(name=>'winter/'+name)
 };

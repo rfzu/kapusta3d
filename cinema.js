@@ -35,7 +35,7 @@ assaultSong.loop=true;
 let assaultSongFailed=false;
 function syncAssaultSong(enabled){
  const loading=pendingEpisode?.number===1;
- const inFortress=!city&&!branch&&(mode==='playing'||mode==='movie'&&film?.id!=='win');
+ const inFortress=!city&&!branch&&(mode==='playing'||mode==='movie'&&!['departure','summit','win'].includes(film?.id));
  if(!enabled||assaultSongFailed||(!loading&&!inFortress)){
   if(!assaultSong.paused)assaultSong.pause();
   return false
@@ -83,7 +83,7 @@ function soundtrack(){
  const recorded=syncWinterSong(enabled)||assault;
  if(!audio)return;
  const name=!enabled||recorded?'':mode==='movie'?(
-  film.id==='summit'?(film.time<9.5?'summit':'disco'):
+  film.id==='departure'?'ascent':film.id==='summit'?(film.time<5?'summit':film.time<16.4?'':'disco'):
   film.id==='newYear'?(film.time<midnight-3?'home':film.time<midnight?'':'disco'):
   film.id==='archiveInvite'?(film.time<6.2?'home':'disco'):
   film.id==='relax'?(film.time<2.6?'skit':'disco'):
@@ -214,14 +214,23 @@ const clips={
  [2.4,'Телефон • 147 пропущенных','Игорь отправил вам видео «Миша и куранты».'],
  [5.1,'Миша Дискотека','Я же Новый год отменял. Почему третье января?!']
  ]],
- summit:['Эпизод II • На вершине',17.6,[
- [0,'Слеер • голосовое','Ребят, я сегодня дома. Поход отменяется.'],
- [2.7,'Миша Дискотека','Слеер, я уже на вершине!'],
- [5,'ТЕХ • по рации','Миш, мы внизу. Дай какой-нибудь знак.'],
- [7.4,'Миша Дискотека','Сейчас. Только басы убавлю.'],
- [9.5,'Колонка','Громкость максимальная.'],
- [11.8,'Игорь','А кто в итоге организовал поход?'],
- [14.5,'Все хором','Слеер, конечно!']
+ departure:['Платформа • 06:40',13,[
+ [0,'Миша Дискотека','Слеер, ты где? Все у электрички!'],
+ [2.7,'Слеер • голосовое','Я уже наверху.'],
+ [4.6,'Миша','Наверху чего?'],
+ [6.1,'Слеер','Древа. Сейчас скину точку.'],
+ [8.6,'Навигатор','Маршрут построен. Пересадка в Малхут.'],
+ [11,'Миша','А обратно она ходит?']
+ ]],
+ summit:['Эпизод II • На вершине',19,[
+ [0,'Миша Дискотека','Слеер! Наконец-то!'],
+ [2.5,'Компьютер','Пользователь Слеер сейчас дома.'],
+ [5,'Слеер','О, Миш, здорово. Чаю?'],
+ [7.2,'Миша Дискотека','Я ПРОШЁЛ СКВОЗЬ ВСЁ ДРЕВО!'],
+ [9.6,'Слеер','А зачем?'],
+ [11.2,'Миша Дискотека','ТЫ ЖЕ ПОХОД ОРГАНИЗОВАЛ!'],
+ [13.5,'Слеер','Ну да. Я сам не пошёл.'],
+ [16.4,'Общий чат • 20 км спустя','Игорь добавил фотографию. Организатор — Слеер.']
  ]],
  2:['Трезвый кинозал',6,[[0,'СВД','Перед сеансом выключите звук.'],[2.7,'Миша','Кожин уже выключил. Я за этим и пришёл.']]],
  7:['Сбор у электрички',6.5,[[0,'Слеер • сообщение','Я уже на месте. Ищите меня у входа.'],[3.1,'Миша','Ботинки нашёл. Ты в какой электричке?']]],
@@ -290,7 +299,8 @@ function endClip(){
  const ending=film.id;
  film=null;$('cinema').hidden=true;keys.clear();
  $('cinema').classList.remove('newYear','dancing');
- if(ending==='blackout')finish('lost');
+ if(ending==='departure')startSphere();
+ else if(ending==='blackout')finish('lost');
  else if(ending==='summit')finishAscent();
  else if(['win','relax','archiveInvite','newYear'].includes(ending))finish('win');
  else{mode='playing';if(!document.hasFocus())finish('paused')}
@@ -620,6 +630,7 @@ function renderClip(dt){
  if(f.id==='archiveInvite')return invitationScene(t);
  if(f.id==='newYear')return midnightScene(t);
  if(f.id==='blackout')return blackoutScene(t);
+ if(f.id==='departure')return departureScene(t);
  if(f.id==='summit')return summitScene(t);
  if(f.id==='relax')return relaxScene(t);
  if(f.id==='svdWin')return svdWinScene(t);
@@ -662,7 +673,7 @@ function playEnding(){
 function finishAscent(){
  mode='ending';keys.clear();
  const secs=floor(totals.seconds),duration=floor(secs/60)+' мин '+String(secs%60).padStart(2,'0')+' с';
- $('endStats').textContent='Залы  11 / 11'+(totals.partial?'':'   •   Врагов убито  '+totals.kills+'   •   Время  '+duration);
+ $('endStats').textContent='Сферы  '+cleared.size+' / '+(secretKnown?11:10)+(cleared.has(11)?'   •   Тайна Ешки раскрыта':'')+(totals.partial?'':'   •   Врагов убито  '+totals.kills+'   •   Время  '+duration);
  $('treeEnd').style.setProperty('--hike','url('+pictures['sleero-hike'].src+')');
  $('treeEnd').hidden=false;
  $('endMenu').focus({preventScroll:true})
@@ -729,33 +740,70 @@ function campFire(t,g=screen){
  }
  for(let i=0;i<3;i++)box(g,'#522b28',212+i*12,201+i*3,34,4)
 }
+function departureScene(t){
+ const g=screen;
+ mountainNight(t,false);
+ const trainX=min(0,t*129-267);
+ g.save();g.translate(trainX,0);
+ for(let x=-30;x<800;x+=154){
+  box(g,'#222e42',x,66,152,112);box(g,'#256260',x,74,152,83);
+  box(g,'#ecddab',x,81,152,5);box(g,'#e6904b',x,139,152,6);
+  for(const a of [5,40,75,111]){
+   box(g,'#12182c',x+a,91,31,a===111?69:34);box(g,'#faca80',x+a+3,94,25,26);
+   box(g,'#a37266',x+a+3,99,25,3);box(g,'#2c2134',x+a+14,93,2,27)
+  }
+ }
+ g.restore();
+ box(g,'#393649',0,175,480,95);box(g,'#ffc964',0,181,480,4);
+ for(const x of [70,400])box(g,'#151931',x,0,6,186);
+ box(g,'#0b142d',136,34,208,34);filmText(t<8.6?'06:40   •   НА ПОХОД':'  ✧   МАЛХУТ   ✧',240,57,16,'#ffc768');
+ for(const [i,n] of [5,4,0,7,6].entries())actor(n,54+i*90,209,i===3?121:95,sin(t*4+i)*.04);
+ if(t>5.9){
+  const u=min(1,(t-5.9)*3);
+  g.save();g.translate(240,260-u*140);g.rotate(-.08);box(g,'#080b19',-44,-72,88,157);
+  box(g,'#243055',-40,-68,80,147);filmText('Слеер',0,-51,12);
+  g.drawImage(atlas,-34,-43,68,102);filmText('Геопозиция',0,72,10);g.restore()
+ }
+ if(t>=8.6){
+  const a=min(1,(t-8.6)*1.5);
+  box(g,'rgba(9,5,39,'+a*.87+')',0,0,480,270);constellation(t-3.3);
+  if(t>12)box(g,'rgba(255,244,198,'+min(1,t-12)+')',0,0,480,270)
+ }
+}
 function summitScene(t){
  const g=screen;
- mountainNight(t,t>=9.5);
- if(t<9.5){
- const x=min(128,28+t*34),walk=t<2.95?abs(sin(t*8))*5:0;
- if(t>=5)constellation(t);
- actor(7,x,210-walk,133,.035*sin(t*5));
- if(t>=7.4)for(let k=0;k<4;k++){
- const r=(95*(t-7.4)+k*28)%112;
- g.strokeStyle='rgba(255,215,120,'+(1-r/112)+')';g.lineWidth=2;
- g.beginPath();g.arc(x+25,112-walk,r,-1.2,.95);g.stroke()
+ if(t<5){
+  mountainNight(t,false);actor(7,130+t*10,215,124);
+  constellation(5.3+t*.84);return
  }
- }else{
- const u=t-9.5,pulse=abs(sin(u*PI*2.1));
- for(let k=0;k<6;k++){
- const r=(u*83+k*40)%240;
- g.strokeStyle=palette[k%5]+'90';g.lineWidth=1.5;g.beginPath();g.arc(240,198,r,PI,2*PI);g.stroke()
+ if(t>=16.4){
+  const img=pictures['sleero-hike'];box(g,'#091021',0,0,480,270);
+  const k=min(432/img.width,211/img.height);
+  g.save();g.translate(240,117);g.rotate(-.04);
+  const w=img.width*k,h=img.height*k;box(g,'#ffecce',-w/2-5,-h/2-5,w+10,h+10);
+  g.drawImage(img,-w/2,-h/2,w,h);g.restore();return
  }
- const cast=[0,5,7,4,6,2];
- cast.forEach((n,i)=>{
- const x=[40,104,174,303,375,443][i],d=sin(u*6.6+i);
- actor(n,x,203-pulse*(i%2?7:4),i===2?128:95+7*(i%3),d*.088)
- });
- campFire(u);
- if(u<.36)box(g,'rgba(255,238,183,'+(.82-u*2.25)+')',0,0,480,270);
- if(u>7.5)box(g,'rgba(3,6,20,'+min(1,(u-7.5)*1.67)+')',0,0,480,270)
+ box(g,'#664458',0,0,480,270);
+ for(let i=0;i<480;i+=12)box(g,'#795467',i,0,5,205);
+ box(g,'#251b30',0,197,480,73);
+ box(g,'#36243a',168,13,121,80);g.drawImage(pictures['sleero-hike'],173,18,111,70);
+ box(g,'#36243a',291,80,75,116);box(g,'#181628',279,169,102,13);
+ // Slippers, shorts and a vest behind the desk.
+ for(const x of [305,345]){
+  box(g,'#d39270',x,171,15,37);box(g,'#303a59',x-6,202,26,10);
+  box(g,'#f16468',x-5,153,25,29);
+  for(let i=0;i<3;i++)box(g,'#ffdab1',x-4+i*8,155,3,25)
  }
+ box(g,'#ece8d3',300,106,65,48);
+ for(const x of [290,360])box(g,'#ce9275',x,112,12,43);
+ g.save();g.translate(330,79+sin(t*4)*2);g.beginPath();g.ellipse(0,0,34,38,0,0,PI*2);g.clip();
+ g.drawImage(atlas,atlas.width*.418,atlas.height*.075,atlas.width*.164,atlas.height*.105,-34,-38,68,76);g.restore();
+ box(g,'#322134',155,144,157,11);box(g,'#322134',181,155,13,57);
+ box(g,'#1c1730',192,60,85,72);box(g,'#12162e',226,130,12,15);
+ box(g,'#8de6ed',275,62,3,68);halo(288,95,53,'#79efff');
+ box(g,'#eee4c9',283,127,17,17);
+ actor(7,98,220,150,t>11&&t<13.5?sin(t*12)*.08:0);
+ if(t<5.55)box(g,'rgba(255,244,203,'+(5.55-t)*1.8+')',0,0,480,270)
 }
 function relaxScene(t){
  const g=screen,party=t>=2.6,u=max(0,t-2.6),beat=abs(sin(u*PI*2.1));

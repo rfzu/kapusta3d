@@ -99,6 +99,7 @@ with sync_playwright() as pw:
         page.evaluate("()=>finish('paused')")
         page.click('#treeButton')
         page.click('#enterSphere')
+        page.click('#skip')
         assert page.evaluate("mode==='playing' && branch && !city && keeper.hp>0")
         assert not errors,errors
         page.close()

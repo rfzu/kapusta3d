@@ -113,10 +113,16 @@ main.ritual #message{font-size:clamp(12px,1.22vw,20px);width:max-content;max-wid
 @media(max-width:720px),(max-aspect-ratio:4/5){#lineup{width:min(82%,280px)}#treePanel #hebrew{font-size:1.4em}}
 
 
-#crossTrack{display:none;width:84%;margin:1em auto;height:3px;background:#ffe8b52b}
-#crossBar{height:100%;background:#ffdf8a;box-shadow:0 0 12px #fed275}
-#tree.crossing #crossTrack{display:block}
-#tree.crossing .row{display:none}
+#diagram .node{opacity:1;cursor:default;filter:none}
+#diagram .available{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px #efc37f,0 0 18px #ffa34c99}
+#diagram .available:is(:hover,:focus-visible,.selected){box-shadow:0 0 0 3px #fff3cc,0 0 0 6px #b7803d,0 0 28px #ffcd65;outline:none}
+#diagram.veiled::after{content:'✧';position:absolute;left:36%;top:23.5%;width:28%;height:17%;display:grid;place-items:center;clip-path:polygon(20% 0,80% 0,100% 30%,100% 80%,79% 100%,21% 100%,0 80%,0 30%);color:var(--gold);font:3em Georgia;background:repeating-radial-gradient(circle,#101934 0 6px,#7d603c 7px,#081024 8px 13px)}
+#trail{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em}
+#treePanel #trail button{padding:.52em .75em;font-size:.86em}
+#trail button[aria-pressed=true]{color:#a1ffda;border-color:currentColor}
+#treePanel:has(#trail button) #lineup{width:min(80%,36dvh);margin:.48em auto}
+#treePanel #ability{max-width:38ch;min-height:2.9em}
+@media(max-height:630px){#treePanel:has(#trail button) #lineup{display:none}}
 #treeEnd{
  position:absolute;inset:0;display:flex;align-items:end;justify-content:center;text-align:center;z-index:5;overflow:auto;touch-action:pan-y;
  background:linear-gradient(180deg,#0715231a 20%,#07111d99 50%,#030714 94%),var(--hike) center 38% / cover;

@@ -1,10 +1,8 @@
 'use strict';
 // Centres measured on the original plate from Chat_tree/docs/sephirot.
 const goldPoints=[null,[50,13],[81,22.4],[18.6,22.4],[81,42.4],[18.6,42.4],[50,49.5],[81,62.2],[18.6,62.2],[49,69.5],[49.5,87.6],[49.8,31]];
-// The painting is a progress map. Only the book has clickable chapters.
+// Route selection is independent of the reading order.
 let returnTo='tree',bookId=10,folio=0,bookTab='',revisionIds=[],correctCount=0;
-let crossing=0,pauseOnEntry=false;
-const crossingTime=1.85;
 function initTree(){
  $('plate').src=atlas.src;
  $('paths').innerHTML=paths.map(([a,b])=>{
@@ -12,9 +10,11 @@ function initTree(){
  return '<line data-pair="'+a+' '+b+'" x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'"/>'
  }).join('');
  for(const id of readingOrder){
- const n=document.createElement('span'),[x,y]=goldPoints[id];
+ const n=document.createElement('button'),[x,y]=goldPoints[id];
  n.id='node'+id;n.className='node';
  n.style.cssText='left:'+x+'%;top:'+y+'%;width:19%';
+ n.setAttribute('aria-label',spheres[id][0]+' · '+spheres[id][2]);
+ n.onclick=()=>selectTrail(id);
  $('diagram').append(n)
  }
  $('backTree').onclick=leaveTree;
@@ -33,49 +33,55 @@ function initTree(){
  $('endMenu').onclick=leaveTree
 }
 function showTree(){
- checkpointMap(false)
+ city=null;resetEpisodeButtons();clearTouch();mobileMenu(false);
+ keys.clear();mode='tree';drag=null;document.exitPointerLock?.();
+ for(const id of ['menu','message','objective','touch','boss','audioButtons','compass','bookBtn','study','tree'])$(id).hidden=true;
+ $('tree').hidden=false;$('tree').scrollTop=0;
+ selectTrail(nextSphere())
 }
-function checkpointMap(automatic){
- city=null;resetEpisodeButtons();
- clearTouch();mobileMenu(false);
- keys.clear();mode=automatic?'crossing':'tree';drag=null;
- if(!automatic)document.exitPointerLock?.();
- for(const id of ['menu','message','objective','touch','boss','audioButtons','compass','bookBtn','study','treeEnd'])$(id).hidden=true;
- const tree=$('tree'),won=ascentComplete(),id=nextSphere(),s=spheres[id],t=teaching[id];
- tree.hidden=false;tree.classList.toggle('crossing',automatic);
+function selectTrail(id){
+ const open=openSpheres(),won=ascentComplete(),s=spheres[id],t=teaching[id];
+ if(!open.includes(id)&&!won)return;
+ chosen=id;
+ $('diagram').classList.toggle('veiled',!secretKnown);
  for(const i of readingOrder){
- const node=$('node'+i);
- node.classList.toggle('done',cleared.has(i));
- node.classList.toggle('available',i===id&&!won);
- node.classList.toggle('selected',i===id)
+ const n=$('node'+i);
+ n.hidden=i===11&&!secretKnown;
+ n.disabled=!open.includes(i);
+ n.classList.toggle('done',cleared.has(i));
+ n.classList.toggle('available',!n.disabled);
+ n.classList.toggle('selected',i===id);
+ n.setAttribute('aria-pressed',String(i===id))
  }
  for(const line of $('paths').children)line.classList.toggle('near',line.dataset.pair.split(' ').includes(String(id)));
  $('hebrew').textContent=t.he;
  $('sphereTitle').textContent=s[0]+' · '+t.name;
- $('sphereMeta').textContent=t.side;
+ $('sphereMeta').textContent=trips[id].place;
  drawLineup(id);
- $('keeperName').textContent='Хранитель · '+s[2];
- $('ability').textContent=s[7];
- $('enterSphere').textContent=won?'▶ Пройти заново':cleared.size?'▶ Продолжить':'▶ Начать эпизод';
+ $('keeperName').textContent=s[2]+'  ·  '+trips[id].gift;
+ $('ability').textContent=trips[id].tip;
+ $('enterSphere').textContent=won?'▶ Пройти заново':cleared.size?'▶ Войти в '+trips[id].entry:'▶ На электричку';
  $('watchEnding').hidden=!won;
- $('treeStatus').textContent=automatic?'Пройдено · '+spheres[branch][0]+'   ✧   Далее · '+s[0]:won?'Венец достигнут':cleared.size?'Прогресс сохранён':'От Малхут к Кетер';
- $('treeCount').textContent='Зал '+(readingOrder.indexOf(id)+1)+' / '+readingOrder.length;
- $('crossBar').style.width='0';
- tree.scrollTop=0
+ $('treeStatus').textContent=won?'Венец достигнут':!cleared.size?'Все на платформе. Куда делся Слеер?':
+ id===1?'После боя со Слеером поход закончится.':open.includes(1)?'Вершина открыта. Можно заглянуть в другие залы.':!cleared.has(6)?'Путь к вершине лежит через Тиферет.':'Для подъёма на вершину пройди Бину или Хохму.';
+ $('treeCount').textContent='Древо Сфирот  ·  '+cleared.size+' из '+(secretKnown?11:10);
+ const trail=$('trail');
+ trail.replaceChildren();
+ if(open.length>1)for(const i of open){
+  const b=document.createElement('button');
+  b.textContent=spheres[i][0];b.setAttribute('aria-pressed',String(i===id));
+  b.onclick=()=>{selectTrail(i);trail.querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+  trail.append(b)
+ }
 }
 function clearSphere(){
- cleared.add(branch);
+ cleared.add(branch);chosen=0;
  totals.kills+=player.kills;totals.seconds+=clock;
  saveTree();
  tone(330,1320,.65,.1,'triangle');
  if(ascentComplete())return playEnding();
- crossing=0;pauseOnEntry=false;
- checkpointMap(true)
-}
-function advanceCrossing(dt){
- crossing+=dt;
- $('crossBar').style.width=min(100,crossing*100/crossingTime)+'%';
- if(crossing>=crossingTime)startSphere()
+ showTree();
+ $('treeStatus').textContent='✦ Получено «'+trips[branch].gift+'». '+(nextSphere()===1?'Впереди финал.':'Выбери путь.')
 }
 function button(label,action,value='',cls=''){
  return '<button class="'+cls+'" data-action="'+action+'" data-value="'+value+'">'+label+'</button>'

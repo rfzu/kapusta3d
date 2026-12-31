@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 # Follow the navigation field. Do not place the player or change HP, flags or enemy state.
-walk = """id=>{
+walk = """([id,find_secret])=>{
  const p=player;
  if(branch!==id||!keeper||!objects.some(o=>o.type==='cabbage'))throw Error('actors');
  for(const i of routeInfo.plan.rooms){
@@ -14,7 +14,8 @@ walk = """id=>{
    if(mode!=='playing')return [mode,p.key,p.hp,p.weapon,p.kills,clock];
    keys.clear();
    const dist=o=>hypot(o.x-p.x,o.y-p.y);
-   const target=targetOfRaid(),path=raid.guidance.path;
+   const seek=find_secret&&id===10&&!secretKnown;
+   const target=seek?raid.echo:targetOfRaid(),path=raid.guidance.path;
    const enemy=objects.filter(o=>o.hp&&dist(o)<(activeWeapon()?10:1.13)&&visible(o))
     .sort((a,b)=>dist(a)-dist(b))[0];
    function aim(o){p.a=Math.atan2(o.y-p.y,o.x-p.x)}
@@ -23,7 +24,7 @@ walk = """id=>{
      if((enemy.pulse>0||dist(enemy)<1.2)&&!charge)rush()
    }else{
      const pickup=objects.find(o=>o.type==='weapon'&&dist(o)<1.3);
-     aim(pickup||(visible(target)?target:path[Math.min(1,path.length-1)]||target));
+     aim(pickup||(seek||visible(target)?target:path[Math.min(1,path.length-1)]||target));
      keys.add('KeyW');
    }
    update(1/60);
@@ -43,7 +44,8 @@ with sync_playwright() as pw:
     page.wait_for_function("mode==='tree'")
     assert page.locator(".node").count()==11 and page.locator("#paths line").count()==22
     page.screenshot(path="tree-map.png")
-    assert not page.locator("#dark,#light,#diagram button").count()
+    assert page.locator('#diagram button:enabled').count()==1
+    assert page.locator('#node11').is_hidden()
     assert page.evaluate("nextSphere()===10")
     page.click("#chapterBtn")
     page.click('#tabs [data-value="primer"]')
@@ -70,21 +72,29 @@ with sync_playwright() as pw:
     page.click('#matrix [data-value="7"]')
     assert page.locator('#reflection').input_value()=="book"
     page.click("#closeStudy")
-    order=[10,9,7,8,6,4,5,2,3,11,1]
+    order=[10,8,7,9,6,4,5,2,3,11,1]
     page.click("#enterSphere")
+    assert page.evaluate("film.id==='departure'")
+    page.evaluate("()=>{while(film)renderClip(.05)}")
     for pos,node in enumerate(order):
+        if pos:
+            page.click(f'#node{node}')
+            assert page.evaluate("nextSphere()")==node
+            page.click('#enterSphere')
         page.wait_for_function("id=>mode==='playing'&&branch===id",arg=node,timeout=8000)
         if node==10:
             page.keyboard.press('b')
             assert page.evaluate("mode==='study' && bookTab==='chapter'")
             page.click("#closeStudy")
-        status=page.evaluate(walk,node)
-        assert status[:2]==['movie' if node==1 else 'crossing',True],(node,status)
+        status=page.evaluate(walk,[node,True])
+        assert status[:2]==['movie' if node==1 else 'tree',True],(node,status)
         assert page.evaluate("keeper.second && cleared.has(branch)")
-        assert status[3]==(1 if node in [10,9] else 2 if node in [7,8] else 3),status
+        assert status[3]==(1 if pos<2 else 2 if pos<4 else 3),status
         if node!=1:
-            assert not page.locator('#enterSphere').is_visible()
-            assert page.evaluate("nextSphere()")==order[pos+1]
+            assert page.locator('#enterSphere').is_visible()
+            assert page.locator('#node11').is_visible()
+            if node==10:
+                assert page.evaluate('openSpheres().includes(8) && !openSpheres().includes(1)')
         print(node,'OK',status)
     assert page.evaluate("film.id==='summit' && ascentComplete()")
     page.evaluate("()=>{while(film)renderClip(.05)}")
@@ -117,5 +127,34 @@ with sync_playwright() as pw:
     page.click("#start")
     page.wait_for_function("mode==='playing'")
     assert page.evaluate("!branch && !keeper && mode==='playing'")
+    page.close()
+    # A short run through the right arm, without discovering Da'at.
+    page=browser.new_page(viewport={"width":960,"height":620})
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(Path(__file__).with_name("index.html").resolve().as_uri())
+    page.click("#treeButton")
+    for node in [10,9,6,2,1]:
+        page.click(f'#node{node}')
+        page.click('#enterSphere')
+        if node==10:
+            page.click('#skip')
+        if node==6:
+            assert page.evaluate('player.maxHp===135 && !secretKnown')
+        status=page.evaluate(walk,[node,False])
+        assert status[:2]==['movie' if node==1 else 'tree',True],(node,status)
+        if node==9:
+            page.reload()
+            page.click('#treeButton')
+            assert page.locator('#node6').is_enabled()
+            assert page.locator('#node1').is_disabled()
+    assert page.evaluate('ascentComplete() && !secretKnown && cleared.size===5')
+    page.click('#skip')
+    page.click('#againTree')
+    page.click('#skip')
+    assert page.evaluate('branch===10 && !cleared.size && player.maxHp===100')
+    page.keyboard.down('w')
+    page.wait_for_function('player.weapon===1')
+    page.keyboard.up('w')
+    page.screenshot(path='tree-play.png')
     assert not errors,errors
     browser.close()

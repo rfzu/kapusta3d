@@ -236,7 +236,7 @@ function enterFloor(){
  routeInfo=layout;hiddenOpen=false;decor.clear();
  level=layout.rows;closedWalls=wallBounds();
  if(!branch)layout.materials=dressFortress(player.stage);
- else textures['#']=sacredWall(branch);
+ else textures['#']=realmWall(branch);
  textures['?']=specialTile('?');
  if(!branch&&player.stage===1)textures.S=specialTile('S');
  for(const item of layout.tiles||[])decor.set(item.y*level[0].length+item.x,item.hall?hallWall(item.hall):frameArt(item));
@@ -250,7 +250,7 @@ function enterFloor(){
  }));
  objects.push(...(layout.props||[]));
  if(branch){
- dictator=null;populateTree();say(layout.title+' • '+spheres[branch][2]);return
+ dictator=null;populateTree();say(trips[branch].place+' • '+trips[branch].task);return
  }
  for(const [x,y,role] of layout.spawns)objects.push(makeEnemy(x+.5,y+.5,role));
  if(player.stage===8)objects.push(makeEnemy(layout.key[0]+.5,layout.key[1]+.5,6));
@@ -352,11 +352,11 @@ function rush(){
  if(city?.grinch)player.webUntil=0;
  dash={...(direction()||{x:cos(player.a),y:sin(player.a)}),left:dashTime};
  if(branch)raid.lastDash=clock;
- charge=dashCooldown*(city?.strong?.65:1);tone(480,55,.21,.08,'sawtooth')
+ charge=dashCooldown*(city?.strong?.65:1);if(branch)hikeRush();tone(480,55,.21,.08,'sawtooth')
 }
 function fire(target){
  const p=player,id=activeWeapon(),weapon=weapons[id];
- shot=weapon.delay;kick=.11;
+ shot=weapon.delay*(branch&&id&&cleared.has(5)?.75:1);kick=.11;
  target??=aimTarget(weapon.range);
  if(!target&&city?.grinch)target=objects.find(o=>o.sabotage&&hypot(o.x-p.x,o.y-p.y)<.65&&visible(o));
  if(id){
@@ -364,7 +364,7 @@ function fire(target){
  tone(weapon.pitch,24,weapon.delay,.18,'sawtooth');
  if(!p.ammo)say('Патроны кончились • Нож')
  }else tone(weapon.pitch,38,.13,.09,'triangle');
- const damage=((branch?raidShot(target,weapon.damage):weapon.damage)+(city?.strong?1:0))*(p.power>0?2:1);
+ const damage=((branch?hikeHit(target,raidShot(target,weapon.damage)):weapon.damage)+(city?.strong?1:0))*(p.power>0?2:1);
  if(target){hit=.09;target.flash=.085;if(target===keeper)damageKeeper(damage);else if((target.hp-=damage)<=0)knockOut(target)}
 }
 function attackKozhin(o,dt,dx,dy,d){
@@ -398,6 +398,7 @@ function update(dt){
  clock+=dt;p.power=max(0,p.power-dt);shot-=dt;hurt-=dt;notice-=dt;
  charge=max(0,charge-dt);kick=max(0,kick-dt);hit-=dt;
  p.a+=(k('ArrowRight')-k('ArrowLeft'))*3.35*dt;
+ if(branch){tickHike(dt);if(mode!=='playing'||keeper.hp<=0)return}
  const dir=dash||direction();
  boost+=((dash?1:0)-boost)*(1-Math.exp(-dt*17));
  if(dir){
@@ -411,7 +412,7 @@ function update(dt){
  if(dash)for(const o of objects){
  if(o.hp>0&&(o!==keeper||p.key)&&hypot(o.x-p.x,o.y-p.y)<.62&&visible(o)&&o.lastRush!==dash){
  o.lastRush=dash;o.flash=.1;
- if(o===keeper)damageKeeper(2);else if(!o.boss||(o.hp-=(city?.strong?4:2))<=0)knockOut(o)
+ if(o===keeper)damageKeeper(cleared.has(7)?9:2);else if(!o.boss||(o.hp-=(city?.strong?4:2))<=0)knockOut(o)
  }
  }
  }
@@ -441,7 +442,7 @@ function update(dt){
  if(solid(o.x,o.y))o.type='spent';
  else if(hypot(p.x-o.x,p.y-o.y)<.31){
  o.type='spent';
- if(!dash&&keeper.lastHit!==o.round){
+ if(!dash&&!(p.lift>.18)&&keeper.lastHit!==o.round){
  keeper.lastHit=o.round;p.hp=max(0,p.hp-(branch===9?22:14));hurt=.24;
  if(!p.hp)return finish('lost')
  }
@@ -493,7 +494,7 @@ function update(dt){
  }
  if(o.hp>0){
  o.cool-=dt;o.flash-=dt;
- if(o.distractedUntil>clock)continue;
+ if(o.stone||o.distractedUntil>clock)continue;
  if(o.type==='host'){holidayAttack(o,dt,dx,dy,d);continue}
  if(o.type==='svdBoss'){svdBossTurn(o,dt,dx,dy,d);continue}
  if(o.type==='vladislav'){vladislavTurn(o,dt,dx,dy,d);continue}
@@ -578,22 +579,11 @@ function update(dt){
 function box(g,color,...r){g.fillStyle=color;g.fillRect(...r)}
 const spritePool=[],visibleSprites=[];
 const farFirst=(a,b)=>b.z-a.z;
-let corridorBackground;
-function drawTreeSurface(focal,px,py,c,s){
+function drawTreeSurface(focal,px,py,c,s,lift){
  const mid=h/2;
- if(corridorBackground?.height!==h){
-  corridorBackground=canvas(1,h);
-  const g=corridorBackground.getContext('2d');
-  for(let y=0;y<mid;y++){
-   const v=floor(y*.26);
-   box(g,'rgb('+[16+v,21+v,38+v]+')',0,mid-y-1,1,1);
-   box(g,'rgb('+[39+v,43+v,55+v]+')',0,mid+y,1,1)
-  }
- }
- ctx.drawImage(corridorBackground,0,0,w,h);
  treeSky();
  // Project floor joints before the walls so nearby tiles convey running speed.
- const near=focal/(2*mid);
+ const near=focal*(.5+lift)/mid;
  ctx.beginPath();
  function joint(x,y,dx,dy){
  const z=(x-px)*c+(y-py)*s, side=(y-py)*c-(x-px)*s;
@@ -602,16 +592,17 @@ function drawTreeSurface(focal,px,py,c,s){
  for(const end of [0,1]){
  const t=z+end*dz<near?(near-z)/dz:end;
  const scale=focal/(z+t*dz);
- const X=w/2+(side+t*ds)*scale,Y=mid+scale*.5;
+ const X=w/2+(side+t*ds)*scale,Y=mid+scale*(.5+lift);
  if(end)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)
  }
  }
  for(let i=0;i<level.length;i++)joint(0,i,level[0].length,0);
  for(let i=0;i<level[0].length;i++)joint(i,0,0,level.length);
- ctx.strokeStyle='#11162766';ctx.stroke()
+ ctx.strokeStyle=branch===2?'#4dfff4aa':branch===1?'#e4abff66':'#110e2a72';ctx.stroke()
  }
 function world(){
  const focal=F*(1-.14*boost);
+ const lift=branch===1&&player?.lift||0;
  const p=player,intro=mode==='intro',px=intro?5.5-F/296:p.x,py=intro?4.5-w*.235/296:p.y,a=p.a,c=cos(a),s=sin(a),mid=h/2;
  if(city?.grinch&&(mode==='win'||city.blackout&&mode==='lost')){
   if(!scene.classList.contains('still')){
@@ -625,14 +616,14 @@ function world(){
  }
  if(city)cityWorld(focal,px,py,c,s);
  else{
- if(branch)drawTreeSurface(focal,px,py,c,s);
+ if(branch)drawTreeSurface(focal,px,py,c,s,lift);
  else fortressPlanes(routeInfo.materials,focal,px,py,c,s);
- const haze=dictator ? .045 : .085;
+ const haze=branch?.053:dictator ? .045 : .085;
  for(let i=0;i<w;i++){
  const u=(i-w/2)/focal,dx=c-u*s,dy=s+u*c;
  const {x,y,z,side}=cast(px,py,dx,dy,null,columnHit);
  depth[i]=z;
- const size=Math.ceil(focal/z),top=floor(mid-size/2),coord=side?px+dx*z:py+dy*z;
+ const size=Math.ceil(focal/z),top=floor(mid-size*(.5-lift)),coord=side?px+dx*z:py+dy*z;
  const tex=decor.get(y*level[0].length+x)||textures[tile(x,y)];
  let slice=floor((coord-floor(coord))*tex.width);
  if(side?dy>0:dx<0)slice=tex.width-1-slice;
@@ -642,7 +633,7 @@ function world(){
  }
  visibleSprites.length=0;
  for(const o of objects){
- if(o.type==='taken'||(city&&o.type==='leaves'&&clock-o.fell>2)||(branch&&o.type==='power'&&solid(o.x,o.y)))continue;
+ if(o.type==='spent'||o.type==='taken'||(city&&o.type==='leaves'&&clock-o.fell>2)||(branch&&o.type==='power'&&solid(o.x,o.y)))continue;
  const dx=o.x-px,dy=o.y-py,z=dx*c+dy*s;
  if(z<=.11)continue;
  const x=w/2+(dy*c-dx*s)*focal/z;
@@ -657,12 +648,13 @@ function world(){
  visibleSprites.sort(farFirst);
  for(const {o,x,z,q,i,j} of visibleSprites){
  ctx.save();ctx.beginPath();ctx.rect(i,0,j-i,h);ctx.clip();
- ctx.translate(Math.round(x),Math.round(mid+q*.47));ctx.scale(q/100,q/100);
+ ctx.translate(Math.round(x),Math.round(mid+q*(.47+lift)));ctx.scale(q/100,q/100);
  const rect=(...args)=>box(ctx,...args);
  if(o.type!=='lamp'&&!(city?.grinch&&(o.type==='bullet'||o.type==='burst'||o.ceiling))){ctx.fillStyle=city?.grinch?'#170c345e':'#02041480';ctx.beginPath();ctx.ellipse(0,0,o.type==='street'?min(60,o.width*32):o.type==='ball'?9:20,o.type==='street'?6:o.type==='ball'?2:4,0,0,PI*2);ctx.fill()}
  if(city?.grinch){winterObject(o,z);ctx.restore();continue}
  switch(o.type){
  case 'bottle':case 'cityMob':case 'svdBoss':case 'vladislav':case 'kolos':case 'king':case 'street':drawCityObject(o);break;
+ case 'echo':case 'goth':case 'hunter':case 'double':drawHiker(o);break;
  case 'orb':case 'keeper':case 'cabbage':
  drawTreeActor(o);
  if(o.distractedUntil>clock){
@@ -686,6 +678,7 @@ function world(){
  case 'a':
  rect('#495329',-14,-15,28,15);rect('#909a62',-15,-16,30,4);for(let n=-7;n<=7;n+=7)rect('#ffe081',n-2,-10,4,8);break;
  case 'K':
+ if(branch){drawRelic();break}
  ctx.translate(0,sin(clock*4)*3);
  rect('#ffb400',-19,-29,16,16);rect('#62421b',-15,-25,8,8);rect('#ffe35b',-5,-24,24,6);rect('#ffc11e',14,-19,5,7);rect('#ffc11e',6,-19,4,5);break;
  case 'leaves':{
@@ -703,7 +696,8 @@ function world(){
  if(city?.encore){cityConfetti();return}
  if(city?.grinch){winterSnow();if(p.webUntil>clock)drawWebSnare()}
  if(city?.drunk&&!city.blackout)drunkOverlay();
- if(city?.grinch)winterWeapon();else drawWeapon();
+ if(branch)hikeEffects();
+ if(city?.grinch)winterWeapon();else if(branch===1&&p.key)drawBoomBox();else drawWeapon();
  if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
  box(ctx,branch||city?.strong?'#ffe89a':'#c2ff48',floor(w/2)+x*n-1,mid+y*n-1,2,2);
  box(ctx,'#070d1d',floor(w/2)-39,h-12,78,6);
@@ -730,7 +724,7 @@ function map(){
 function panel(){
  // Keep animated reactions and the low-health warning live even if the stats are unchanged.
  const state=[player.stage,player.hp,player.maxHp,player.weapon,player.ammo,player.key,player.power>0,
-  branch,city?.grinch,city?.gifts,city?.bottles,city?.drunk,city?.strong,dictator?.angry,
+  branch,secretKnown,city?.grinch,city?.gifts,city?.bottles,city?.drunk,city?.strong,dictator?.angry,
   mood.look,mood.blink>0,mood.react].join('|');
  if(state===lastPanel&&!city?.drunk&&!mood.reactTime&&player.hp>player.maxHp*.2)return;
  lastPanel=state;
@@ -742,7 +736,7 @@ function panel(){
  g.fillStyle=color;g.font='900 '+size+'px Arial';g.textAlign='center';g.fillText(text,x,y)
  }
  let x=0;
- for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/11':p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?'СТАТУС':dictator?'ФАЗА':'КЛЮЧ',city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
+ for(const [portion,title,value] of [[.17,city?'ЭПИЗОД':branch?'ЗАЛ':'ЭТАЖ',city?'3':branch?raid.stage+'/'+(secretKnown?11:10):p.stage===10?'★ 10':p.stage+'/9'],[.18,'ЗДОРОВЬЕ',p.hp+'/'+p.maxHp],[.3,'МИША ДИСКОТЕКА'],[.18,branch===1&&p.key?'КОЛОНКА':weapons[activeWeapon()].name.toUpperCase(),activeWeapon()?p.ammo:'∞'],[.17,city?'СТАТУС':dictator?'ФАЗА':branch?'СИЛЫ':'КЛЮЧ',branch?String(cleared.size):city?(city.drunk&&city.strong?'ПЬЯН+СИЛ':city.drunk?'ПЬЯНЫЙ':city.strong?'СИЛЬНЫЙ':'—'):dictator?(dictator.angry?'II':'I'):p.key?'ЕСТЬ':'—']]){
  const width=Math.round(portion*W),cx=x+width/2;
  box(g,'#767f93',x+1,1,width-2,96);box(g,'#333b4e',x+4,5,width-8,90);box(g,'#252b39',x+7,8,width-14,84);
  for(const xx of [x+11,x+width-16])for(const yy of [12,83])box(g,'#687081',xx,yy,5,5);
@@ -762,6 +756,7 @@ function finish(state){
  $('story').textContent={paused:'Миша переводит дух.',win:'Кожин повержен. Дискотека начинается!',lost:'Охрана окружила Мишу. Ещё попытка?'}[state];
  $('retryTree').hidden=!branch||state==='paused';
  if(branch){
+ if(state==='lost'){deaths++;saveTree()}
  $('episode').textContent='Эпизод 2 • '+spheres[branch][0];
  $('story').textContent=state==='paused'?'Хранитель • '+spheres[branch][2]:'Попробуй ещё раз. Пройденные сферы сохранены.'
  }
@@ -806,11 +801,6 @@ window.onkeydown=e=>{
  if(e.code==='Escape'){e.preventDefault();leaveTree()}
  return
  }
- if(mode==='crossing'){
- e.preventDefault();
- if(e.code==='Escape'||e.code==='KeyP')pauseOnEntry=true;
- return
- }
  if(mode==='study'){
  if(e.code==='Escape'||(e.code==='KeyB'&&e.target.tagName!=='TEXTAREA')){e.preventDefault();if(!e.repeat)closeBook()}
  return
@@ -837,7 +827,7 @@ window.onkeydown=e=>{
  keys.add(e.code)
 };
 window.onkeyup=e=>keys.delete(e.code);
-window.onblur=()=>{if(mode==='playing')finish('paused');if(mode==='crossing')pauseOnEntry=true};
+window.onblur=()=>{if(mode==='playing')finish('paused');};
 document.onpointerlockchange=()=>{if(!document.pointerLockElement&&mode==='playing')finish('paused')};
 document.onmousemove=e=>{if(document.pointerLockElement&&mode==='playing')player.a+=e.movementX*.0035};
 let drag;
@@ -864,7 +854,6 @@ function frame(t){
  setHidden('invite',!canInvite());
  if(mode==='playing'||mode==='lost'||mode==='win')updatePortrait(dt);
  soundtrack();
- if(mode==='crossing'){advanceCrossing(dt);requestAnimationFrame(frame);return}
  if(mode==='tree'||mode==='study'||mode==='ending'){requestAnimationFrame(frame);return}
  if(mode==='movie'){renderClip(dt);requestAnimationFrame(frame);return}
  const cityBoss=city&&!city.encore&&mode==='playing'&&!showMap?cityActiveBoss():null;
@@ -877,7 +866,7 @@ function frame(t){
  cityBoss.type==='svdBoss'?(cityBoss.burst||cityBoss.cool<.42?'Пулемётная очередь!':cityBoss.second?'BLACK METAL НА ПОЛНУЮ!':'Козлобар • Black Metal'):
  (cityBoss.cool<.55?'Уклоняйся!':cityBoss.second?'Свита Короля':'Клуб «Relax»'))
  }else if(showKeeper){
- bossBar(spheres[branch][2],keeper.hp,keeper.maxHp,keeper.cool<.45?'Уклоняйся!':keeper.second?'Фаза II · '+teaching[branch].shadow[1]:spheres[branch][7])
+ bossBar(spheres[branch][2],keeper.hp,keeper.maxHp,raid.sun>3?'Затмение! За колонну!':keeper.pulse>0?'Уходи с места!':keeper.cool<.45?'Уклоняйся!':keeper.second?'Фаза II · '+teaching[branch].shadow[1]:spheres[branch][7])
  }else if(dictator){
  bossBar('Кожин',dictator.hp,dictator.maxHp,dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор')
  }

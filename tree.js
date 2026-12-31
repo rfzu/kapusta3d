@@ -17,21 +17,39 @@ const spheres=[null,
 const paths=[[1,2],[1,3],[1,6],[2,3],[2,6],[2,4],[3,6],[3,5],[4,5],[4,6],[4,7],[5,6],[5,8],[6,7],[6,9],[6,8],[7,8],[7,9],[7,10],[8,9],[8,10],[9,10]];
 const atlas=new Image(),shrine=new Image(),cabbage=new Image();
 let branch=0,keeper=null,cleared=new Set();
+let chosen=0,secretKnown=false,deaths=0;
 let totals={kills:0,seconds:0,partial:false};
 try{
  const saved=JSON.parse(localStorage.getItem('kapusta.ascent'));
  const old=saved?.done||JSON.parse(localStorage.getItem('kapusta.tree')||'[]');
  if(Array.isArray(old))cleared=new Set(readingOrder.filter(id=>old.includes(id)));
  if(!saved&&cleared.size<readingOrder.length)cleared.delete(1);
+ secretKnown=!!saved?.secretKnown||cleared.has(11);
+ deaths=Number.isSafeInteger(saved?.deaths)?saved.deaths:0;
  if(saved&&Number.isFinite(saved.seconds)&&Number.isFinite(saved.kills)){
  totals={seconds:saved.seconds,kills:saved.kills,partial:!!saved.partial}
  }else totals.partial=!!cleared.size
 }catch{}
 function saveTree(){
- try{localStorage.setItem('kapusta.ascent',JSON.stringify({...totals,done:[...cleared]}))}catch{}
+ try{localStorage.setItem('kapusta.ascent',JSON.stringify({...totals,secretKnown,deaths,done:[...cleared]}))}catch{}
 }
-function ascentComplete(){return cleared.size===readingOrder.length}
-function nextSphere(){return readingOrder.find(i=>!cleared.has(i))||1}
+function ascentComplete(){return cleared.has(1)}
+// A route can skip the parallel arms. The crown needs the central sun and an upper arm.
+function openSpheres(){
+ if(ascentComplete())return [];
+ const done=id=>cleared.has(id);
+ if(!done(10))return [10];
+ return readingOrder.filter(id=>{
+  if(done(id))return false;
+  if(id===11)return secretKnown;
+  if(id===1)return done(6)&&(done(2)||done(3));
+  return paths.some(([a,b])=>a===id&&done(b))
+ })
+}
+function nextSphere(){
+ const open=openSpheres();
+ return open.includes(chosen)?chosen:open[0]||1
+}
 function sprite(id){
  const n=spheres[id][6];
  if(n==='svd')return [pictures.svd,0,0,pictures.svd.width,pictures.svd.height];
@@ -49,21 +67,22 @@ function leaveTree(){
  $('menu').hidden=false;$('menu').className='titleScreen';
  $('episode').textContent='Капустайн 3Д';
  $('story').textContent='Выбери приключение Миши. В «Гринче» сорви вечеринку, на которую Игорь тебя не позвал.';
- start.textContent='▶ Эпизод 1';$('treeButton').textContent='Эпизод 2 • Древо Сфирот'
+ start.textContent='▶ Эпизод 1';$('treeButton').textContent='Эпизод 2 • Поход Слеера'
 }
 function beginAscent(){
  if(ascentComplete()){
- cleared.clear();totals={kills:0,seconds:0,partial:false};saveTree()
+ cleared.clear();chosen=deaths=0;secretKnown=false;
+ totals={kills:0,seconds:0,partial:false};saveTree()
  }
- startSphere()
+ if(!cleared.size){
+  $('tree').hidden=$('treeEnd').hidden=$('menu').hidden=true;
+  showClip('departure')
+ }else startSphere()
 }
 function startSphere(){
- const pause=mode==='crossing'&&(pauseOnEntry||!document.hasFocus());
  branch=nextSphere();mode='playing';
  $('retryTree').hidden=$('treeEnd').hidden=$('tree').hidden=true;$('audioButtons').hidden=false;
- reset();
- if(pause)return finish('paused');
- resume()
+ reset();resume()
 }
 function cabbageGuard(x,y,kind='guard'){
  const hp=kind==='runner'?2:3;
@@ -85,6 +104,10 @@ function damageKeeper(damage){
  if(o.hp<=0){knockOut(o);return}
  if(o.hp<=o.maxHp*.5&&!o.second){
  o.second=true;o.cool=min(.42,o.cool);
+ if(branch===1){
+  raid.storm=1.6;
+  say('Слеер • Идите без меня!  Рывок сбивает кольца');notice=2.8
+ }
  tone(230,52,.35,.13,'sawtooth');
  for(const side of [-1,1]){
  const x=o.x+side*1.4;
@@ -101,12 +124,13 @@ function keeperTurn(o,dt,dx,dy,d){
  }
  if(o.cool>0)return;
  const round=o.round++;
- o.cool=(branch===5?1.05:branch===1?1.25:1.68)*(o.second ? .75 : 1);
+ o.cool=branch===5?(o.second?2:3)*60/scores.rite[0]:(branch===1?1.25:branch===8?2.16:1.68)*(o.second ? .75 : 1);
  if([1,8].includes(branch)&&round%2===0&&objects.filter(e=>e.type==='cabbage').length<12){
- for(const off of [-1,1])if(clear(o.x+off,o.y))objects.push(cabbageGuard(o.x+off,o.y))
+ for(const off of branch===8?[round%4?1:-1]:[-1,1])if(clear(o.x+off,o.y))objects.push(cabbageGuard(o.x+off,o.y))
  }
  if(branch===4&&objects.some(e=>e.type==='cabbage'&&e.hp>0&&hypot(e.x-o.x,e.y-o.y)<7))o.hp=min(o.maxHp,o.hp+3);
  if(branch===11){
+ textures['#']=raid.fragments[round%raid.fragments.length];raid.blink=.14;
  const center=chamber(11);o.x=center.x+(round%2?2:-2);o.y=center.y+(round%2?1:-1)
  }
  if(branch===7){
@@ -129,6 +153,8 @@ function drawTreeActor(o){
  }
  if(o.flash>0)ctx.filter='brightness(3)';
  if(o.type==='cabbage'){
+ if(o.stone)ctx.filter='grayscale(1) contrast(1.6)';
+ if(o.giant)ctx.scale(1.55,min(1.6,.18+clock*.45));
  ctx.drawImage(cabbage,-19,-89+sin(clock*10+o.x),38,89);
  ctx.filter='none';
  if(o.kind==='gunner'){
@@ -137,6 +163,7 @@ function drawTreeActor(o){
  }else if(o.kind==='runner')box(ctx,'#bc2223',-14,-60,28,4)
  }
  else{
+ if(branch===1)ctx.scale(1.72,1.72);
  const [img,x,y,W,H]=sprite(branch),width=94*W/H;
  if(o.second&&o.flash<=0)ctx.filter='saturate(1.7) brightness(1.25)';
  ctx.lineWidth=.85;rays(ctx,0,-53,43,32,clock*.15,spheres[branch][8]);
@@ -148,7 +175,7 @@ function drawTreeActor(o){
 
 // Paint a preview directly from the same wall and actors as the arena.
 function drawLineup(id){
- const g=$('lineup').getContext('2d'),wallArt=sacredWall(id);
+ const g=$('lineup').getContext('2d'),wallArt=realmWall(id);
  const tint=spheres[id][8];
  g.imageSmoothingEnabled=false;
  const sky=g.createLinearGradient(0,0,0,154);

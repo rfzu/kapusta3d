@@ -150,7 +150,40 @@
     check(midnightCue === 38.5 && winterBpm === 150, 'midnight sync');
   }
 
+  function pilgrimage() {
+    cleared = new Set([10,8,7,9,6,5,4,2,3,11]);
+    branch = 1;
+    reset();
+    check(raid.allies.length === 2 && player.maxHp === 135, 'goths and armour');
+    const guard = cabbageGuard(player.x + 1, player.y);
+    objects.push(guard);
+    const y = player.y;
+    rush();
+    check(player.y < y - 1 && charge < dashCooldown && guard.hp === 1 &&
+          guard.distractedUntil > clock, 'blink, ram, wave and stun');
+    player.hp = 80;
+    raid.hits = 3;
+    raid.shots = 5;
+    check(hikeHit(guard, 1) === 7 && raid.beam > 0, 'third shot and solar beam');
+    takeWeapon(3);
+    fire(guard);
+    check(player.hp === 84 && shot < weapons[3].delay, 'mercy and rapid fire');
+    wakeKeeper();
+    raid.lastDash = clock - .4;
+    tickHike(.01);
+    check(player.lift > .3, 'bass jump');
+    raid.lastDash = clock - 1;
+    tickHike(.01);
+    check(player.lift === 0, 'landing');
+    cleared.clear();
+    branch = 4;
+    reset();
+    wakeKeeper();
+    check(keeper.hp < keeper.maxHp, 'spared guards weaken the keeper');
+  }
+
   campaign();
+  pilgrimage();
   district();
   winter();
 }

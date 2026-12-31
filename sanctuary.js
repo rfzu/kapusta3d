@@ -65,7 +65,7 @@ function sphereLevel(id){
  return {rows:rows.map(r=>r.join('')),tiles,spawns,title:spheres[id][0],plan,links,secret,key:[kx,ky]}
 }
 function populateTree(){
- const stage=readingOrder.indexOf(branch)+1;
+ const stage=cleared.size+1;
  const {start,key,cache}=routeInfo.plan;
  const first=chamber(start);
  // Start facing a real corridor, even when the key is around a corner.
@@ -82,14 +82,14 @@ function populateTree(){
  for(const [x,y,kind] of routeInfo.spawns)objects.push(cabbageGuard(x+.5,y+.5,kind));
  const hp=[0,138,88,102,84,84,76,32,34,19,18,144][branch];
  keeper={type:'keeper',boss:true,...chamber(branch),hp,maxHp:hp,flash:0,cool:1,round:0};
- // The keeper and its reinforcements enter play on key pickup.
+ setupHike();
 }
 function wakeKeeper(){
  const p=player;
  p.key=true;p.ammo+=raid.stage>=5?48:18;
  objects.push(keeper);
  for(const side of [-1,1])objects.push(cabbageGuard(keeper.x+side*2.7,keeper.y-1.3,side===1?'gunner':'runner'));
- say('Ключ найден • '+spheres[branch][2]+' ждёт');
+ say(spheres[branch][2]+' ждёт • '+spheres[branch][7]);startTrial();
  tone(165,52,.65,.1,'triangle')
 }
 function targetOfRaid(){return player.key?keeper:chamber(routeInfo.plan.key)}
@@ -100,9 +100,9 @@ function guardDown(o){
  raid.lastKill=clock;
  if(o.kind==='gunner')objects.push({type:'a',x:o.x,y:o.y});
  if(branch===7)charge=0;
- if(branch===4)p.hp=min(100,p.hp+6);
+ if(cleared.has(4))p.hp=min(p.maxHp,p.hp+4);
  if(branch===6){
- if(p.hp<60)p.hp=min(100,p.hp+8);else p.ammo+=5
+ if(p.hp<60)p.hp=min(p.maxHp,p.hp+8);else p.ammo+=5
  }
  if(branch===1&&raid.combo%3===0)p.power=max(p.power,4);
  if(branch===9){
@@ -160,11 +160,11 @@ function guide(){
  }
  raid.guidance={goal,path};
  const a=Math.atan2(arrow.y-player.y,arrow.x-player.x)-player.a;
- $('needle').style.transform='rotate('+a+'rad)';
- const name=player.key?spheres[branch][2]:'Ключ';
+ $('needle').style.transform='rotate('+(a+(raid.falseNorth?PI:0))+'rad)';
+ const name=player.key?spheres[branch][2]:trips[branch].goal;
  setText('waypoint',name+' · '+Math.ceil(hypot(goal.x-player.x,goal.y-player.y))+' м');
  setHidden('compass',player.key&&visible(keeper)&&!showMap);
- setText('objective',spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Убей босса':'Найди ключ')+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':''));
+ setText('objective',spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Победи хранителя':trips[branch].task)+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':''));
  setHidden('message',showMap||notice<=0)
 }
 function drawTreeMap(){
@@ -183,11 +183,19 @@ function drawTreeMap(){
  }
  for(const o of objects){
  if(o.type==='cabbage'&&o.hp)dot(o,.44,'#e76556');
- if(o.type==='weapon'||o.type==='power')dot(o,.62,'#5deaff')
+ if(o.type==='weapon'||o.type==='power')dot(o,.62,'#5deaff');
+ if(o.type==='echo')dot(o,.85,'#efcfff')
  }
  const t=targetOfRaid();ctx.lineWidth=.48;ctx.strokeStyle='#ffd770';ctx.beginPath();ctx.arc(t.x,t.y,2.1,0,2*PI);ctx.stroke();
  ctx.translate(player.x,player.y);ctx.rotate(player.a);
- ctx.fillStyle='#fff';ctx.fill(new Path2D('M2 0L-1.1 -1.05L-.6 0L-1.1 1.05Z'));ctx.restore()
+ ctx.fillStyle='#fff';ctx.fill(new Path2D('M2 0L-1.1 -1.05L-.6 0L-1.1 1.05Z'));ctx.restore();
+ const powers=[...cleared].map(id=>trips[id].gift);
+ if(powers.length){
+  ctx.save();ctx.textAlign='center';ctx.font='bold 11px Arial';
+  box(ctx,'#081126ec',0,h-31,w,31);ctx.fillStyle='#ffedbb';
+  for(let i=0;i<2;i++)ctx.fillText(powers.slice(i*5,i*5+5).join('  ·  '),w/2,h-19+i*13,w-10);
+  ctx.restore()
+ }
 }
 
 // Decorative masonry, circular seals and lamps share the floor's colour.
@@ -236,15 +244,5 @@ function drawSpark(o){
  for(let i=0;i<9;i++){
  const a=i*PI/4+t*3;
  ctx.fillRect(sin(a)*(3+12*t),-22-48*t+cos(a)*9,3,3)
- }
-}
-function treeSky(){
- const gem=spheres[branch][8];
- const wash=ctx.createLinearGradient(0,0,0,h);
- wash.addColorStop(0,gem+'24');wash.addColorStop(.38,'#060819');wash.addColorStop(.5,'#030612');wash.addColorStop(.7,gem+'18');wash.addColorStop(1,'#111122');
- box(ctx,wash,0,0,w,h);
- for(let i=0;i<100;i++){
- const x=(i*171+floor(player.a*75)%w+w)%w,y=i*i%113;
- box(ctx,i%3?'#fceacd88':gem,x,y,i%3?1:2,1)
  }
 }

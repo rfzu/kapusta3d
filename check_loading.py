@@ -42,6 +42,7 @@ with Server(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
             if number == 2:
                 assert page.locator(".node").count() == 11
                 page.click("#enterSphere")
+                page.click("#skip")
             page.evaluate("()=>{world();panel()}")
             if number in (2, 3):
                 assert not any("/grinch/" in url for url in requests)

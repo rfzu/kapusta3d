@@ -14,7 +14,7 @@ for(const [name,url] of Object.entries(winterFiles)){
 const sharedArt=['heroes','svd','sleero-hike'];
 const episodeGroups={
  1:[...new Set([...sharedArt,'cover','props','kozhin','alisa','fortress-panels','fortress-forest',...chapters.flatMap(row=>row.slice(4)),...secrets])],
- 2:[...sharedArt,'tree','spheres','cabbage'],
+ 2:[...sharedArt,'tree','spheres','cabbage','props','apartment-wreck','gothic-brawl','sober-movie-night-afterparty','t01','fortress-forest'],
  3:[...sharedArt,'cover','spheres','alisa','vladislav','kolos','t08',...Object.values(streetMobSpec).map(mob=>mob.src)],
  4:Object.keys(winterFiles).map(name=>'winter/'+name)
 };

@@ -21,6 +21,7 @@ with sync_playwright() as pw:
         page.goto(Path(__file__).with_name(file).resolve().as_uri())
         page.tap('#treeButton')
         page.tap('#enterSphere')
+        page.tap('#skip')
         assert page.evaluate('mode==="playing" && touchUI && prefs.auto')
         # Moving straight ahead picks up the pistol and fires only with a clear target.
         at=center('#stick',1)

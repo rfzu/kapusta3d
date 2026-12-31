@@ -145,7 +145,7 @@ function secretShot(){
  if(hiddenOpen)return false;
  const {x,y,z}=cast(player.x,player.y,cos(player.a),sin(player.a));
  if(tile(x,y)!=='?'||z>5)return false;
- hiddenOpen=true;openTile(x,y);if(branch)raid.cache=null;say('Тайник открыт');shot=.25;return true
+ hiddenOpen=true;openTile(x,y);if(branch)raid.cache=null;say('Тайник открыт');if(branch)discoverEcho();shot=.25;return true
 }
 function nextFloor(secret=false){
  const p=player;
