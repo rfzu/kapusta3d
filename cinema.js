@@ -48,6 +48,49 @@ function syncAssaultSong(enabled){
  });
  return true
 }
+// Zarakh Beluma. A single playhead survives the switch from platform to boss.
+const hikeSong=new Audio();
+hikeSong.preload='none';
+hikeSong.loop=true;
+let hikeSongFailed=false;
+function syncHikeSong(enabled){
+ const movie=mode==='movie'&&(film.id==='departure'||film.id==='summit');
+ const playing=mode==='playing'&&branch&&!city;
+ if(!enabled||hikeSongFailed||(!playing&&!movie)){
+  if(!hikeSong.paused)hikeSong.pause();
+  return false
+ }
+ if(!hikeSong.src)hikeSong.src='art/zarakh-beluma.mp3';
+ const volume=movie?(film.id==='summit'&&film.time>=5&&film.time<16.4?.06:.22):.42;
+ if(hikeSong.volume!==volume)hikeSong.volume=volume;
+ if(hikeSong.paused)hikeSong.play().catch(error=>{
+  if(error.name!=='AbortError')hikeSongFailed=true
+ });
+ return true
+}
+// Bass energy of the supplied MP3 at 25 Hz. No Web Audio readback from file://.
+const hikeBass=
+ '000000000002233231012111121101101000000101000111100001000000000000ff9bd8c665263378664733131334033426' +
+ '67350233524322300224510100011021122032211201010220000042111000113231ffcfeafcfffffffbefdfa87655442121' +
+ '1122322221101111656555532121128566764242223454333312222223333222111111223323221111108655455553334310' +
+ '10000000000898654845755233656574583556a7989966777854221100000000054105345666424333021140010314330000' +
+ '0122352111000000000545515331357472475635266155575614914314159324343756835456012111123211112212231222' +
+ '2134330011011123422212133310121111002001022133112102213dbc846565100175755232323323132341344623445444' +
+ '454487565556711123241570013604245011220131212323210120000100022fffffdfcfffcafffedbee6875731245422123' +
+ 'a73534433ff6776d8aeffa7878789ffc6968658ffe3897648ffc3679758bfb5785c8a9ff77a5888aff9f969978ff5566b78c' +
+ 'ff97668968ef53973876df65676755af73899a789f844858669fccf97bcdaffbf8466ebff74866759ff84754577ffa377775' +
+ '5ef826878577f913757569fe43766879ff65855a79ff7f95789aff63556459df73665456cfb57864459fb25734367fc35855' +
+ '679fc95865658ffa3767757df5fd66789afa99988cd74459686cb5e69c8c5b8756877ebcb7b8a9bd8bb774997cbaac8889a8' +
+ '8a8686abf868beca9da6d8ce74ada9f99f9e7afbf8afd36bacfa9faacac9db7ed637d99f7e8de6f98f8fb9497a9abbc7cfb9' +
+ 'cbc89abfd79adbbe7cf7cce9be5cf4d9dbcd5ef8badeba6ef7a9bdcc6fdb46bcccebd9878a9779fd456a8ca7de778adef8fe' +
+ '46aacdf7df7adbccf5bf563c68e7df6b8abbfacf8468e9ce7eb86ea5c98ed467b9bc6cf5798aad5dd4c8bcab5dc598acbd5b' +
+ 'f9baadbe8df968bddfdbda799ebcd5faa69adde6bc6799b6946847a9a9f6cd4abbfdf67a277bc9d3696859daf8577e78aa97';
+function cabbagePulse(){
+ if(hikeSong.paused||hikeSongFailed)return .35*(1+sin(clock*PI*148/30));
+ const pos=hikeSong.currentTime*25,i=floor(pos)%hikeBass.length;
+ const a=parseInt(hikeBass[i],16),b=parseInt(hikeBass[(i+1)%hikeBass.length],16);
+ return (a+(b-a)*(pos-floor(pos)))/15
+}
 // New Year's Eve Shooter. Keep one player across rooms, fights and cutscenes.
 const winterSong=new Audio(),winterBpm=150,midnight=12,midnightCue=38.50;
 // The clock stays on screen briefly after midnight, before the dancers appear.
@@ -80,7 +123,8 @@ document.addEventListener('visibilitychange',soundtrack);
 function soundtrack(){
  const enabled=musicOn&&!document.hidden;
  const assault=syncAssaultSong(enabled);
- const recorded=syncWinterSong(enabled)||assault;
+ const hike=syncHikeSong(enabled);
+ const recorded=syncWinterSong(enabled)||assault||hike;
  if(!audio)return;
  const name=!enabled||recorded?'':mode==='movie'?(
   film.id==='departure'?'ascent':film.id==='summit'?(film.time<5?'summit':film.time<16.4?'':'disco'):
@@ -214,15 +258,16 @@ const clips={
  [2.4,'Телефон • 147 пропущенных','Игорь отправил вам видео «Миша и куранты».'],
  [5.1,'Миша Дискотека','Я же Новый год отменял. Почему третье января?!']
  ]],
- departure:['Платформа • 06:40',13,[
+ departure:['Платформа • 06:40',17.2,[
  [0,'Миша Дискотека','Слеер, ты где? Все у электрички!'],
  [2.7,'Слеер • голосовое','Я уже наверху.'],
  [4.6,'Миша','Наверху чего?'],
  [6.1,'Слеер','Древа. Сейчас скину точку.'],
- [8.6,'Навигатор','Маршрут построен. Пересадка в Малхут.'],
- [11,'Миша','А обратно она ходит?']
+ [8.6,'Контролёр','Пассажирам ниже 120 сантиметров проезд бесплатный.'],
+ [11.7,'Миша','А если я выше?'],
+ [13.6,'Контролёр','Сейчас исправим. Втяните кочан.']
  ]],
- summit:['Эпизод II • На вершине',19,[
+ summit:['Эпизод II • На вершине',24,[
  [0,'Миша Дискотека','Слеер! Наконец-то!'],
  [2.5,'Компьютер','Пользователь Слеер сейчас дома.'],
  [5,'Слеер','О, Миш, здорово. Чаю?'],
@@ -230,7 +275,9 @@ const clips={
  [9.6,'Слеер','А зачем?'],
  [11.2,'Миша Дискотека','ТЫ ЖЕ ПОХОД ОРГАНИЗОВАЛ!'],
  [13.5,'Слеер','Ну да. Я сам не пошёл.'],
- [16.4,'Общий чат • 20 км спустя','Игорь добавил фотографию. Организатор — Слеер.']
+ [16.4,'Контролёр','Конечная. Кастрюля Слеера.'],
+ [18.8,'Миша','Так мы всё это время были в супе?!'],
+ [21.3,'Общий чат • 20 км спустя','Игорь добавил фотографию. Организатор — Слеер.']
  ]],
  2:['Трезвый кинозал',6,[[0,'СВД','Перед сеансом выключите звук.'],[2.7,'Миша','Кожин уже выключил. Я за этим и пришёл.']]],
  7:['Сбор у электрички',6.5,[[0,'Слеер • сообщение','Я уже на месте. Ищите меня у входа.'],[3.1,'Миша','Ботинки нашёл. Ты в какой электричке?']]],
@@ -291,7 +338,8 @@ function showClip(id){
   for(const el of ['boss','objective','compass','message','touch'])$(el).hidden=true
  }
  renderClip(0);
- if(id==='newYear')soundtrack()
+ if(id==='departure'&&hikeSong.src)hikeSong.currentTime=0;
+ if(id==='newYear'||id==='departure'||id==='summit')soundtrack()
 }
 function endClip(){
  if(!film)return;
@@ -750,6 +798,7 @@ function departureScene(t){
   box(g,'#ecddab',x,81,152,5);box(g,'#e6904b',x,139,152,6);
   for(const a of [5,40,75,111]){
    box(g,'#12182c',x+a,91,31,a===111?69:34);box(g,'#faca80',x+a+3,94,25,26);
+   if(a!==111)cabbageHead(g,x+a+15,110+sin(t*3+x+a)*3,10);
    box(g,'#a37266',x+a+3,99,25,3);box(g,'#2c2134',x+a+14,93,2,27)
   }
  }
@@ -757,17 +806,26 @@ function departureScene(t){
  box(g,'#393649',0,175,480,95);box(g,'#ffc964',0,181,480,4);
  for(const x of [70,400])box(g,'#151931',x,0,6,186);
  box(g,'#0b142d',136,34,208,34);filmText(t<8.6?'06:40   •   НА ПОХОД':'  ✧   МАЛХУТ   ✧',240,57,16,'#ffc768');
- for(const [i,n] of [5,4,0,7,6].entries())actor(n,54+i*90,209,i===3?121:95,sin(t*4+i)*.04);
- if(t>5.9){
+ const shrink=min(1,max(0,(t-13.6)*1.25));
+ for(const [i,n] of [5,4,0,7,6].entries())actor(n,54+i*90,209,i===3?121-55*shrink:95,sin(t*4+i)*.04);
+ if(t>8.6){
+  const x=min(260,(t-8.6)*172);
+  g.save();g.translate(x,212);g.scale(1.48,1.48);walkingInspector(g,t);g.restore();
+  box(g,'#f5cb6a',365,81,4,129);
+  for(let i=0;i<13;i++)box(g,'#f5cb6a',356,88+i*10,i%2?7:13,2);
+  box(g,'#08122b',348,56,85,24);
+  filmText(Math.round(182-shrink*63)+' см',390,73,15,shrink===1?'#afff53':'#ffce84')
+ }
+ if(t>5.9&&t<8.6){
   const u=min(1,(t-5.9)*3);
   g.save();g.translate(240,260-u*140);g.rotate(-.08);box(g,'#080b19',-44,-72,88,157);
   box(g,'#243055',-40,-68,80,147);filmText('Слеер',0,-51,12);
   g.drawImage(atlas,-34,-43,68,102);filmText('Геопозиция',0,72,10);g.restore()
  }
- if(t>=8.6){
-  const a=min(1,(t-8.6)*1.5);
-  box(g,'rgba(9,5,39,'+a*.87+')',0,0,480,270);constellation(t-3.3);
-  if(t>12)box(g,'rgba(255,244,198,'+min(1,t-12)+')',0,0,480,270)
+ if(t>=14.8){
+  const a=min(1,(t-14.8)*1.5);
+  box(g,'rgba(9,5,39,'+a*.87+')',0,0,480,270);constellation(5.3+(t-14.8)*1.5);
+  skyExpress(g,(t-14.8)*300,164-43*(t-14.8),t,cabbagePulse())
  }
 }
 function summitScene(t){
@@ -776,12 +834,32 @@ function summitScene(t){
   mountainNight(t,false);actor(7,130+t*10,215,124);
   constellation(5.3+t*.84);return
  }
- if(t>=16.4){
+ if(t>=21.3){
   const img=pictures['sleero-hike'];box(g,'#091021',0,0,480,270);
   const k=min(432/img.width,211/img.height);
   g.save();g.translate(240,117);g.rotate(-.04);
   const w=img.width*k,h=img.height*k;box(g,'#ffecce',-w/2-5,-h/2-5,w+10,h+10);
   g.drawImage(img,-w/2,-h/2,w,h);g.restore();return
+ }
+ if(t>=16.4){
+  const u=t-16.4;
+  box(g,'#583456',0,0,480,270);
+  for(let x=0;x<480;x+=32)for(let y=0;y<180;y+=32)box(g,'#976366',x,y,30,30);
+  box(g,'#201631',0,170,480,100);
+  box(g,'#161530',64,111,352,24);
+  box(g,'#cc3b29',98,90,284,126);box(g,'#8e292a',98,190,284,26);
+  box(g,'#ffb091',112,125,9,62);
+  for(const [y,rx,ry,col] of [[96,144,36,'#fff0c7'],[96,135,30,'#802030'],[100,131,25,'#f17832']]){
+   g.fillStyle=col;g.beginPath();g.ellipse(240,y,rx,ry,0,0,2*PI);g.fill()
+  }
+  for(let i=0;i<18;i++)cabbageHead(g,240+sin(i*17+u*.36)*107,100+cos(i*4+u)*14,6+i%4);
+  actor(7,277,110+sin(t*5)*4,71,.1*sin(t*4));
+  g.save();g.translate(196,110+sin(t*4)*4);g.scale(1.5,1.5);walkingInspector(g,t);g.restore();
+  for(let i=0;i<16;i++){
+   const k=(i*.123+u*.6)%1;
+   box(g,'rgba(255,246,216,'+(.45-k*.45)+')',142+i*13+sin(k*7)*4,92-k*83,6,9)
+  }
+  filmText('МАЛХУТ  •  3 Л',240,166,19,'#fff4c4');return
  }
  box(g,'#664458',0,0,480,270);
  for(let i=0;i<480;i+=12)box(g,'#795467',i,0,5,205);

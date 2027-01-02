@@ -74,6 +74,7 @@ function treeSky(){
  if(skyId!==realm){horizon=paintHorizon(realm);skyId=realm}
  const offset=floor(((player.a*1024/PI)%1024+1024)%1024);
  for(let x=-offset;x<w;x+=1024)ctx.drawImage(horizon,x,0);
+ drawExpress();
  const ground=ctx.createLinearGradient(0,160,0,h);
  ground.addColorStop(0,skies[branch][0]);ground.addColorStop(1,skies[branch][3]);
  box(ctx,ground,0,160,w,160)

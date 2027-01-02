@@ -95,9 +95,14 @@ function wakeKeeper(){
 function targetOfRaid(){return player.key?keeper:chamber(routeInfo.plan.key)}
 function guardDown(o){
  if(o.type!=='cabbage')return;
+ sendInspector(o);
  const p=player;
  raid.combo=clock-raid.lastKill<2.1?raid.combo+1:1;
  raid.lastKill=clock;
+ if(raid.combo%3===0&&clock>raid.harvestUntil){
+  raid.harvestUntil=clock+4;
+  if(notice<=0&&!player.key)say('Осторожно, с верхней полки падают пассажиры!')
+ }
  if(o.kind==='gunner')objects.push({type:'a',x:o.x,y:o.y});
  if(branch===7)charge=0;
  if(cleared.has(4))p.hp=min(p.maxHp,p.hp+4);
@@ -164,7 +169,7 @@ function guide(){
  const name=player.key?spheres[branch][2]:trips[branch].goal;
  setText('waypoint',name+' · '+Math.ceil(hypot(goal.x-player.x,goal.y-player.y))+' м');
  setHidden('compass',player.key&&visible(keeper)&&!showMap);
- setText('objective',spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Победи хранителя':trips[branch].task)+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':''));
+ setText('objective',spheres[branch][0]+' · '+teaching[branch].he+'\n'+(player.key?'Победи хранителя':trips[branch].task)+(ticketTime()>0?'\n119 см • '+Math.ceil(ticketTime())+' с':'')+(player.power>0?'\nУрон ×2 • '+Math.ceil(player.power)+' с':''));
  setHidden('message',showMap||notice<=0)
 }
 function drawTreeMap(){

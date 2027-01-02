@@ -455,7 +455,7 @@ function update(dt){
   o.x+=dt*o.vx;o.y+=dt*o.vy;
   if(solid(o.x,o.y))o.type='spent'
  }
- if(o.type!=='spent'&&hypot(p.x-o.x,p.y-o.y)<.27){
+ if(o.type!=='spent'&&!(branch&&raid.small>.72)&&hypot(p.x-o.x,p.y-o.y)<.27){
  o.type='spent';
  const bossSrc=o.cork?city.gosha:o.royal?city?.king:o.weight?city?.kolos:o.bottle?city?.vladislav:o.metal?city?.svdBoss:null;
  if(!dash&&(!bossSrc||bossSrc.lastHit!==o.round)){
@@ -602,7 +602,8 @@ function drawTreeSurface(focal,px,py,c,s,lift){
  }
 function world(){
  const focal=F*(1-.14*boost);
- const lift=branch===1&&player?.lift||0;
+ const lift=branch?(player.lift||0)-.21*raid.small:0;
+ if(branch)raid.bass=cabbagePulse();
  const p=player,intro=mode==='intro',px=intro?5.5-F/296:p.x,py=intro?4.5-w*.235/296:p.y,a=p.a,c=cos(a),s=sin(a),mid=h/2;
  if(city?.grinch&&(mode==='win'||city.blackout&&mode==='lost')){
   if(!scene.classList.contains('still')){
@@ -654,6 +655,7 @@ function world(){
  if(city?.grinch){winterObject(o,z);ctx.restore();continue}
  switch(o.type){
  case 'bottle':case 'cityMob':case 'svdBoss':case 'vladislav':case 'kolos':case 'king':case 'street':drawCityObject(o);break;
+ case 'inspector':drawInspector(o);break;
  case 'echo':case 'goth':case 'hunter':case 'double':drawHiker(o);break;
  case 'orb':case 'keeper':case 'cabbage':
  drawTreeActor(o);
@@ -697,7 +699,11 @@ function world(){
  if(city?.grinch){winterSnow();if(p.webUntil>clock)drawWebSnare()}
  if(city?.drunk&&!city.blackout)drunkOverlay();
  if(branch)hikeEffects();
+ if(branch&&raid.small>.01){
+  ctx.save();ctx.translate(w/2,h);ctx.scale(1-raid.small*.33,1-raid.small*.33);ctx.translate(-w/2,-h)
+ }
  if(city?.grinch)winterWeapon();else if(branch===1&&p.key)drawBoomBox();else drawWeapon();
+ if(branch&&raid.small>.01)ctx.restore();
  if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
  box(ctx,branch||city?.strong?'#ffe89a':'#c2ff48',floor(w/2)+x*n-1,mid+y*n-1,2,2);
  box(ctx,'#070d1d',floor(w/2)-39,h-12,78,6);
@@ -788,7 +794,7 @@ function resume(){
  $('menu').classList.remove('titleScreen');
  mode='playing';$('menu').hidden=true;$('objective').hidden=$('touch').hidden=false;
  if(window.AudioContext){audio??=new AudioContext();audio.resume();tone(240,480,.15)}
- if(city?.grinch||!city&&!branch)soundtrack();
+ if(city?.grinch||!city)soundtrack();
  if(!touchUI&&!document.pointerLockElement&&matchMedia('(pointer:fine)').matches)scene.requestPointerLock?.()?.catch(()=>{});
 }
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Эффекты '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};

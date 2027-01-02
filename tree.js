@@ -86,7 +86,7 @@ function startSphere(){
 }
 function cabbageGuard(x,y,kind='guard'){
  const hp=kind==='runner'?2:3;
- return {type:'cabbage',kind,x,y,hp,maxHp:hp,cool:.65,flash:0,damage:kind==='runner'?8:10,speed:kind==='runner'?3.2:1.9}
+ return {type:'cabbage',kind,seed:x*2.7+y*.8,width:branch?1.04:undefined,x,y,hp,maxHp:hp,cool:.65,flash:0,damage:kind==='runner'?8:10,speed:kind==='runner'?3.2:1.9}
 }
 function shootGuard(o,dx,dy,d,dt){
  if(o.kind!=='gunner'||d<1.1)return false;
@@ -153,10 +153,7 @@ function drawTreeActor(o){
  }
  if(o.flash>0)ctx.filter='brightness(3)';
  if(o.type==='cabbage'){
- if(o.stone)ctx.filter='grayscale(1) contrast(1.6)';
- if(o.giant)ctx.scale(1.55,min(1.6,.18+clock*.45));
- ctx.drawImage(cabbage,-19,-89+sin(clock*10+o.x),38,89);
- ctx.filter='none';
+ growingGuard(o);
  if(o.kind==='gunner'){
  box(ctx,'#121522',-17,-49,36,7);box(ctx,'#818698',-14,-49,32,2);box(ctx,'#151931',-2,-44,7,9);
  if(o.flare>clock){box(ctx,'#ffa814',12,-53,12,13);box(ctx,'#fff78a',15,-50,7,7)}
@@ -195,7 +192,13 @@ function drawLineup(id){
  function shadow(x,y,r){g.beginPath();g.ellipse(x,y,r,r*.18,0,0,PI*2);g.fillStyle='#030416b0';g.fill()}
  for(const dir of [-1,1])for(const offset of [110,72]){
  const x=192+dir*offset,H=offset===110?88:63;
- shadow(x,123,H*.26);g.drawImage(cabbage,x-H*.216,123-H,H*.432,H)
+ shadow(x,123,H*.26);
+ if(id===10&&offset===72){
+  g.save();g.translate(x,123);g.scale(.86,.86);walkingInspector(g,dir*.14);g.restore()
+ }else{
+  g.drawImage(cabbage,x-H*.216,123-H,H*.432,H);
+  if(id===10)railwayCap(g,x,123-H+6,17)
+ }
  }
  const [img,x,y,W,H]=sprite(id),width=140*W/H;
  shadow(192,143,50);g.drawImage(img,x,y,W,H,192-width/2,4,width,140)

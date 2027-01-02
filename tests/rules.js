@@ -180,6 +180,23 @@
     reset();
     wakeKeeper();
     check(keeper.hp < keeper.maxHp, 'spared guards weaken the keeper');
+    branch = 10;
+    reset();
+    const inspector = cabbageGuard(player.x + .5, player.y);
+    objects = [inspector];
+    knockOut(inspector);
+    check(objects.some(o=>o.type==='inspector'), 'inspector spawns');
+    for(let i=0;i<60;i++)update(1/60);
+    check(raid.tickets===1 && raid.small>.95 && ticketTime()>4, 'child ticket');
+    const bullet=()=>({type:'bullet',x:player.x,y:player.y,vx:0,vy:0});
+    objects = [bullet()];
+    update(1/60);
+    check(player.hp===100, 'ticket dodges guard bullets');
+    objects = [];
+    for(let i=0;i<330;i++)update(1/60);
+    objects = [bullet()];
+    update(1/60);
+    check(raid.small<.01 && player.hp===93, 'ticket expires');
   }
 
   campaign();

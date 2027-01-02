@@ -42,7 +42,14 @@ with Server(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
             if number == 2:
                 assert page.locator(".node").count() == 11
                 page.click("#enterSphere")
+                page.wait_for_function("hikeSong.currentTime > .1 && !hikeSongFailed")
+                assert page.evaluate("hikeSong.src.endsWith('/art/zarakh-beluma.mp3') && !track")
                 page.click("#skip")
+                page.wait_for_function("hikeSong.volume>.3 && !hikeSong.paused")
+                page.keyboard.press('Escape')
+                page.wait_for_function("mode==='paused' && hikeSong.paused")
+                page.click("#start")
+                page.wait_for_function("mode==='playing' && !hikeSong.paused")
             page.evaluate("()=>{world();panel()}")
             if number in (2, 3):
                 assert not any("/grinch/" in url for url in requests)

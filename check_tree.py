@@ -75,6 +75,13 @@ with sync_playwright() as pw:
     order=[10,8,7,9,6,4,5,2,3,11,1]
     page.click("#enterSphere")
     assert page.evaluate("film.id==='departure'")
+    page.wait_for_function('hikeSong.currentTime>.15')
+    assert page.evaluate("hikeSong.loop && hikeSong.src.startsWith('data:audio/mpeg') && !track && !hikeSongFailed")
+    assert page.evaluate("Math.abs(hikeSong.duration-60)<.1 && hikeBass.length===1500")
+    page.keyboard.press('n')
+    assert page.evaluate("hikeSong.paused && !musicOn")
+    page.keyboard.press('n')
+    page.wait_for_function('!hikeSong.paused')
     page.evaluate("()=>{while(film)renderClip(.05)}")
     for pos,node in enumerate(order):
         if pos:
@@ -85,7 +92,10 @@ with sync_playwright() as pw:
         if node==10:
             page.keyboard.press('b')
             assert page.evaluate("mode==='study' && bookTab==='chapter'")
+            page.wait_for_function("hikeSong.paused")
             page.click("#closeStudy")
+        page.wait_for_function('!hikeSong.paused && !track && hikeSong.volume>.3')
+        assert page.evaluate("hikeSong.currentTime>.1 && assaultSong.paused && winterSong.paused")
         status=page.evaluate(walk,[node,True])
         assert status[:2]==['movie' if node==1 else 'tree',True],(node,status)
         assert page.evaluate("keeper.second && cleared.has(branch)")
@@ -100,6 +110,7 @@ with sync_playwright() as pw:
     page.evaluate("()=>{while(film)renderClip(.05)}")
     assert page.evaluate("mode==='ending' && totals.kills>0 && totals.seconds>0")
     assert page.locator('#treeEnd').is_visible()
+    page.wait_for_function('hikeSong.paused')
     page.click('#replayEnding')
     page.keyboard.press('Enter')
     assert page.evaluate("mode==='ending'")
@@ -126,7 +137,7 @@ with sync_playwright() as pw:
     page.click("#backTree")
     page.click("#start")
     page.wait_for_function("mode==='playing'")
-    assert page.evaluate("!branch && !keeper && mode==='playing'")
+    assert page.evaluate("!branch && !keeper && mode==='playing' && hikeSong.paused")
     page.close()
     # A short run through the right arm, without discovering Da'at.
     page=browser.new_page(viewport={"width":960,"height":620})
