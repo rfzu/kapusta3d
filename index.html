@@ -106,6 +106,20 @@ main.winter #grinchButton{background:#761c28;color:#fff4cd;border-color:#ffc469}
 #grinchButton{color:#ff9797;border-color:#e35a6c;font-size:clamp(12px,1.3vw,24px)}
 #cityButton{color:#81efff;border-color:#45b1d3;font-size:clamp(12px,1.3vw,24px)}
 #treeButton{color:#ffdc91;border-color:#c8a05a;font-size:clamp(12px,1.3vw,24px)}
+#displayMode{display:grid;grid-template-columns:1fr 1fr;width:min(100%,360px);margin:0 0 16px;flex:none;border:2px solid #536789;background:#0b1224}
+#displayMode button,#enterVR{display:flex;align-items:center;justify-content:center;gap:.55em;font:700 clamp(12px,1.08vw,19px) Arial;padding:.72em .45em}
+#displayMode button{color:#c3d4f1;background:transparent;border:0}
+#displayMode button[aria-pressed=true]{color:#091425;background:#92caff}
+#displayMode button[aria-pressed=false]:hover{background:#1b3050;color:white}
+#displayMode button:focus-visible{outline:2px solid white;outline-offset:2px}
+#displayMode svg{width:1.75em;height:1.4em;fill:none;stroke:currentColor;stroke-width:2}
+#vrEntry{display:grid;gap:8px;margin-top:2cqh;color:#c3d4f1;font:600 clamp(12px,1.02vw,18px)/1.4 Arial;max-width:44ch}
+#enterVR{border-color:#789aca;background:#142346;color:#d9ecff;text-transform:none;padding:.55em 1em}
+#vrInfo{color:#ffcb86}
+#vrInfo:empty{display:none}
+.titleScreen :is(#displayMode,#vrEntry){width:100%;max-width:none}
+@media(max-aspect-ratio:5/4),(max-width:740px){.titleScreen :is(#displayMode,#vrEntry){margin:0;width:90%;max-width:440px}}
+.touchUI #displayMode{display:none}
 #loading{width:min(360px,92vw);text-align:center;color:#fff;background:#0c1327;border:2px solid #75849f;padding:22px}
 #loading::backdrop{background:#020513bd}
 #loadProgress{display:block;width:100%;height:12px;accent-color:#baff52;margin:16px 0}
@@ -127,7 +141,15 @@ main.winter #grinchButton{background:#761c28;color:#fff4cd;border-color:#ffc469}
 <h1><span>КАПУСТАЙН</span> <i>3Д</i></h1>
 <p id="story">Выбери приключение Миши. В «Гринче» сорви вечеринку, на которую Игорь тебя не позвал.</p>
 <button id="replayNewYear" hidden><canvas width="960" height="540" aria-hidden="true"></canvas>▶ Ещё разок!</button>
+<div id="displayMode" role="group" aria-label="Режим игры">
+<button type="button" id="monitorMode" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 32 26"><rect x="2" y="2" width="28" height="18" rx="2"/><path d="M16 20v4M9 24h14"/></svg>Монитор</button>
+<button type="button" id="vrMode" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 32 20"><path d="M5 2h22l3 4v9l-3 3h-7l-4-5-4 5H5l-3-3V6z"/><circle cx="9" cy="9" r="2"/><circle cx="23" cy="9" r="2"/></svg>VR-шлем</button>
+</div>
 <div id="modes"><button id="start" disabled>▶ &nbsp; Эпизод 1</button><button id="treeButton" disabled>Эпизод 2 • Поход Слеера</button><button id="cityButton" disabled>Эпизод 3 • Ночной город</button><button id="grinchButton" disabled>Эпизод 4 • Гринч</button><button id="retryTree" hidden>Повторить сферу</button></div>
+<div id="vrEntry" hidden>
+<span>Выбери эпизод для запуска в VR или открой меню в шлеме.</span>
+<button id="enterVR" type="button" disabled>Открыть меню в шлеме</button>
+<span id="vrInfo" role="status"></span></div>
 <div id="touchOptions" hidden>
 <label for="turnSpeed">Чувствительность <output id="turnValue" for="turnSpeed"></output></label>
 <input id="turnSpeed" type="range" min="40" max="180" step="5">
@@ -189,4 +211,4 @@ main.winter #grinchButton{background:#761c28;color:#fff4cd;border-color:#ffc469}
 <div id="speech" aria-live="polite"><strong id="speaker"></strong><div id="caption"></div></div>
 <div id="elapsed"></div></section>
 <div id="audioButtons"><button id="music" title="Музыка (N)"></button><button id="sound">Эффекты вкл</button></div></main>
-<script src="course.js"></script><script src="study.js"></script><script src="sanctuary.js"></script><script src="tree.js"></script><script src="hike.js"></script><script src="hike-art.js"></script><script src="inspectors.js"></script><script src="episode.js"></script><script src="run.js"></script><script src="weapons.js"></script><script src="city.js"></script><script src="city-art.js"></script><script src="fortress-art.js"></script><script src="winter.js"></script><script src="winter-city.js"></script><script src="grinch.js"></script><script src="game.js"></script><script src="touch.js"></script><script src="cinema.js"></script><script src="assets.js"></script></html>
+<script src="course.js"></script><script src="study.js"></script><script src="sanctuary.js"></script><script src="tree.js"></script><script src="hike.js"></script><script src="hike-art.js"></script><script src="inspectors.js"></script><script src="episode.js"></script><script src="run.js"></script><script src="weapons.js"></script><script src="city.js"></script><script src="city-art.js"></script><script src="fortress-art.js"></script><script src="winter.js"></script><script src="winter-city.js"></script><script src="grinch.js"></script><script src="game.js"></script><script src="touch.js"></script><script src="cinema.js"></script><script src="vr-render.js"></script><script src="vr.js"></script><script src="assets.js"></script></html>

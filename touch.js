@@ -111,12 +111,13 @@ window.addEventListener('pointerdown',e=>{
 },true);
 window.addEventListener('resize',clearTouch);
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){
+ if(document.hidden&&!vr.active){
  clearTouch();
  if(mode==='playing')finish('paused')
  }
 });
 function aimTarget(range,auto=false){
+ if(vr.active&&vr.ray)return vr.target(range);
  let target=null,best=range,near=null,error=.065;
  const c=cos(player.a),s=sin(player.a);
  for(const o of objects){
@@ -138,7 +139,7 @@ function fireInput(){
  $('mapBtn').setAttribute('aria-pressed',String(showMap))
  }
  if(shot>0)return;
- const manual=keys.has('Space')||touchInput.fire||touchInput.tap;
+ const manual=vr.fire||keys.has('Space')||touchInput.fire||touchInput.tap;
  touchInput.tap=false;
  if(manual){if(!secretShot())fire();return}
  // Auto fire requires a live thumb and a target in sight. Ignore walls,

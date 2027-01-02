@@ -143,7 +143,7 @@ function openTile(x,y){
 }
 function secretShot(){
  if(hiddenOpen)return false;
- const {x,y,z}=cast(player.x,player.y,cos(player.a),sin(player.a));
+ const {x,y,z}=vr.active&&vr.ray?vr.wallHit():cast(player.x,player.y,cos(player.a),sin(player.a));
  if(tile(x,y)!=='?'||z>5)return false;
  hiddenOpen=true;openTile(x,y);if(branch)raid.cache=null;say('Тайник открыт');if(branch)discoverEcho();shot=.25;return true
 }

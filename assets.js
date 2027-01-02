@@ -99,12 +99,13 @@ async function selectEpisode(number,launch){
 async function ready(){
  art.id='titleArt';art.alt='Капустайн 3Д • Миша и солдат-капуста';$('menu').prepend(art);
  if(best)$('episode').textContent+=' • Рекорд '+best;
- start.onclick=()=>mode==='paused'?play():selectEpisode(1,play);
- $('treeButton').onclick=()=>selectEpisode(2,showTree);
- $('cityButton').onclick=()=>selectEpisode(3,()=>launchCity(mode==='lost'));
- $('grinchButton').onclick=()=>selectEpisode(4,()=>launchCity(mode==='lost',true));
+ start.onclick=()=>vr.launch(()=>mode==='paused'?play():selectEpisode(1,play));
+ $('treeButton').onclick=()=>vr.launch(()=>selectEpisode(2,showTree));
+ $('cityButton').onclick=()=>vr.launch(()=>selectEpisode(3,()=>launchCity(mode==='lost')));
+ $('grinchButton').onclick=()=>vr.launch(()=>selectEpisode(4,()=>launchCity(mode==='lost',true)));
  try{await loadImage('cover')}catch{$('story').textContent='Не удалось загрузить обложку. Выбери эпизод.'}
  resize();window.onresize=resize;
+ $('enterVR').disabled=false;
  start.disabled=$('treeButton').disabled=$('cityButton').disabled=$('grinchButton').disabled=false;
  requestAnimationFrame(frame)
 }

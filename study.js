@@ -19,7 +19,7 @@ function initTree(){
  }
  $('backTree').onclick=leaveTree;
  $('enterSphere').onclick=beginAscent;
- $('retryTree').onclick=startSphere;
+ $('retryTree').onclick=()=>vr.launch(startSphere);
  $('chapterBtn').onclick=()=>openBook('chapter');
  $('bookBtn').onclick=()=>{if(keeper?.hp>0)openBook('chapter')};
  $('closeStudy').onclick=closeBook;

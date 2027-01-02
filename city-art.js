@@ -441,6 +441,27 @@ function paintStrip(texture,slice,x,top,bottom,shade,pixels){
    ((((value&0x00ff00)*light+green)>>>8)&0x00ff00)
  }
 }
+function facadeKind(cell,inner,x,y,side){
+  let kind=cell.wall;
+  if(!city.grinch&&inner&&tile(x,y)==='#'){
+   kind=cell.inside||({panel:inner==='landing'?'landing':'paper',kb:'kbShelf',club:'stage',gym:'mirror',kozlo:'kozloWall',cafe:'paper'})[kind]||kind
+  }
+  if(!city.grinch&&!inner&&['kb','club','gym','kozlo','cafe','kiosk'].includes(kind)){
+   const along=side?x:y;
+   if(kind==='kb'){
+    kind=along%2?'kb':'kbWindow'
+   }else if(kind==='kozlo'){
+    kind=along%2?'kozlo':'kozloWindow'
+   }else{
+    const offset=kind==='club'?36:kind==='gym'?35:16;
+    const n=abs(along-offset)%5;
+    if(n===0||n===4)kind='brick';
+    else if(n===2)kind='display';
+    else if(n===3)kind='shutter'
+   }
+  }
+  return kind
+}
 function cityWorld(focal,px,py,c,s){
  const mid=h/2,sky=city.grinch?winterTown.sky:cityArt.sky;
  const view=cityArt.view;
@@ -494,24 +515,7 @@ function cityWorld(focal,px,py,c,s){
   const off=y*townW+x,cell=city.cells[off];
   const prior=city.cells[off-(side?Math.sign(dy)*townW:Math.sign(dx))];
   const inner=prior?.roof;
-  let kind=cell.wall;
-  if(!city.grinch&&inner&&tile(x,y)==='#'){
-   kind=cell.inside||({panel:inner==='landing'?'landing':'paper',kb:'kbShelf',club:'stage',gym:'mirror',kozlo:'kozloWall',cafe:'paper'})[kind]||kind
-  }
-  if(!city.grinch&&!inner&&['kb','club','gym','kozlo','cafe','kiosk'].includes(kind)){
-   const along=side?x:y;
-   if(kind==='kb'){
-    kind=along%2?'kb':'kbWindow'
-   }else if(kind==='kozlo'){
-    kind=along%2?'kozlo':'kozloWindow'
-   }else{
-    const offset=kind==='club'?36:kind==='gym'?35:16;
-    const n=abs(along-offset)%5;
-    if(n===0||n===4)kind='brick';
-    else if(n===2)kind='display';
-    else if(n===3)kind='shutter'
-   }
-  }
+  const kind=facadeKind(cell,inner,x,y,side);
   const stories=inner?1:cell.height;
   const size=focal/z,coord=side?px+dx*z:py+dy*z;
   let slice=floor((coord-floor(coord))*128);

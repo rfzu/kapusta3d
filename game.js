@@ -1,5 +1,6 @@
 'use strict';
-const $=id=>document.getElementById(id), scene=$('scene'),ctx=scene.getContext('2d'),hud=$('hud'),bar=hud.getContext('2d'),start=$('start');
+const $=id=>document.getElementById(id), scene=$('scene'),hud=$('hud'),bar=hud.getContext('2d'),start=$('start');
+let ctx=scene.getContext('2d');
 const {sin,cos,hypot,floor,abs,min,max,PI}=Math;
 const art=new Image(),keys=new Set();
 function setText(id,value){
@@ -341,8 +342,8 @@ function knockOut(o){
  if(city)cityBossDown(o)
 }
 function direction(){
- const f=touchInput.forward+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
- const r=touchInput.side+Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
+ const f=vr.forward+touchInput.forward+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+ const r=vr.side+touchInput.side+Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
  if(!f&&!r)return null;
  const a=player.a+Math.atan2(r,f);
  return {x:cos(a),y:sin(a),speed:min(1,hypot(f,r))}
@@ -402,7 +403,7 @@ function update(dt){
  const dir=dash||direction();
  boost+=((dash?1:0)-boost)*(1-Math.exp(-dt*17));
  if(dir){
- const distance=dash?min(dt,dash.left)*12:dt*4.65*dir.speed*(p.webUntil>clock ? .48 : 1);
+ const distance=dash?min(dt,dash.left)*12:dt*(vr.active?2.45:4.65)*dir.speed*(p.webUntil>clock ? .48 : 1);
  const steps=Math.ceil(distance/.12);
  for(let i=0;i<steps;i++){
  move(p,dir.x*distance/steps,dir.y*distance/steps);
@@ -650,9 +651,33 @@ function world(){
  for(const {o,x,z,q,i,j} of visibleSprites){
  ctx.save();ctx.beginPath();ctx.rect(i,0,j-i,h);ctx.clip();
  ctx.translate(Math.round(x),Math.round(mid+q*(.47+lift)));ctx.scale(q/100,q/100);
+ paintActor(o,z);
+ ctx.restore()
+ }
+ if(!intro){
+ if(city?.encore){cityConfetti();return}
+ if(city?.grinch){winterSnow();if(p.webUntil>clock)drawWebSnare()}
+ if(city?.drunk&&!city.blackout)drunkOverlay();
+ if(branch)hikeEffects();
+ if(branch&&raid.small>.01){
+  ctx.save();ctx.translate(w/2,h);ctx.scale(1-raid.small*.33,1-raid.small*.33);ctx.translate(-w/2,-h)
+ }
+ if(city?.grinch)winterWeapon();else if(branch===1&&p.key)drawBoomBox();else drawWeapon();
+ if(branch&&raid.small>.01)ctx.restore();
+ if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
+ box(ctx,branch||city?.strong?'#ffe89a':'#c2ff48',floor(w/2)+x*n-1,mid+y*n-1,2,2);
+ box(ctx,'#070d1d',floor(w/2)-39,h-12,78,6);
+ box(ctx,charge?'#6ac9ff':city?.strong?'#ffd954':'#bcff51',floor(w/2)-38,h-11,floor(76*(1-charge/(dashCooldown*(city?.strong?.65:1)))),4);
+ for(const n of [-7,4]){box(ctx,'white',floor(w/2)+n,mid,4,1);box(ctx,'white',floor(w/2),mid+n,1,4)}
+ if(hurt>0)box(ctx,'rgba(255,0,0,'+hurt+')',0,0,w,h);
+ if(showMap)map()
+ }
+}
+// The desktop renderer and the VR sprite atlas use exactly the same poses.
+function paintActor(o,z){
  const rect=(...args)=>box(ctx,...args);
  if(o.type!=='lamp'&&!(city?.grinch&&(o.type==='bullet'||o.type==='burst'||o.ceiling))){ctx.fillStyle=city?.grinch?'#170c345e':'#02041480';ctx.beginPath();ctx.ellipse(0,0,o.type==='street'?min(60,o.width*32):o.type==='ball'?9:20,o.type==='street'?6:o.type==='ball'?2:4,0,0,PI*2);ctx.fill()}
- if(city?.grinch){winterObject(o,z);ctx.restore();continue}
+ if(city?.grinch){winterObject(o,z);return}
  switch(o.type){
  case 'bottle':case 'cityMob':case 'svdBoss':case 'vladislav':case 'kolos':case 'king':case 'street':drawCityObject(o);break;
  case 'inspector':drawInspector(o);break;
@@ -691,26 +716,6 @@ function world(){
  rect(n%2?'#a1df34':'#427b16',sin(n*4)*(18+23*sin(PI*t)),y,7,5)
  }
  }
- }
- ctx.restore()
- }
- if(!intro){
- if(city?.encore){cityConfetti();return}
- if(city?.grinch){winterSnow();if(p.webUntil>clock)drawWebSnare()}
- if(city?.drunk&&!city.blackout)drunkOverlay();
- if(branch)hikeEffects();
- if(branch&&raid.small>.01){
-  ctx.save();ctx.translate(w/2,h);ctx.scale(1-raid.small*.33,1-raid.small*.33);ctx.translate(-w/2,-h)
- }
- if(city?.grinch)winterWeapon();else if(branch===1&&p.key)drawBoomBox();else drawWeapon();
- if(branch&&raid.small>.01)ctx.restore();
- if(hit>0)for(const x of [-1,1])for(const y of [-1,1])for(let n=5;n<10;n++)
- box(ctx,branch||city?.strong?'#ffe89a':'#c2ff48',floor(w/2)+x*n-1,mid+y*n-1,2,2);
- box(ctx,'#070d1d',floor(w/2)-39,h-12,78,6);
- box(ctx,charge?'#6ac9ff':city?.strong?'#ffd954':'#bcff51',floor(w/2)-38,h-11,floor(76*(1-charge/(dashCooldown*(city?.strong?.65:1)))),4);
- for(const n of [-7,4]){box(ctx,'white',floor(w/2)+n,mid,4,1);box(ctx,'white',floor(w/2),mid+n,1,4)}
- if(hurt>0)box(ctx,'rgba(255,0,0,'+hurt+')',0,0,w,h);
- if(showMap)map()
  }
 }
 function map(){
@@ -795,13 +800,14 @@ function resume(){
  mode='playing';$('menu').hidden=true;$('objective').hidden=$('touch').hidden=false;
  if(window.AudioContext){audio??=new AudioContext();audio.resume();tone(240,480,.15)}
  if(city?.grinch||!city)soundtrack();
- if(!touchUI&&!document.pointerLockElement&&matchMedia('(pointer:fine)').matches)scene.requestPointerLock?.()?.catch(()=>{});
+ if(!vr.active&&!touchUI&&!document.pointerLockElement&&matchMedia('(pointer:fine)').matches)scene.requestPointerLock?.()?.catch(()=>{});
 }
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Эффекты '+(sound?'вкл':'выкл');e.target.blur();tone(440,660,.15)};
 $('invite').onclick=inviteVoeslav;
 $('pauseBtn').onclick=()=>finish('paused');
 $('mapBtn').onclick=()=>showMap=!showMap;
 window.onkeydown=e=>{
+ if(vr.active&&vr.key(e)){e.preventDefault();return}
  if($('loading').open)return;
  if(mode==='ending'){
  if(e.code==='Escape'){e.preventDefault();leaveTree()}
@@ -833,8 +839,8 @@ window.onkeydown=e=>{
  keys.add(e.code)
 };
 window.onkeyup=e=>keys.delete(e.code);
-window.onblur=()=>{if(mode==='playing')finish('paused');};
-document.onpointerlockchange=()=>{if(!document.pointerLockElement&&mode==='playing')finish('paused')};
+window.onblur=()=>{if(!vr.active&&mode==='playing')finish('paused');};
+document.onpointerlockchange=()=>{if(!vr.active&&!document.pointerLockElement&&mode==='playing')finish('paused')};
 document.onmousemove=e=>{if(document.pointerLockElement&&mode==='playing')player.a+=e.movementX*.0035};
 let drag;
 scene.onpointerdown=e=>{
@@ -854,14 +860,19 @@ function bossBar(name,hp,total,warning){
 }
 let last=0;
 function frame(t){
- const dt=min(.05,(t-last)/1000);last=t;
- if(mode==='paused'&&!sceneDirty){requestAnimationFrame(frame);return}
+ requestAnimationFrame(frame);
+ if(vr.active)return;
+ const dt=min(.05,max(0,(t-last)/1000));last=t;
+ advanceGame(dt,false)
+}
+function advanceGame(dt,immersive){
+ if(mode==='paused'&&!sceneDirty){return}
  if(mode==='playing')update(dt);
  setHidden('invite',!canInvite());
  if(mode==='playing'||mode==='lost'||mode==='win')updatePortrait(dt);
  soundtrack();
- if(mode==='tree'||mode==='study'||mode==='ending'){requestAnimationFrame(frame);return}
- if(mode==='movie'){renderClip(dt);requestAnimationFrame(frame);return}
+ if(mode==='tree'||mode==='study'||mode==='ending'){return}
+ if(mode==='movie'){renderClip(dt);return}
  const cityBoss=city&&!city.encore&&mode==='playing'&&!showMap?cityActiveBoss():null;
  const showKeeper=keeper&&keeper.hp>0&&player.key&&!showMap&&visible(keeper);
  setHidden('boss',mode!=='playing'||!(dictator||showKeeper||cityBoss));
@@ -876,5 +887,5 @@ function frame(t){
  }else if(dictator){
  bossBar('Кожин',dictator.hp,dictator.maxHp,dictator.cool<=.55?'Уклоняйся!':dictator.angry?'Капустный апокалипсис':'Капустный диктатор')
  }
- if(mode!=='intro'){world();panel();sceneDirty=false}requestAnimationFrame(frame)
+ if(!immersive&&mode!=='intro'){world();panel();sceneDirty=false}
 }
